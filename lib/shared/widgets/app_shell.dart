@@ -1,0 +1,40 @@
+import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_scaffold.dart';
+import 'package:athena/shared/widgets/floating_nav_pill.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+/// The four-tab shell: page background plus the floating nav pill. Each tab
+/// keeps its own state and scroll position.
+class AppShell extends StatelessWidget {
+  const AppShell({required this.navigationShell, super.key});
+
+  final StatefulNavigationShell navigationShell;
+
+  /// Order matches the router branches: Home, Wallet, Statistics, Profile.
+  /// TODO(design): swap the icons for the SVG outline set.
+  static const List<NavPillItem> items = [
+    NavPillItem(icon: Icons.home_outlined, label: AppStrings.navHome),
+    NavPillItem(
+      icon: Icons.account_balance_wallet_outlined,
+      label: AppStrings.navWallet,
+    ),
+    NavPillItem(icon: Icons.bar_chart_rounded, label: AppStrings.navStatistics),
+    NavPillItem(icon: Icons.person_outline, label: AppStrings.navProfile),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return AthenaScaffold(
+      body: navigationShell,
+      floatingBottom: FloatingNavPill(
+        items: items,
+        selectedIndex: navigationShell.currentIndex,
+        onChanged: (i) => navigationShell.goBranch(
+          i,
+          initialLocation: i == navigationShell.currentIndex,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,202 @@
+import 'package:athena/core/engine/engine.dart';
+import 'package:athena/features/auth/domain/auth_repository.dart';
+import 'package:athena/features/auth/domain/auth_validation.dart';
+import 'package:athena/features/household/domain/household.dart';
+
+/// User-facing strings used by shared components.
+/// TODO: move to ARB files when l10n is set up.
+abstract final class AppStrings {
+  static String status(BudgetStatus s) {
+    switch (s) {
+      case BudgetStatus.noBudget:
+        return 'No budget';
+      case BudgetStatus.onTrack:
+        return 'On track';
+      case BudgetStatus.gettingClose:
+        return 'Getting close';
+      case BudgetStatus.overspending:
+        return 'Overspending';
+    }
+  }
+
+  static const String keypadDot = 'Decimal point';
+  static const String keypadClear = 'Clear amount';
+  static const String loading = 'Loading';
+
+  static const String distribution = 'Distribution';
+  static const String thisMonth = 'This Month';
+  static const String totalSpentThisMonth = 'Total Spent This Month';
+  static const String total = 'TOTAL';
+
+  // Navigation and screens (placeholders until Phase 6)
+  static const String navHome = 'Home';
+  static const String navWallet = 'Wallet';
+  static const String navStatistics = 'Statistics';
+  static const String navProfile = 'Profile';
+  static const String helloThere = 'Hello!';
+  static const String totalBalance = 'TOTAL BALANCE';
+  static const String balanceDetails = 'Balance Details';
+  static const String monthlySpending = 'Monthly Spending';
+  static const String recentTransactions = 'Recent Transactions';
+  static const String toPay = 'To Pay';
+  static const String savingsGoal = 'Savings Goal';
+  static const String nothingYet = 'Nothing here yet.';
+  static const String daily = 'Daily';
+  static const String weekly = 'Weekly';
+  static const String monthly = 'Monthly';
+  static const String dailySpending = 'Daily Spending';
+  static const String weeklySpending = 'Weekly Spending';
+  static const String monthlySpendingTitle = 'Monthly Spending';
+  static const String createAccount = 'Create an account';
+  static const String signUpSubtitle =
+      'Enter your email to sign up for this app';
+  static const String emailHint = 'email@domain.com';
+  static const String continueLabel = 'Continue';
+
+  // Auth (Phase 4)
+  static const String appLogo = 'Athena BT';
+  static const String passwordHint = 'Password';
+  static const String newPasswordHint = 'New password';
+  static const String createPasswordSubtitle =
+      'Create a password for your account';
+  static const String showPassword = 'Show password';
+  static const String hidePassword = 'Hide password';
+  static const String createAccountButton = 'Create account';
+  static const String changeEmail = 'Use a different email';
+  static const String haveAccount = 'Already have an account?';
+  static const String logIn = 'Log in';
+  static const String welcomeBack = 'Welcome back';
+  static const String logInSubtitle = 'Log in with your email and password';
+  static const String forgotPassword = 'Forgot password?';
+  static const String newHere = 'New here?';
+  static const String signUpLink = 'Create an account';
+  static const String termsPrefix = 'By clicking continue, you agree to our ';
+  static const String termsOfService = 'Terms of Service';
+  static const String termsAnd = ' and ';
+  static const String privacyPolicy = 'Privacy Policy';
+  static const String checkEmail = 'Check your email';
+  static String codeSentTo(String email) =>
+      'We sent a code to $email. Enter it below to confirm your account.';
+  static const String codeHint = 'Code from the email';
+  static const String verify = 'Verify';
+  static const String resendCode = 'Resend code';
+  static String resendIn(int seconds) => 'Resend code in ${seconds}s';
+  static const String codeResent = 'A new code is on its way.';
+  static const String verifyHelp =
+      'Got a link instead of a code? Tap it, then come back and log in. '
+      'Already have an account? Log in instead.';
+  static const String backToLogIn = 'Back to log in';
+  static const String resetPassword = 'Reset your password';
+  static const String resetSubtitle =
+      "Enter your email and we'll send you a reset code.";
+  static const String sendCode = 'Send code';
+  static String resetCodeSentTo(String email) =>
+      'If $email has an account, a reset code is on its way. Enter it with '
+      'your new password.';
+  static const String setNewPassword = 'Set new password';
+  static const String signOut = 'Sign out';
+
+  // Household (Phase 5). Sheet copy from Figma "Profile Tuts Partner 6".
+  static const String partner = 'Partner';
+  static const String addPartner = 'Add partner';
+  static const String yourHousehold = 'Your household';
+  static const String createHousehold = 'Create a household';
+  static const String joinWithCode = 'Join with code';
+  static const String yourInviteCode = 'Your invitation code';
+  static const String shareCode = 'Share this with your partner to join.';
+  static const String createJoinHousehold = 'Create / join household';
+  static const String inviteCodeHint = "Partner's code";
+  static const String join = 'Join';
+  static const String copyCode = 'Copy code';
+  static const String codeCopied = 'Code copied';
+  static const String newCode = 'Make a new code';
+  static const String newCodeDone =
+      'New code ready. The old one no longer works.';
+  static const String joinNote =
+      'Joining brings your entries with you. Private ones stay private.';
+  static const String addBuddy =
+      "Let's add your financial buddy. Tap + to add partner.";
+  static const String partnerJoined = 'You are now with your partner!';
+  static const String waitingForPartner =
+      'Waiting for your partner to join with your code.';
+  static const String you = 'You';
+  static const String owner = 'Owner';
+  static const String leaveHousehold = 'Leave household';
+  static const String leaveTitle = 'Leave this household?';
+  static const String leaveBody =
+      "Your entries stay with this household: your partner keeps seeing the "
+      "shared ones, and you won't see any of them unless you join again with "
+      "the code. You'll start a new household of your own.";
+  static const String cancel = 'Cancel';
+  static const String leave = 'Leave';
+  static const String mySpending = 'My spending';
+  static const String ourSpending = 'Our spending';
+  static const String householdLoadFailed =
+      "Couldn't load your household. Pull down to try again.";
+  static const String retry = 'Try again';
+
+  static String householdError(HouseholdFailureKind kind) {
+    switch (kind) {
+      case HouseholdFailureKind.alreadyInHousehold:
+        return 'You already share a household with a partner. Leave it first.';
+      case HouseholdFailureKind.householdFull:
+        return 'That household already has two people. A household is '
+            'just you and your partner.';
+      case HouseholdFailureKind.invalidCode:
+        return "That code doesn't match any household. Check it and try again.";
+      case HouseholdFailureKind.notOwner:
+        return 'Only the person who created the household can do this.';
+      case HouseholdFailureKind.network:
+        return "Can't reach the server. Check your connection.";
+      case HouseholdFailureKind.unknown:
+        return 'Something went wrong. Please try again.';
+    }
+  }
+
+  static const String invalidEmail = 'Enter a valid email address.';
+  static String passwordTooShort() =>
+      'Use at least ${AuthValidation.minPasswordLength} characters.';
+  static const String invalidCodeFormat = 'Enter the code from the email.';
+
+  static String authError(AuthFailureKind kind) {
+    switch (kind) {
+      case AuthFailureKind.invalidCredentials:
+        return 'Wrong email or password.';
+      case AuthFailureKind.emailNotConfirmed:
+        return 'Please confirm your email first.';
+      case AuthFailureKind.emailTaken:
+        return 'This email already has an account. Log in instead.';
+      case AuthFailureKind.weakPassword:
+        return 'That password is too easy to guess. Try a longer one.';
+      case AuthFailureKind.invalidCode:
+        return 'That code is wrong or has expired. Ask for a new one.';
+      case AuthFailureKind.rateLimited:
+        return 'Too many tries. Please wait a minute and try again.';
+      case AuthFailureKind.network:
+        return "Can't reach the server. Check your connection.";
+      case AuthFailureKind.unknown:
+        return 'Something went wrong. Please try again.';
+    }
+  }
+
+  static const String letsGetStarted = "Let's Get Started";
+  static const String profileTitle = 'Profile';
+  static const String userInfo = 'User Info';
+  static const String preferences = 'Preferences';
+  static const String notification = 'Notification';
+  static const String darkMode = 'Dark Mode';
+  static const String displayName = 'Display Name';
+  static const String emailAddress = 'Email Address';
+
+  static const String athenaIntro =
+      "Hi, I'm Athena. I'll help you track expenses, set savings goals, and be financial master.";
+  static const String personal = 'Personal';
+  static String totalOf(String amount) => '$amount total';
+
+  static const String skipTour = 'Skip Tour';
+  static String stepOf(int step, int total) => 'Step $step of $total';
+
+  static String dueOn(String date) => 'Due $date';
+  static String progressOf(String current, String target) =>
+      '$current of $target';
+}

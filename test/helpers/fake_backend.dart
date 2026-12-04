@@ -1,0 +1,319 @@
+import 'dart:async';
+
+import 'package:athena/core/router/session.dart';
+import 'package:athena/core/supabase/backend_providers.dart';
+import 'package:athena/features/auth/domain/auth_repository.dart';
+import 'package:athena/features/household/domain/household.dart';
+import 'package:athena/features/profile/data/profile_repository.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+/// In-memory Supabase Auth stand-in. Accounts are keyed by email.
+class FakeAuthRepository implements AuthRepository {
+  FakeAuthRepository({this.requireVerification = true, AuthUser? signedIn})
+    : _user = signedIn;
+
+  /// Mirrors the Supabase "Confirm email" setting.
+  final bool requireVerification;
+
+  /// The code every fake email contains.
+  static const String code = '123456';
+
+  final Map<String, ({String id, String password, bool confirmed})> accounts =
+      {};
+  final _changes = StreamController<AuthUser?>.broadcast();
+  final List<String> sentEmails = [];
+  AuthUser? _user;
+  int _nextId = 1;
+
+  /// Make the next call fail with this kind, once.
+  AuthFailureKind? failNext;
+
+  void addAccount(String email, String password, {bool confirmed = true}) {
+    accounts[email] = (
+      id: 'user-${_nextId++}',
+      password: password,
+      confirmed: confirmed,
+    );
+  }
+
+  void _checkFailure() {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw AuthFailure(kind);
+    }
+  }
+
+  void _signInAs(String email) {
+    _user = AuthUser(id: accounts[email]!.id, email: email);
+    _changes.add(_user);
+  }
+
+  @override
+  AuthUser? get currentUser => _user;
+
+  @override
+  Stream<AuthUser?> get userChanges => _changes.stream;
+
+  @override
+  Future<SignUpOutcome> signUp({
+    required String email,
+    required String password,
+  }) async {
+    _checkFailure();
+    if (accounts[email]?.confirmed ?? false) {
+      throw const AuthFailure(AuthFailureKind.emailTaken);
+    }
+    addAccount(email, password, confirmed: !requireVerification);
+    if (requireVerification) {
+      sentEmails.add('signup:$email');
+      return SignUpOutcome.needsVerification;
+    }
+    _signInAs(email);
+    return SignUpOutcome.signedIn;
+  }
+
+  @override
+  Future<void> signIn({required String email, required String password}) async {
+    _checkFailure();
+    final account = accounts[email];
+    if (account == null || account.password != password) {
+      throw const AuthFailure(AuthFailureKind.invalidCredentials);
+    }
+    if (!account.confirmed) {
+      throw const AuthFailure(AuthFailureKind.emailNotConfirmed);
+    }
+    _signInAs(email);
+  }
+
+  @override
+  Future<void> verifySignUpCode({
+    required String email,
+    required String code,
+  }) async {
+    _checkFailure();
+    final account = accounts[email];
+    if (account == null || code != FakeAuthRepository.code) {
+      throw const AuthFailure(AuthFailureKind.invalidCode);
+    }
+    accounts[email] = (
+      id: account.id,
+      password: account.password,
+      confirmed: true,
+    );
+    _signInAs(email);
+  }
+
+  @override
+  Future<void> resendSignUpCode(String email) async {
+    _checkFailure();
+    sentEmails.add('signup:$email');
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    _checkFailure();
+    sentEmails.add('reset:$email');
+  }
+
+  @override
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    _checkFailure();
+    final account = accounts[email];
+    if (account == null || code != FakeAuthRepository.code) {
+      throw const AuthFailure(AuthFailureKind.invalidCode);
+    }
+    accounts[email] = (id: account.id, password: newPassword, confirmed: true);
+    _signInAs(email);
+  }
+
+  @override
+  Future<void> signOut() async {
+    _user = null;
+    _changes.add(null);
+  }
+}
+
+class FakeProfileRepository implements ProfileRepository {
+  final Set<String> onboarded = {};
+
+  @override
+  Future<bool> isOnboardingComplete(String userId) async =>
+      onboarded.contains(userId);
+
+  @override
+  Future<void> completeOnboarding(String userId) async => onboarded.add(userId);
+}
+
+/// In-memory stand-in for the household tables and RPCs, shared by every
+/// user in a test so two people can pair up. Mirrors the SQL rules.
+class FakeHouseholdStore {
+  final Map<String, ({String name, String code})> households = {};
+
+  /// household id -> members in join order.
+  final Map<String, List<HouseholdMember>> members = {};
+  final Map<String, String> emails = {};
+  final _changes = StreamController<String>.broadcast();
+  int _next = 1;
+
+  String? householdOf(String userId) {
+    for (final e in members.entries) {
+      if (e.value.any((m) => m.userId == userId)) return e.key;
+    }
+    return null;
+  }
+
+  String create(String userId, String name) {
+    final id = 'h${_next++}';
+    households[id] = (
+      name: name,
+      code: 'CODE${id.toUpperCase()}XXXX'.substring(0, 8),
+    );
+    members[id] = [
+      HouseholdMember(
+        userId: userId,
+        role: HouseholdRole.owner,
+        email: emails[userId],
+      ),
+    ];
+    _changes.add(id);
+    return id;
+  }
+
+  /// A partner joins from elsewhere (another phone).
+  void addMember(String householdId, String userId, {String? email}) {
+    emails[userId] = email ?? '$userId@test.ph';
+    members[householdId]!.add(
+      HouseholdMember(
+        userId: userId,
+        role: HouseholdRole.member,
+        email: emails[userId],
+      ),
+    );
+    _changes.add(householdId);
+  }
+}
+
+class FakeHouseholdRepository implements HouseholdRepository {
+  FakeHouseholdRepository(this.auth, [FakeHouseholdStore? store])
+    : store = store ?? FakeHouseholdStore();
+
+  final AuthRepository auth;
+  final FakeHouseholdStore store;
+  HouseholdFailureKind? failNext;
+
+  String get _me {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw HouseholdFailure(kind);
+    }
+    final user = auth.currentUser;
+    if (user == null) {
+      throw const HouseholdFailure(HouseholdFailureKind.unknown, 'signed out');
+    }
+    store.emails[user.id] = user.email ?? '${user.id}@test.ph';
+    return user.id;
+  }
+
+  @override
+  Future<Household?> fetchMine() async {
+    final hid = store.householdOf(_me);
+    if (hid == null) return null;
+    final h = store.households[hid]!;
+    return Household(
+      id: hid,
+      name: h.name,
+      inviteCode: h.code,
+      members: List.of(store.members[hid]!),
+    );
+  }
+
+  @override
+  Future<void> create(String name) async {
+    final me = _me;
+    if (store.householdOf(me) != null) {
+      throw const HouseholdFailure(HouseholdFailureKind.alreadyInHousehold);
+    }
+    store.create(me, name);
+  }
+
+  @override
+  Future<void> join(String code) async {
+    final me = _me;
+    final target = store.households.entries
+        .where((e) => e.value.code == code.trim().toUpperCase())
+        .map((e) => e.key)
+        .firstOrNull;
+    if (target == null) {
+      throw const HouseholdFailure(HouseholdFailureKind.invalidCode);
+    }
+    final current = store.householdOf(me);
+    if (current == target) return;
+    if (store.members[target]!.length >= Household.maxMembers) {
+      throw const HouseholdFailure(HouseholdFailureKind.householdFull);
+    }
+    if (current != null) {
+      if (store.members[current]!.length > 1) {
+        throw const HouseholdFailure(HouseholdFailureKind.alreadyInHousehold);
+      }
+      store.members.remove(current);
+      store.households.remove(current);
+    }
+    store.addMember(target, me, email: store.emails[me]);
+  }
+
+  @override
+  Future<void> regenerateCode() async {
+    final me = _me;
+    final hid = store.householdOf(me)!;
+    final isOwner = store.members[hid]!.any(
+      (m) => m.userId == me && m.role == HouseholdRole.owner,
+    );
+    if (!isOwner) throw const HouseholdFailure(HouseholdFailureKind.notOwner);
+    final h = store.households[hid]!;
+    store.households[hid] = (name: h.name, code: 'NEWCODE${hid.length}');
+  }
+
+  @override
+  Future<void> leave() async {
+    final me = _me;
+    final hid = store.householdOf(me);
+    if (hid == null) return;
+    final list = store.members[hid]!..removeWhere((m) => m.userId == me);
+    if (list.isNotEmpty && list.every((m) => m.role != HouseholdRole.owner)) {
+      final first = list.first;
+      list[0] = HouseholdMember(
+        userId: first.userId,
+        role: HouseholdRole.owner,
+        email: first.email,
+      );
+    }
+    store._changes.add(hid);
+  }
+
+  @override
+  Stream<void> memberChanges(String householdId) =>
+      store._changes.stream.where((id) => id == householdId);
+}
+
+/// Provider overrides that run the app on the fakes, starting at [initial].
+List<Override> fakeBackend({
+  required FakeAuthRepository auth,
+  FakeProfileRepository? profiles,
+  FakeHouseholdStore? households,
+  AppSession initial = AppSession.launching,
+}) => [
+  householdRepositoryProvider.overrideWithValue(
+    FakeHouseholdRepository(auth, households),
+  ),
+  authRepositoryProvider.overrideWithValue(auth),
+  profileRepositoryProvider.overrideWithValue(
+    profiles ?? FakeProfileRepository(),
+  ),
+  sessionProvider.overrideWith(() => SessionNotifier(initial)),
+];

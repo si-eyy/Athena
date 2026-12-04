@@ -1,0 +1,21 @@
+import 'package:athena/features/auth/data/supabase_auth_repository.dart';
+import 'package:athena/features/auth/domain/auth_repository.dart';
+import 'package:athena/features/household/data/supabase_household_repository.dart';
+import 'package:athena/features/household/domain/household.dart';
+import 'package:athena/features/profile/data/profile_repository.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Backend access. main.dart initialises Supabase before the first read;
+/// tests override these with in-memory fakes.
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => SupabaseAuthRepository(Supabase.instance.client.auth),
+);
+
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => SupabaseProfileRepository(Supabase.instance.client),
+);
+
+final householdRepositoryProvider = Provider<HouseholdRepository>(
+  (ref) => SupabaseHouseholdRepository(Supabase.instance.client),
+);

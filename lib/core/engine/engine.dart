@@ -1,0 +1,15 @@
+/// The calculation engine. Pure Dart: no Flutter, Riverpod, or Supabase.
+library;
+
+export 'alerts.dart';
+export 'budget.dart';
+export 'calendar.dart';
+export 'constants.dart';
+export 'home.dart';
+export 'keypad.dart';
+export 'models.dart';
+export 'money.dart';
+export 'percent.dart';
+export 'stats.dart';
+export 'status.dart';
+export 'validation.dart';
