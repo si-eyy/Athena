@@ -58,12 +58,18 @@ class SessionNotifier extends Notifier<AppSession> {
     state = onboarded ? AppSession.ready : AppSession.needsOnboarding;
   }
 
-  /// TODO(Phase 5/6): the full onboarding (name, mascot intro, create or join
-  /// a household) saves its answers before this.
-  Future<void> completeOnboarding() async {
+  /// Saves the onboarding answers (name, currency) and opens the app.
+  /// Throws if the profile could not be saved, so the screen can say so.
+  Future<void> completeOnboarding({String? name, String? currencyCode}) async {
     final user = ref.read(authRepositoryProvider).currentUser;
     if (user != null) {
-      await ref.read(profileRepositoryProvider).completeOnboarding(user.id);
+      await ref
+          .read(profileRepositoryProvider)
+          .completeOnboarding(
+            user.id,
+            displayName: name,
+            currencyCode: currencyCode,
+          );
     }
     if (ref.mounted) state = AppSession.ready;
   }

@@ -1,114 +1,345 @@
+import 'dart:math' as math;
+
 import 'package:athena/core/engine/engine.dart';
-import 'package:athena/core/theme/app_sizes.dart';
-import 'package:athena/core/theme/app_spacing.dart';
-import 'package:athena/core/theme/app_text_styles.dart';
-import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/router/app_router.dart';
 import 'package:athena/features/home/domain/empty_engine_data.dart';
+import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/household/presentation/partner_sheet.dart';
+import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
 import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-/// Placeholder Home built from the engine with no rows, so a fresh install
-/// shows zero everywhere. Once a partner has joined it shows the
-/// "My spending" / "Our spending" toggle (Roadmap Phase 5).
-/// TODO(Phase 6): live data, stat cards, savings card, Add sheet, Athena
-/// tutorial.
-class HomeScreen extends ConsumerWidget {
+/// Home, built to the Figma frame "Home/Landing Page Private" (144:3110).
+///
+/// The page is laid out on Figma's 390 px wide frame and scaled evenly to
+/// the screen width (up to 1.25x), so every card keeps its Figma size and
+/// spacing on any phone. Figures come from the engine; with no rows yet a
+/// fresh install shows zero everywhere.
+/// TODO(Phase 6): live rows, the Add sheet, Pay Now, the Athena tutorial.
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
+  /// Figma frame width.
+  static const double frameWidth = 390;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.tokens;
-    // TODO(Phase 6): currency comes from the profile.
-    const currency = kPhp;
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _expanded = false;
+
+  /// The card shows one row like Figma; Expand shows up to this many.
+  static const int _expandedRows = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = ref.watch(myProfileProvider).value;
+    final currency = currencyFor(profile?.currencyCode ?? kPhp.code);
     final hasPartner = ref.watch(householdProvider).value?.hasPartner ?? false;
     final scope = ref.watch(effectiveScopeProvider);
+    final name = profile?.displayName.trim() ?? '';
     final greeting = ref.watch(partnerGreetingProvider)
         ? AppStrings.partnerJoined
-        : AppStrings.helloThere;
-    final summary = homeSummary(emptyEngineData(), scope);
+        : name.isEmpty
+        ? AppStrings.helloThere
+        : AppStrings.helloName(name);
+    final summary = homeSummary(
+      ref.watch(engineDataProvider),
+      scope,
+      recentLimit: _expandedRows,
+    );
+    final recent = _expanded ? summary.recent : summary.recent.take(1).toList();
 
-    return ListView(
-      padding: EdgeInsets.only(
-        bottom: AppSizes.navClearance + MediaQuery.paddingOf(context).bottom,
+    void openWallet() => context.go(AppRoutes.wallet);
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [HomeSpec.pageTop, HomeSpec.pageTop, HomeSpec.pageBottom],
+          stops: [0, 0.88, 1],
+        ),
       ),
-      children: [
-        GradientHeader(
-          title: greeting,
-          child: Column(
-            children: [
-              BalanceGlassCard(total: summary.totalBalance, currency: currency),
-              if (hasPartner) ...[
-                const SizedBox(height: AppSpacing.sm),
-                SegmentedTabs(
-                  labels: const [AppStrings.mySpending, AppStrings.ourSpending],
-                  selectedIndex: scope == Scope.mine ? 0 : 1,
-                  glass: true,
-                  onChanged: (i) => ref
-                      .read(scopeProvider.notifier)
-                      .select(i == 0 ? Scope.mine : Scope.ours),
-                ),
-              ],
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: SpendSummaryCard(
-            title: AppStrings.monthlySpending,
-            subtitle: AppStrings.distribution,
-            badge: AppStrings.thisMonth,
-            categories: summary.categories,
-            categoryNames: kSeedCategoryNames,
-            totalSpent: summary.monthSpent,
-            currency: currency,
-            centerCaption: AppStrings.totalSpentThisMonth,
-            footer: Column(
-              children: [
-                LinearProgressBarThick(
-                  fillBps: summary.progress.fillBps,
-                  height: AppSizes.progressThin,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      summary.progress.spent.format(
-                        currency,
-                        showFraction: false,
-                      ),
-                      style: AppTextStyles.caption.copyWith(color: t.textMuted),
-                    ),
-                    Text(
-                      AppStrings.totalOf(
-                        summary.progress.total.format(
-                          currency,
-                          showFraction: false,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final scale = math.min(box.maxWidth / HomeScreen.frameWidth, 1.25);
+          final insets = MediaQuery.paddingOf(context);
+          // Figma's frame includes a 44 px status bar; the real one varies.
+          final top = insets.top / scale;
+          return SingleChildScrollView(
+            child: Center(
+              child: SizedBox(
+                width: HomeScreen.frameWidth * scale,
+                child: FittedBox(
+                  fit: BoxFit.fitWidth,
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: HomeScreen.frameWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _Header(
+                          top: top,
+                          greeting: greeting,
+                          total: summary.totalBalance,
+                          currency: currency,
+                          onPartner: () => showPartnerSheet(context),
+                          onAdd: openWallet,
                         ),
-                      ),
-                      style: AppTextStyles.caption.copyWith(color: t.textMuted),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Stagger(
+                                index: 0,
+                                child: Row(
+                                  children: [
+                                    HomeStatCard(
+                                      label: AppStrings.incomeLabel,
+                                      amount: summary.income,
+                                      currency: currency,
+                                      color: HomeSpec.green,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    HomeStatCard(
+                                      label: AppStrings.expensesLabel,
+                                      amount: summary.expenses,
+                                      currency: currency,
+                                      color: HomeSpec.red,
+                                    ),
+                                    const SizedBox(width: 5),
+                                    HomeStatCard(
+                                      label: AppStrings.balanceLabel,
+                                      amount: summary.balance,
+                                      currency: currency,
+                                      color: summary.balance.isNegative
+                                          ? HomeSpec.red
+                                          : HomeSpec.green,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (hasPartner) ...[
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: 349,
+                                  child: SegmentedTabs(
+                                    labels: const [
+                                      AppStrings.mySpending,
+                                      AppStrings.ourSpending,
+                                    ],
+                                    selectedIndex: scope == Scope.mine ? 0 : 1,
+                                    onChanged: (i) => ref
+                                        .read(scopeProvider.notifier)
+                                        .select(
+                                          i == 0 ? Scope.mine : Scope.ours,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              _Stagger(
+                                index: 1,
+                                child: Row(
+                                  children: [
+                                    HomeSavingsCard(onPressed: openWallet),
+                                    const SizedBox(width: 8),
+                                    HomePaymentDueCard(
+                                      due: summary.paymentDue,
+                                      onPressed: openWallet,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 9),
+                              _Stagger(
+                                index: 2,
+                                child: HomeSpendingCard(
+                                  summary: summary,
+                                  currency: currency,
+                                  categoryNames: kSeedCategoryNames,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              _Stagger(
+                                index: 3,
+                                child: HomeRecentCard(
+                                  rows: recent,
+                                  currency: currency,
+                                  categoryNames: kSeedCategoryNames,
+                                  expanded: _expanded,
+                                  canExpand: summary.recent.length > 1,
+                                  onToggle: () =>
+                                      setState(() => _expanded = !_expanded),
+                                ),
+                              ),
+                              // Figma leaves 97 px under the last card for
+                              // the floating nav bar.
+                              SizedBox(height: 97 + insets.bottom / scale),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Cards rise in one after another when Home first opens.
+class _Stagger extends StatelessWidget {
+  const _Stagger({required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => EntranceMotion(
+    delay: Duration(milliseconds: 260 + 90 * index),
+    offsetY: 16,
+    child: child,
+  );
+}
+
+/// The blue header: greeting, partner button, balance card, Athena and +.
+/// Figma y values are measured from below its 44 px status bar.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.top,
+    required this.greeting,
+    required this.total,
+    required this.currency,
+    required this.onPartner,
+    required this.onAdd,
+  });
+
+  final double top;
+  final String greeting;
+  final Money total;
+  final Currency currency;
+  final VoidCallback onPartner;
+  final VoidCallback onAdd;
+
+  /// Figma y (status bar included) to a y on this screen.
+  double _y(double figmaY) => figmaY - 44 + top;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      // The stat cards start at Figma y 302.
+      height: _y(302),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          // Header Area Gradient: x -4, w 397, ends at y 288, radius 39.
+          Positioned(
+            left: -4,
+            width: 397,
+            top: -60,
+            height: _y(288) + 60,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [HomeSpec.blue, HomeSpec.headerEnd],
+                ),
+                borderRadius: BorderRadius.all(Radius.circular(39)),
+              ),
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: SectionCard(
-            title: AppStrings.recentTransactions,
-            child: Text(
-              AppStrings.nothingYet,
-              style: AppTextStyles.caption.copyWith(color: t.textMuted),
+          Positioned(
+            left: 31,
+            top: _y(62),
+            width: 280,
+            child: EntranceMotion(
+              offsetY: 8,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  greeting,
+                  maxLines: 1,
+                  style: HomeSpec.text(
+                    26,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ],
+          Positioned(
+            left: 326,
+            top: _y(48),
+            child: EntranceMotion(
+              delay: const Duration(milliseconds: 120),
+              fromScale: 0.6,
+              offsetY: 0,
+              curve: Motion.spring,
+              child: HomePartnerButton(onPressed: onPartner),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            top: _y(102),
+            width: 349,
+            height: 165,
+            child: EntranceMotion(
+              delay: const Duration(milliseconds: 80),
+              fromScale: 0.96,
+              child: HomeBalanceCard(total: total, currency: currency),
+            ),
+          ),
+          // BTWAVE: Athena waving over the card's right side.
+          Positioned(
+            left: 180,
+            top: _y(88),
+            width: 179,
+            height: 179,
+            child: IgnorePointer(
+              child: EntranceMotion(
+                delay: const Duration(milliseconds: 180),
+                offsetY: 24,
+                curve: Motion.spring,
+                child: FloatMotion.float(
+                  amplitude: 3,
+                  period: const Duration(milliseconds: 3200),
+                  child: Image.asset(
+                    'assets/home/bt_wave.png',
+                    excludeFromSemantics: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 302,
+            top: _y(204),
+            child: EntranceMotion(
+              delay: const Duration(milliseconds: 380),
+              fromScale: 0.4,
+              offsetY: 0,
+              curve: Motion.spring,
+              child: HomeAddButton(onPressed: onAdd),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_radius.dart';
 import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/core/theme/app_spacing.dart';
@@ -34,7 +35,19 @@ class FloatingNavPill extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: t.headerGradient,
         borderRadius: BorderRadius.circular(AppRadius.pill),
-        border: Border.all(color: t.navy, width: 2),
+        // A soft navy drop shadow lifts the pill off the page (no stroke).
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.18),
+            blurRadius: 24,
+            offset: const Offset(0, 6),
+          ),
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.10),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xs),

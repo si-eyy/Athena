@@ -1,11 +1,8 @@
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
-import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/features/auth/domain/auth_validation.dart';
 import 'package:athena/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:athena/l10n/app_strings.dart';
-import 'package:athena/shared/widgets/app_text_field.dart';
-import 'package:athena/shared/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,7 +92,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           ? AppStrings.resetCodeSentTo(_normalizedEmail)
           : AppStrings.resetSubtitle,
       children: [
-        AppTextField(
+        AuthField(
           controller: _email,
           hint: AppStrings.emailHint,
           keyboardType: TextInputType.emailAddress,
@@ -104,9 +101,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           errorText: _emailError,
           onSubmitted: (_) => _sendCode(),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AuthSpec.fieldGap),
         if (_codeSent) ...[
-          AppTextField(
+          AuthField(
             controller: _code,
             hint: AppStrings.codeHint,
             keyboardType: TextInputType.number,
@@ -118,7 +115,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
             ],
             errorText: _codeError,
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AuthSpec.fieldGap),
           PasswordField(
             controller: _password,
             hint: AppStrings.newPasswordHint,
@@ -126,10 +123,10 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
             errorText: _passwordError,
             onSubmitted: (_) => _reset(),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AuthSpec.fieldGap),
         ],
         if (error != null) AuthMessage(error!),
-        BlackButton(
+        AuthButton(
           label: _codeSent ? AppStrings.setNewPassword : AppStrings.sendCode,
           loading: busy,
           onPressed: _codeSent ? _reset : _sendCode,

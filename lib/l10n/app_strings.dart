@@ -41,6 +41,56 @@ abstract final class AppStrings {
   static const String toPay = 'To Pay';
   static const String savingsGoal = 'Savings Goal';
   static const String nothingYet = 'Nothing here yet.';
+
+  // Home (Figma "Home/Landing Page Private").
+  static String helloName(String name) => 'Hello, $name!';
+  static const String incomeLabel = 'INCOME';
+  static const String expensesLabel = 'EXPENSES';
+  static const String balanceLabel = 'BALANCE';
+  static const String savings = 'Savings';
+  static const String viewYourGoals = 'Click to view your goals';
+  static const String paymentDue = 'Payment Due';
+  static const String nothingDue = 'All paid';
+  static const String payNow = 'Pay Now';
+  static const String addBill = 'Add Bill';
+  static const String overdue = 'Overdue';
+  static const String expand = 'Expand';
+  static const String showLess = 'Show less';
+  static const String addEntry = 'Add income or expense';
+  static const String yourPartner = 'Your partner';
+  static const List<String> monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  /// "26 August", the Payment Due date.
+  static String dayMonth(CalendarDate d) =>
+      '${d.day} ${monthNames[d.month - 1]}';
+
+  /// "21 September, 2026".
+  static String longDate(CalendarDate d) =>
+      '${d.day} ${monthNames[d.month - 1]}, ${d.year}';
+
+  /// "9am", "12pm", "4:30pm".
+  static String clockTime(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute == 0 ? '' : ':${t.minute.toString().padLeft(2, '0')}';
+    return '$h$m${t.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  /// "9am + 21 September, 2026" as in Figma, or just the date without a time.
+  static String transactionWhen(CalendarDate date, DateTime? at) =>
+      at == null ? longDate(date) : '${clockTime(at)} + ${longDate(date)}';
   static const String daily = 'Daily';
   static const String weekly = 'Weekly';
   static const String monthly = 'Monthly';
@@ -64,6 +114,11 @@ abstract final class AppStrings {
   static const String createAccountButton = 'Create account';
   static const String changeEmail = 'Use a different email';
   static const String haveAccount = 'Already have an account?';
+  static const String or = 'or';
+  static const String continueWithGoogle = 'Continue with Google';
+  static const String continueWithApple = 'Continue with Apple';
+  static String socialNotReady(String provider) =>
+      "$provider sign-in isn't ready yet. Please use your email for now.";
   static const String logIn = 'Log in';
   static const String welcomeBack = 'Welcome back';
   static const String logInSubtitle = 'Log in with your email and password';
@@ -172,6 +227,10 @@ abstract final class AppStrings {
         return 'That code is wrong or has expired. Ask for a new one.';
       case AuthFailureKind.rateLimited:
         return 'Too many tries. Please wait a minute and try again.';
+      case AuthFailureKind.emailNotSent:
+        return "We couldn't send the email right now. Please try again later.";
+      case AuthFailureKind.server:
+        return 'The server had a problem. Please try again in a minute.';
       case AuthFailureKind.network:
         return "Can't reach the server. Check your connection.";
       case AuthFailureKind.unknown:
@@ -188,8 +247,40 @@ abstract final class AppStrings {
   static const String displayName = 'Display Name';
   static const String emailAddress = 'Email Address';
 
+  // Onboarding copy, word for word from the Figma frames.
   static const String athenaIntro =
-      "Hi, I'm Athena. I'll help you track expenses, set savings goals, and be financial master.";
+      'Hi, I’m Athena I’ll help you track expenses, set savings goals, and be financial master.';
+  static const String tapToNext = 'Tap to next';
+  static const String tourBudget =
+      'I’ll show you your budget overview — a clear snapshot of how much you’ve spent and what’s left.';
+  static const String tourReports =
+      'Need to share your progress? I’ll help you export and send reports so you can keep records or share with others';
+
+  /// Figma frame 3 repeats frame 2's text under the coin art.
+  static const String tourAdd = tourReports;
+  static const String tourStats =
+      'I’ll break down your expenses into categories and show charts so you can see where your money goes, neatly organized for easy review.';
+  static const String tourAlert =
+      'And don’t worry — if an expense risks breaking your budget, I’ll warn you right away. I’ve got your back';
+  static const String whatToCallYou = 'Welcome! What should I call you?';
+  static const String enterNameHint = 'Enter your name here';
+  static const String next = 'Next';
+  static String welcomeName(String name) => 'Hi $name, welcome to Athena BT!';
+  static const String spendWithPurpose = 'Athena helps you spend with purpose.';
+  static const String selectCurrency = 'Select currency';
+  static const String startBudgeting = 'Start Budgeting';
+  static const String onboardingSaveFailed =
+      "Couldn't save. Check your connection and try again.";
+  static String currencyLabel(String code) => switch (code) {
+    'PHP' => 'PHP (₱) · Philippine peso',
+    'USD' => r'USD ($) · US dollar',
+    'EUR' => 'EUR (€) · Euro',
+    'GBP' => 'GBP (£) · British pound',
+    'SGD' => r'SGD (S$) · Singapore dollar',
+    'JPY' => 'JPY (¥) · Japanese yen',
+    'KRW' => 'KRW (₩) · South Korean won',
+    _ => code,
+  };
   static const String personal = 'Personal';
   static String totalOf(String amount) => '$amount total';
 

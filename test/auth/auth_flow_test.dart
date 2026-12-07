@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_backend.dart';
+import '../helpers/onboarding_steps.dart';
 
 const email = 'andrea@test.ph';
 const password = 'longenough';
@@ -64,6 +65,26 @@ void main() {
     expect(k('over_email_send_rate_limit'), AuthFailureKind.rateLimited);
     expect(k(null, '429'), AuthFailureKind.rateLimited);
     expect(k('something_new'), AuthFailureKind.unknown);
+  });
+
+  test('only a missing answer counts as a connection problem', () {
+    const r = SupabaseAuthRepository.retryableKind;
+    expect(
+      r(null, 'ClientException: Failed to fetch'),
+      AuthFailureKind.network,
+    );
+    expect(
+      r(
+        '500',
+        '{"code":"unexpected_failure","msg":"Error sending recovery email"}',
+      ),
+      AuthFailureKind.emailNotSent,
+    );
+    expect(
+      r('500', '{"msg":"Error sending confirmation email"}'),
+      AuthFailureKind.emailNotSent,
+    );
+    expect(r('503', 'upstream unavailable'), AuthFailureKind.server);
   });
 
   group('sign up', () {
@@ -271,10 +292,13 @@ void main() {
         profiles: profiles,
         initial: AppSession.needsOnboarding,
       );
-      await tester.tap(find.text("Let's Get Started"));
-      await tester.pumpAndSettle();
+      await finishOnboarding(tester, name: 'Charles', currency: 'USD');
       expect(profiles.onboarded, {'u1'});
-      expect(find.text('Hello!'), findsOneWidget);
+      expect(profiles.names['u1'], 'Charles');
+      expect(profiles.currencies['u1'], 'USD');
+      // Home greets by the saved name and shows the saved currency.
+      expect(find.text('Hello, Charles!'), findsOneWidget);
+      expect(find.text('DOLLAR'), findsOneWidget);
     });
   });
 }

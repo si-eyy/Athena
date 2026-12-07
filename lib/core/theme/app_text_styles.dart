@@ -17,6 +17,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 24,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: 1.2,
   );
   static const TextStyle cardTitle = TextStyle(
@@ -24,6 +25,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 16,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: 1.25,
   );
   static const TextStyle bigAmount = TextStyle(
@@ -31,6 +33,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 32,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: 1.1,
   );
   static const TextStyle mediumAmount = TextStyle(
@@ -38,6 +41,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 20,
     fontWeight: FontWeight.w700,
+    letterSpacing: 0,
     height: 1.15,
   );
 
@@ -55,6 +59,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 14,
     fontWeight: FontWeight.w400,
+    letterSpacing: 0,
     height: 1.35,
   );
   static const TextStyle bodyStrong = TextStyle(
@@ -62,6 +67,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 14,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0,
     height: 1.35,
   );
   static const TextStyle caption = TextStyle(
@@ -69,6 +75,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 12,
     fontWeight: FontWeight.w400,
+    letterSpacing: 0,
     height: 1.3,
   );
   static const TextStyle button = TextStyle(
@@ -76,6 +83,7 @@ abstract final class AppTextStyles {
     fontFamilyFallback: kFontFallback,
     fontSize: 14,
     fontWeight: FontWeight.w600,
+    letterSpacing: 0,
     height: 1.2,
   );
 }

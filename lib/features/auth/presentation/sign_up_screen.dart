@@ -1,14 +1,9 @@
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
-import 'package:athena/core/theme/app_spacing.dart';
-import 'package:athena/core/theme/app_text_styles.dart';
-import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/auth/domain/auth_validation.dart';
 import 'package:athena/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:athena/l10n/app_strings.dart';
-import 'package:athena/shared/widgets/app_text_field.dart';
-import 'package:athena/shared/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,9 +11,9 @@ import 'package:go_router/go_router.dart';
 /// Figma "Sign Up" (node 155:338). Email first, as in the design; Continue
 /// then asks for a password on the same screen.
 ///
-/// TODO(design): "Continue with Google" and "Continue with Apple" from the
-/// design are left out until those providers are set up in Supabase (Apple
-/// needs the paid developer account, see Roadmap Phase 11).
+/// TODO(auth): "Continue with Google" and "Continue with Apple" are drawn as
+/// in the design but only say they are not ready, until those providers are
+/// set up in Supabase (Apple needs the paid developer account, Phase 11).
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
@@ -34,6 +29,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
   bool _askPassword = false;
   String? _emailError;
   String? _passwordError;
+  String? _socialNotice;
 
   @override
   void dispose() {
@@ -76,14 +72,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
+    void social(String provider) =>
+        setState(() => _socialNotice = AppStrings.socialNotReady(provider));
     return AuthLayout(
       title: AppStrings.createAccount,
       subtitle: _askPassword
           ? AppStrings.createPasswordSubtitle
           : AppStrings.signUpSubtitle,
       children: [
-        AppTextField(
+        AuthField(
           controller: _email,
           hint: AppStrings.emailHint,
           keyboardType: TextInputType.emailAddress,
@@ -93,8 +90,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
           errorText: _emailError,
           onSubmitted: (_) => _continue(),
         ),
-        const SizedBox(height: AppSpacing.md),
         if (_askPassword) ...[
+          const SizedBox(height: AuthSpec.fieldGap),
           PasswordField(
             controller: _password,
             focusNode: _passwordFocus,
@@ -102,17 +99,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
             errorText: _passwordError,
             onSubmitted: (_) => _createAccount(),
           ),
-          Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            child: Text(
-              AppStrings.passwordTooShort(),
-              style: AppTextStyles.caption.copyWith(color: t.textMuted),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+          AuthHint(AppStrings.passwordTooShort()),
         ],
+        const SizedBox(height: AuthSpec.fieldGap),
         if (error != null) AuthMessage(error!),
-        BlackButton(
+        AuthButton(
           label: _askPassword
               ? AppStrings.createAccountButton
               : AppStrings.continueLabel,
@@ -130,9 +121,18 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                     error = null;
                   }),
           ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AuthSpec.sectionGap),
+        AuthSocialButtons(
+          onGoogle: busy ? null : () => social('Google'),
+          onApple: busy ? null : () => social('Apple'),
+        ),
+        if (_socialNotice != null) ...[
+          const SizedBox(height: AuthSpec.socialGap),
+          AuthMessage(_socialNotice!),
+        ] else
+          const SizedBox(height: AuthSpec.sectionGap),
         const TermsNote(),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AuthSpec.socialGap),
         AuthLink(
           prefix: AppStrings.haveAccount,
           label: AppStrings.logIn,

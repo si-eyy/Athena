@@ -44,6 +44,13 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
   on Profile (invite code, copy, join, new code, leave), live partner
   arrival via Realtime, "My spending / Our spending" toggle on Home.
   A household is capped at 2 people.
+- [x] Splash and onboarding (8-step tour, name, currency) built to the
+  Figma frames, with entrance, float and press animations that respect
+  the system reduce-motion setting
+- [x] Home built to the Figma frame (greeting with your name, balance
+  card, income / expenses / balance, Savings, Payment Due, Monthly
+  Spending chart, Recent Transactions with Expand). Figures come from
+  the engine; they stay at zero until Phase 6 loads real rows
 - [ ] Phase 6+ screens with live data, notifications, reports, chatbot
 
 ## Email templates (needed for Phase 4)

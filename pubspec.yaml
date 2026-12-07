@@ -28,6 +28,12 @@ flutter:
   assets:
     - assets/athena/
     - assets/brand/logo.png
+    - assets/brand/google_logo.png
+    - assets/brand/apple_logo.png
+    - assets/brand/splash_icon.png
+    - assets/brand/copy_icon.png
+    - assets/onboarding/
+    - assets/home/
   # DM Sans (SIL Open Font License, see assets/fonts/OFL.txt), the
   # 14 pt optical size used in Figma. kFontFamily in app_text_styles.dart.
   fonts:

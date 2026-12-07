@@ -145,8 +145,25 @@ class FakeProfileRepository implements ProfileRepository {
   Future<bool> isOnboardingComplete(String userId) async =>
       onboarded.contains(userId);
 
+  final Map<String, String> names = {};
+  final Map<String, String> currencies = {};
+
   @override
-  Future<void> completeOnboarding(String userId) async => onboarded.add(userId);
+  Future<ProfileInfo?> fetchProfile(String userId) async => ProfileInfo(
+    displayName: names[userId] ?? '',
+    currencyCode: currencies[userId] ?? 'PHP',
+  );
+
+  @override
+  Future<void> completeOnboarding(
+    String userId, {
+    String? displayName,
+    String? currencyCode,
+  }) async {
+    onboarded.add(userId);
+    if (displayName != null) names[userId] = displayName;
+    if (currencyCode != null) currencies[userId] = currencyCode;
+  }
 }
 
 /// In-memory stand-in for the household tables and RPCs, shared by every

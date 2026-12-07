@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_backend.dart';
+import '../helpers/onboarding_steps.dart';
 
 /// Signed in as "me" unless the session starts signed out or launching.
 FakeAuthRepository defaultAuth(AppSession initial) => FakeAuthRepository(
@@ -117,9 +118,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("Let's Get Started"), findsOneWidget);
 
-      await tester.tap(find.text("Let's Get Started"));
-      await tester.pumpAndSettle();
-      expect(find.text('Hello!'), findsOneWidget);
+      await finishOnboarding(tester);
+      expect(find.text('Hello, Andrea!'), findsOneWidget);
       expect(find.byType(FloatingNavPill), findsOneWidget);
     });
 
@@ -130,7 +130,8 @@ void main() {
       await tester.pumpWidget(app(AppSession.ready));
       await tester.pumpAndSettle();
       expect(find.text('Hello!'), findsOneWidget);
-      expect(find.text('₱0.00'), findsOneWidget); // total balance
+      // Total balance and the INCOME / EXPENSES / BALANCE cards.
+      expect(find.text('₱0.00'), findsNWidgets(4));
       expect(find.text('PESO'), findsOneWidget);
       expect(find.text('0%'), findsNWidgets(7)); // empty legend
       expect(find.text('Nothing here yet.'), findsOneWidget);

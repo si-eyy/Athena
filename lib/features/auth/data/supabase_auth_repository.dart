@@ -71,12 +71,25 @@ class SupabaseAuthRepository implements AuthRepository {
     try {
       return await call();
     } on AuthRetryableFetchException catch (e) {
-      throw AuthFailure(AuthFailureKind.network, e.message);
+      // gotrue uses this both for "no answer" and for any 5xx answer.
+      throw AuthFailure(retryableKind(e.statusCode, e.message), e.message);
     } on AuthException catch (e) {
       throw AuthFailure(kindFor(e.code, e.statusCode), e.message);
     } on TimeoutException catch (e) {
       throw AuthFailure(AuthFailureKind.network, e.message);
     }
+  }
+
+  /// A retryable error with no status never reached the server. A 5xx about
+  /// sending ("Error sending confirmation email", "Error sending recovery
+  /// email") means the SMTP settings are wrong or the mail server refused.
+  static AuthFailureKind retryableKind(String? status, String message) {
+    if (status == null) return AuthFailureKind.network;
+    final m = message.toLowerCase();
+    if (m.contains('sending') && m.contains('email')) {
+      return AuthFailureKind.emailNotSent;
+    }
+    return AuthFailureKind.server;
   }
 
   /// Maps Supabase Auth error codes

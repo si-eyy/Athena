@@ -3,15 +3,10 @@ import 'dart:async';
 import 'package:athena/core/athena/athena_art.dart';
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
-import 'package:athena/core/theme/app_spacing.dart';
-import 'package:athena/core/theme/app_text_styles.dart';
-import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/auth/domain/auth_validation.dart';
 import 'package:athena/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:athena/l10n/app_strings.dart';
-import 'package:athena/shared/widgets/app_text_field.dart';
 import 'package:athena/shared/widgets/athena_image.dart';
-import 'package:athena/shared/widgets/buttons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -94,13 +89,12 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     return AuthLayout(
       title: AppStrings.checkEmail,
       subtitle: AppStrings.codeSentTo(widget.email),
-      header: const AthenaImage(art: AthenaArt.wave, height: 124),
+      header: const AthenaImage(art: AthenaArt.wave, height: AuthSpec.logoSize),
       children: [
-        AppTextField(
+        AuthField(
           controller: _code,
           hint: AppStrings.codeHint,
           keyboardType: TextInputType.number,
@@ -113,23 +107,18 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
           errorText: _codeError,
           onSubmitted: (_) => _verify(),
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AuthSpec.fieldGap),
         if (error != null) AuthMessage(error!),
         if (notice != null) AuthMessage(notice!, isError: false),
-        BlackButton(
-          label: AppStrings.verify,
-          loading: busy,
-          onPressed: _verify,
-        ),
+        AuthButton(label: AppStrings.verify, loading: busy, onPressed: _verify),
         AuthLink(
           label: _wait > 0 ? AppStrings.resendIn(_wait) : AppStrings.resendCode,
           onPressed: _wait > 0 || busy ? null : _resend,
         ),
-        const SizedBox(height: AppSpacing.sm),
         Text(
           AppStrings.verifyHelp,
           textAlign: TextAlign.center,
-          style: AppTextStyles.caption.copyWith(color: t.textMuted),
+          style: AuthSpec.small,
         ),
         AuthLink(
           label: AppStrings.backToLogIn,

@@ -16,6 +16,15 @@ enum AuthFailureKind {
   weakPassword,
   invalidCode,
   rateLimited,
+
+  /// The server answered, but could not send the email (usually the SMTP
+  /// settings in the Supabase dashboard).
+  emailNotSent,
+
+  /// The server answered with a 5xx error.
+  server,
+
+  /// No answer at all: offline, DNS, CORS, timeout.
   network,
   unknown,
 }

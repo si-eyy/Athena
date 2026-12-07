@@ -1,17 +1,13 @@
 import 'dart:async';
 
-import 'package:athena/core/athena/athena_art.dart';
 import 'package:athena/core/router/session.dart';
-import 'package:athena/core/theme/app_radius.dart';
-import 'package:athena/core/theme/app_sizes.dart';
-import 'package:athena/core/theme/app_spacing.dart';
-import 'package:athena/core/theme/athena_tokens.dart';
-import 'package:athena/shared/widgets/athena_image.dart';
+import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// White screen with the app icon, about 1.5 seconds, then the router sends
-/// the user on by session state. TODO(design): use the real app icon.
+/// the user on by session state.
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -38,21 +34,32 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
+    // Figma "Logo": the 116 px app icon with 15 px corners, centered on
+    // white. It springs in while the session loads.
     return Scaffold(
-      backgroundColor: t.card,
+      backgroundColor: Colors.white,
       body: Center(
-        child: Container(
-          width: AppSizes.splashIcon,
-          height: AppSizes.splashIcon,
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: t.primary,
-            borderRadius: BorderRadius.circular(AppRadius.card),
+        child: EntranceMotion(
+          fromScale: 0.82,
+          offsetY: 0,
+          curve: Motion.spring,
+          duration: const Duration(milliseconds: 640),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Image.asset(
+              kSplashIconAsset,
+              width: 116,
+              height: 116,
+              fit: BoxFit.cover,
+              semanticLabel: AppStrings.appLogo,
+              errorBuilder: (context, error, stack) =>
+                  const SizedBox.square(dimension: 116),
+            ),
           ),
-          child: const AthenaImage(art: AthenaArt.wave),
         ),
       ),
     );
   }
 }
+
+const String kSplashIconAsset = 'assets/brand/splash_icon.png';

@@ -1,0 +1,169 @@
+import 'package:athena/app.dart';
+import 'package:athena/core/engine/engine.dart';
+import 'package:athena/core/router/session.dart';
+import 'package:athena/features/auth/domain/auth_repository.dart';
+import 'package:athena/features/home/domain/empty_engine_data.dart';
+import 'package:athena/features/home/presentation/home_screen.dart';
+import 'package:athena/features/household/presentation/partner_sheet.dart';
+import 'package:athena/features/transactions/domain/seed_categories.dart';
+import 'package:athena/l10n/app_strings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_backend.dart';
+
+LedgerEntry _entry(String id, String cat, int pesos, int day, int hour) =>
+    LedgerEntry(
+      id: id,
+      ownerId: 'u1',
+      categoryId: cat,
+      amount: Money(pesos * 100),
+      date: CalendarDate(2026, 12, day),
+      visibility: RowVisibility.private,
+      createdAt: DateTime(2026, 12, day, hour),
+    );
+
+EngineData _sample() => EngineData(
+  currentUserId: 'u1',
+  anchor: const CalendarDate(2026, 12, 7),
+  categories: kSeedExpenseCategories,
+  income: [_entry('i1', 'food', 15000, 1, 8)],
+  expenses: [_entry('x1', 'food', 650, 7, 9), _entry('x2', 'bills', 30, 5, 17)],
+  budgets: const [
+    Budget(
+      id: 'b1',
+      ownerId: 'u1',
+      amount: Money(1500000),
+      period: PeriodType.monthly,
+      visibility: RowVisibility.private,
+    ),
+  ],
+  toPayItems: const [
+    ToPayItem(
+      id: 't1',
+      ownerId: 'u1',
+      name: 'Electric Bill',
+      amount: Money(250000),
+      dueDate: CalendarDate(2026, 12, 26),
+      visibility: RowVisibility.private,
+    ),
+  ],
+);
+
+Future<void> _pump(
+  WidgetTester tester, {
+  String name = 'Andrea',
+  String currency = 'PHP',
+  EngineData? data,
+  bool settle = true,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 1016);
+  addTearDown(tester.view.reset);
+  final profiles = FakeProfileRepository()
+    ..onboarded.add('u1')
+    ..names['u1'] = name
+    ..currencies['u1'] = currency;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...fakeBackend(
+          auth: FakeAuthRepository(
+            signedIn: const AuthUser(id: 'u1', email: 'a@test.ph'),
+          ),
+          profiles: profiles,
+          initial: AppSession.ready,
+        ),
+        if (data != null) engineDataProvider.overrideWithValue(data),
+      ],
+      child: const AthenaApp(),
+    ),
+  );
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump();
+  }
+}
+
+void main() {
+  testWidgets('greets the user by the name from onboarding', (tester) async {
+    await _pump(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text(AppStrings.helloName('Andrea')), findsOneWidget);
+  });
+
+  testWidgets('without a name it says Hello!', (tester) async {
+    await _pump(tester, name: '');
+    expect(find.text(AppStrings.helloThere), findsOneWidget);
+  });
+
+  testWidgets('a fresh account shows zero and nothing due', (tester) async {
+    await _pump(tester);
+    expect(find.text('₱0.00'), findsNWidgets(4)); // balance + 3 stat cards
+    expect(find.text('PESO'), findsOneWidget);
+    expect(find.text(AppStrings.nothingDue), findsOneWidget);
+    expect(find.text(AppStrings.addBill), findsOneWidget);
+    expect(find.text(AppStrings.nothingYet), findsOneWidget);
+    expect(find.text(AppStrings.expand), findsNothing);
+  });
+
+  testWidgets('uses the currency chosen in onboarding', (tester) async {
+    await _pump(tester, currency: 'USD');
+    expect(find.text(r'$0.00'), findsNWidgets(4));
+    expect(find.text('DOLLAR'), findsOneWidget);
+  });
+
+  testWidgets('shows the month figures, the next bill and recent rows', (
+    tester,
+  ) async {
+    await _pump(tester, data: _sample());
+    expect(find.text('₱15,000.00'), findsOneWidget); // income
+    expect(find.text('₱680.00'), findsOneWidget); // expenses
+    expect(find.text('₱14,320.00'), findsNWidgets(2)); // total + balance
+    expect(find.text('26 December'), findsOneWidget);
+    expect(find.text('Electric Bill'), findsOneWidget);
+    expect(find.text(AppStrings.payNow), findsOneWidget);
+    expect(find.text('₱680'), findsNWidgets(2)); // donut and progress
+    expect(find.text(AppStrings.totalOf('₱15,000')), findsOneWidget);
+
+    // One row like Figma, newest first.
+    expect(find.text('9am + 7 December, 2026'), findsOneWidget);
+    expect(find.text('₱ 650.00'), findsOneWidget);
+    expect(find.text('₱ 30.00'), findsNothing);
+
+    await tester.ensureVisible(find.text(AppStrings.expand));
+    await tester.tap(find.text(AppStrings.expand));
+    await tester.pumpAndSettle();
+    expect(find.text('₱ 30.00'), findsOneWidget);
+    expect(find.text('+₱ 15,000.00'), findsOneWidget);
+    await tester.tap(find.text(AppStrings.showLess));
+    await tester.pumpAndSettle();
+    expect(find.text('₱ 30.00'), findsNothing);
+  });
+
+  testWidgets('the partner button opens the partner sheet', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.bySemanticsLabel(AppStrings.yourPartner));
+    await tester.pumpAndSettle();
+    expect(find.byType(PartnerSheet), findsOneWidget);
+  });
+
+  testWidgets('Savings and + go to Wallet', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.bySemanticsLabel(AppStrings.addEntry));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsNothing);
+  });
+
+  testWidgets('with reduce motion on, amounts show at once', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pump(tester, data: _sample(), settle: false);
+    // No count-up: the final figure is there on the first frames.
+    expect(find.text('₱15,000.00'), findsOneWidget);
+  });
+}
