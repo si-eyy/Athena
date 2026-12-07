@@ -1,4 +1,5 @@
 import 'package:athena/core/engine/engine.dart';
+import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,8 @@ EngineData emptyEngineData() => EngineData(
   categories: kSeedExpenseCategories,
 );
 
-/// What Home reads its figures from. Empty until Phase 6 loads the user's
-/// rows; tests override it with sample data.
-final engineDataProvider = Provider<EngineData>((ref) => emptyEngineData());
+/// What Home and Wallet read their figures from: the user's rows from
+/// Supabase. Tests override it with sample data.
+final engineDataProvider = Provider<EngineData>(
+  (ref) => ref.watch(moneyEngineDataProvider),
+);

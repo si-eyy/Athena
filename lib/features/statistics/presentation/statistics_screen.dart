@@ -4,22 +4,25 @@ import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/home/domain/empty_engine_data.dart';
-import 'package:athena/features/transactions/domain/seed_categories.dart';
+import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/profile/application/my_profile.dart';
+import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Placeholder Statistics driven by the engine's `periodStats` with no rows.
-/// With no budget it shows the neutral No budget state and Athena's prompt.
-/// TODO(Phase 6): member cards, combined snapshot, shared view, real data.
-class StatisticsScreen extends StatefulWidget {
+/// Statistics from the engine's `periodStats` on the user's rows. With no
+/// budget it shows the neutral No budget state and Athena's prompt.
+/// TODO(Phase 6): rebuild to Figma; member cards and the combined snapshot.
+class StatisticsScreen extends ConsumerStatefulWidget {
   const StatisticsScreen({super.key});
 
   @override
-  State<StatisticsScreen> createState() => _StatisticsScreenState();
+  ConsumerState<StatisticsScreen> createState() => _StatisticsScreenState();
 }
 
-class _StatisticsScreenState extends State<StatisticsScreen> {
+class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   static const _types = [
     PeriodType.daily,
     PeriodType.weekly,
@@ -37,9 +40,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    // TODO(Phase 6): currency and name come from the profile.
-    const currency = kPhp;
-    final stats = periodStats(emptyEngineData(), _types[_index], Scope.mine);
+    final currency = ref.watch(myCurrencyProvider);
+    final stats = periodStats(
+      ref.watch(engineDataProvider),
+      _types[_index],
+      ref.watch(effectiveScopeProvider),
+    );
     final status = stats.snapshot.status;
 
     return ListView(
@@ -67,7 +73,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             subtitle: AppStrings.distribution,
             badge: AppStrings.personal,
             categories: stats.categories,
-            categoryNames: kSeedCategoryNames,
+            categoryNames: ref.watch(categoryNamesProvider),
             totalSpent: stats.totalSpent,
             currency: currency,
             centerCaption: AppStrings.total,

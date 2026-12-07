@@ -145,8 +145,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Balance Details'), findsOneWidget);
-      expect(find.text('To Pay'), findsOneWidget);
-      expect(find.text('Savings Goal'), findsOneWidget);
+      expect(find.text('Add To Pay'), findsOneWidget);
+      expect(find.text('Add New Goal'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.bar_chart_rounded));
       await tester.pumpAndSettle();

@@ -96,9 +96,20 @@ class CountUpMoney extends StatelessWidget {
 
 /// The round "partner" button at the top right (40 x 40).
 class HomePartnerButton extends StatelessWidget {
-  const HomePartnerButton({required this.onPressed, super.key});
+  const HomePartnerButton({
+    required this.onPressed,
+    super.key,
+    this.fillOpacity = 0.48,
+    this.shadowY = 5,
+  });
 
   final VoidCallback onPressed;
+
+  /// Home fills it at 48%; Wallet's copy at 82%.
+  final double fillOpacity;
+
+  /// Home drops the shadow 5 px; Wallet's copy 1 px.
+  final double shadowY;
 
   @override
   Widget build(BuildContext context) {
@@ -115,11 +126,14 @@ class HomePartnerButton extends StatelessWidget {
               shape: BoxShape.circle,
               // Figma draws this layer turned 180 degrees, so the gradient
               // runs light to dark from left to right.
-              gradient: const LinearGradient(
-                colors: [Color(0x7A8CBAD6), Color(0x7A5B7ABB)],
+              gradient: LinearGradient(
+                colors: [
+                  HomeSpec.headerEnd.withValues(alpha: fillOpacity),
+                  HomeSpec.blue.withValues(alpha: fillOpacity),
+                ],
               ),
               border: Border.all(color: const Color(0xBFF3F3F3)),
-              boxShadow: [cssShadow(-2, 5, 8, const Color(0x40000000))],
+              boxShadow: [cssShadow(-2, shadowY, 8, const Color(0x40000000))],
             ),
             padding: const EdgeInsets.all(13), // 15 px icon inside the border
             child: Image.asset(

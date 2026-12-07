@@ -7,6 +7,8 @@ import 'package:athena/features/household/domain/household.dart';
 import 'package:athena/features/profile/data/profile_repository.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import 'fake_money.dart';
+
 /// In-memory Supabase Auth stand-in. Accounts are keyed by email.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.requireVerification = true, AuthUser? signedIn})
@@ -323,8 +325,10 @@ List<Override> fakeBackend({
   required FakeAuthRepository auth,
   FakeProfileRepository? profiles,
   FakeHouseholdStore? households,
+  FakeMoneyRepository? money,
   AppSession initial = AppSession.launching,
 }) => [
+  moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository(auth)),
   householdRepositoryProvider.overrideWithValue(
     FakeHouseholdRepository(auth, households),
   ),

@@ -27,7 +27,7 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
 | `lib/core/router/` | go_router config and the `AppSession` state that drives redirects |
 | `lib/core/supabase/` | Supabase settings (from `env/dev.json`) and repository providers |
 | `lib/features/auth/` | Phase 4: repository, validation, sign up / log in / verify / reset screens |
-| `lib/features/` | Screens by feature (placeholders until Phase 6) |
+| `lib/features/` | Screens by feature; `transactions/` holds the money repository and controller |
 | `lib/shared/widgets/` | Reusable components |
 | `supabase/migrations/` | Phase 3 schema: households, shared/private rows, RLS, RPCs, realtime |
 | `supabase/tests/rls_check.sql` | Paste into the SQL editor to prove private rows never leak |
@@ -50,8 +50,16 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
 - [x] Home built to the Figma frame (greeting with your name, balance
   card, income / expenses / balance, Savings, Payment Due, Monthly
   Spending chart, Recent Transactions with Expand). Figures come from
-  the engine; they stay at zero until Phase 6 loads real rows
-- [ ] Phase 6+ screens with live data, notifications, reports, chatbot
+  the engine on the user's own rows
+- [x] Wallet built to the Figma frames: Balance Details, To Pay (tick
+  Paid to record the bill as a Bills & Utilities expense; long-press to
+  delete), Savings Goals (tap to add savings or delete), Recent
+  Transactions sorted by date. The Add sheet (Expenses / Income + budget),
+  Add To Pay and Add New Goal sheets use the Figma keypad. Rows are read
+  and written through `MoneyRepository` (Supabase), so Home, Wallet and
+  Statistics show live data
+- [ ] Phase 6+ Statistics and Profile to Figma, Realtime for money rows,
+  notifications, reports, chatbot
 
 ## Email templates (needed for Phase 4)
 

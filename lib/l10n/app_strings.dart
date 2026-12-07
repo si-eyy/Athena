@@ -21,6 +21,12 @@ abstract final class AppStrings {
 
   static const String keypadDot = 'Decimal point';
   static const String keypadClear = 'Clear amount';
+  static const String keypadBackspace = 'Delete';
+  static const String keypadBackspaceHint = 'Hold to clear';
+  static const String keypadPlus = 'Plus';
+  static const String keypadMinus = 'Minus';
+  static const String keypadTimes = 'Times';
+  static const String keypadDivide = 'Divided by';
   static const String loading = 'Loading';
 
   static const String distribution = 'Distribution';
@@ -290,4 +296,70 @@ abstract final class AppStrings {
   static String dueOn(String date) => 'Due $date';
   static String progressOf(String current, String target) =>
       '$current of $target';
+  // Wallet (Figma "Wallet/Landing Page Private" and the Add sheets).
+  static const String personalTag = '(Personal)';
+  static const String sharedTag = '(Shared)';
+  static const String clickCheckToPay = '*Click check to pay';
+  static const String clickToManage = '*Click to manage each';
+  static const String addToPay = 'Add To Pay';
+  static const String addNewGoal = 'Add New Goal';
+  static const String sortedByDate = 'Sorted by Date';
+  static const String sortedOldest = 'Oldest first';
+  static const String paid = 'Paid';
+  static const String toPayNote =
+      'Note: This will automatically deduct to your balance if you check paid.';
+  static const String goalNote =
+      'Note: This will automatically deduct to your balance.';
+  static const String nothingToPay = 'No bills yet. Add one to get reminded.';
+  static const String noGoals = 'No goals yet. Start saving for something.';
+
+  /// "August 26, 2026", as in the To Pay rows.
+  static String monthDayYear(CalendarDate d) =>
+      '${monthNames[d.month - 1]} ${d.day}, ${d.year}';
+  static const String dueLabel = 'Due:';
+  static const String goalLabel = 'Goal:';
+
+  static const String expensesTab = 'Expenses';
+  static const String incomeTab = 'Income';
+  static const String addExpenseTitle = 'ADD EXPENSE';
+  static const String addIncomeTitle = 'ADD INCOME';
+  static const String addBudgetTitle = 'ADD BUDGET';
+  static const String shareWithPartner = 'SHARE WITH PARTNER';
+  static const String amountLabel = 'AMOUNT';
+  static const String expenseFieldLabel = 'EXPENSE';
+  static const String incomeFieldLabel = 'INCOME';
+  static const String budgetFieldLabel = 'BUDGET';
+  static const String categoryLabel = 'SELECT CATEGORY';
+  static const String categoryHint = 'Please select in categories';
+  static const String periodLabel = 'SELECT BUDGET PERIOD';
+  static const String periodHint = 'Please select a period';
+  static const String addExpenseButton = 'ADD EXPENSE';
+  static const String addIncomeBudgetButton = 'ADD INCOME/BUDGET';
+  static const String addToPayTitle = 'ADD TO PAY';
+  static const String nameLabel = 'INPUT NAME';
+  static const String nameHint = 'Enter a name';
+  static const String dueDateLabel = 'SELECT DUE DATE';
+  static const String dueDateHint = 'Enter a date';
+  static const String addNewGoalTitle = 'ADD NEW GOAL';
+  static const String firstSavingLabel = 'AMOUNT TO SAVE NOW';
+  static const String targetLabel = 'TARGET AMOUNT';
+  static const String addGoalButton = 'ADD GOAL';
+  static const String addSavingsTitle = 'ADD SAVINGS';
+  static const String addSavingsButton = 'ADD SAVINGS';
+  static const String deleteGoal = 'Delete goal';
+  static const String closeSheet = 'Close';
+  static const String delete = 'Delete';
+  static String deleteGoalQuestion(String name) => 'Delete "$name"?';
+  static const String deleteGoalBody =
+      'Its savings go back to your balance. This cannot be undone.';
+  static String deleteBillQuestion(String name) => 'Delete "$name"?';
+  static const String deleteBillBody =
+      'The bill is removed from To Pay. A payment already made stays in '
+      'your transactions.';
+  static String savedOf(String current, String target) =>
+      'Saved $current of $target';
+  static const String moneyOffline =
+      "You're offline. Check your connection and try again.";
+  static const String moneyNotAllowed = "You can't change this one.";
+  static const String moneyUnknown = 'Something went wrong. Please try again.';
 }

@@ -3,6 +3,8 @@ import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/household/data/supabase_household_repository.dart';
 import 'package:athena/features/household/domain/household.dart';
 import 'package:athena/features/profile/data/profile_repository.dart';
+import 'package:athena/features/transactions/data/supabase_money_repository.dart';
+import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -18,4 +20,8 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
 
 final householdRepositoryProvider = Provider<HouseholdRepository>(
   (ref) => SupabaseHouseholdRepository(Supabase.instance.client),
+);
+
+final moneyRepositoryProvider = Provider<MoneyRepository>(
+  (ref) => SupabaseMoneyRepository(Supabase.instance.client),
 );

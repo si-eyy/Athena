@@ -3,6 +3,7 @@ library;
 
 export 'alerts.dart';
 export 'budget.dart';
+export 'calculator.dart';
 export 'calendar.dart';
 export 'constants.dart';
 export 'home.dart';

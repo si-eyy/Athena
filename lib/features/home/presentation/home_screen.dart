@@ -7,7 +7,8 @@ import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
-import 'package:athena/features/transactions/domain/seed_categories.dart';
+import 'package:athena/features/transactions/application/money_controller.dart';
+import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/widgets.dart';
@@ -21,7 +22,7 @@ import 'package:go_router/go_router.dart';
 /// the screen width (up to 1.25x), so every card keeps its Figma size and
 /// spacing on any phone. Figures come from the engine; with no rows yet a
 /// fresh install shows zero everywhere.
-/// TODO(Phase 6): live rows, the Add sheet, Pay Now, the Athena tutorial.
+/// TODO(Phase 6): the Athena tutorial.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -55,6 +56,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       scope,
       recentLimit: _expandedRows,
     );
+    final names = ref.watch(categoryNamesProvider);
     final recent = _expanded ? summary.recent : summary.recent.take(1).toList();
 
     void openWallet() => context.go(AppRoutes.wallet);
@@ -93,7 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           total: summary.totalBalance,
                           currency: currency,
                           onPartner: () => showPartnerSheet(context),
-                          onAdd: openWallet,
+                          onAdd: () => showAddEntrySheet(context),
                         ),
                         Padding(
                           padding: const EdgeInsets.only(left: 20),
@@ -156,7 +158,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     const SizedBox(width: 8),
                                     HomePaymentDueCard(
                                       due: summary.paymentDue,
-                                      onPressed: openWallet,
+                                      // Pay Now opens the bills; with none
+                                      // due, Add Bill opens To Pay.
+                                      onPressed: summary.paymentDue == null
+                                          ? () => showAddToPaySheet(context)
+                                          : openWallet,
                                     ),
                                   ],
                                 ),
@@ -167,7 +173,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: HomeSpendingCard(
                                   summary: summary,
                                   currency: currency,
-                                  categoryNames: kSeedCategoryNames,
+                                  categoryNames: names,
                                 ),
                               ),
                               const SizedBox(height: 10),
@@ -176,7 +182,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 child: HomeRecentCard(
                                   rows: recent,
                                   currency: currency,
-                                  categoryNames: kSeedCategoryNames,
+                                  categoryNames: names,
                                   expanded: _expanded,
                                   canExpand: summary.recent.length > 1,
                                   onToggle: () =>

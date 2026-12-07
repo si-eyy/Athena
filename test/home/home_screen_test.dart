@@ -6,6 +6,7 @@ import 'package:athena/features/home/domain/empty_engine_data.dart';
 import 'package:athena/features/home/presentation/home_screen.dart';
 import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
+import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,11 +152,25 @@ void main() {
     expect(find.byType(PartnerSheet), findsOneWidget);
   });
 
-  testWidgets('Savings and + go to Wallet', (tester) async {
+  testWidgets('+ opens Add, and Add Bill opens To Pay', (tester) async {
     await _pump(tester);
     await tester.tap(find.bySemanticsLabel(AppStrings.addEntry));
     await tester.pumpAndSettle();
+    expect(find.byType(AddEntrySheet), findsOneWidget);
+    await tester.tapAt(const Offset(195, 10)); // the dimmed page closes it
+    await tester.pumpAndSettle();
+    expect(find.byType(AddEntrySheet), findsNothing);
+    await tester.tap(find.text(AppStrings.addBill));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddToPaySheet), findsOneWidget);
+  });
+
+  testWidgets('Savings goes to Wallet', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.text(AppStrings.savings));
+    await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsNothing);
+    expect(find.text(AppStrings.balanceDetails), findsOneWidget);
   });
 
   testWidgets('with reduce motion on, amounts show at once', (tester) async {

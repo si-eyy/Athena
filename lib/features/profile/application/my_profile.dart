@@ -1,3 +1,4 @@
+import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
 import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/profile/data/profile_repository.dart';
@@ -10,3 +11,9 @@ final myProfileProvider = FutureProvider<ProfileInfo?>((ref) async {
   if (id == null) return null;
   return ref.read(profileRepositoryProvider).fetchProfile(id);
 });
+
+/// The user's currency, Philippine peso until the profile loads.
+final myCurrencyProvider = Provider<Currency>(
+  (ref) =>
+      currencyFor(ref.watch(myProfileProvider).value?.currencyCode ?? 'PHP'),
+);
