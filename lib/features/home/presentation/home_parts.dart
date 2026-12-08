@@ -101,7 +101,11 @@ class HomePartnerButton extends StatelessWidget {
     super.key,
     this.fillOpacity = 0.48,
     this.shadowY = 5,
+    this.icon = 'assets/home/partner_icon.png',
   });
+
+  /// Home and Wallet show "following"; Statistics shows two people.
+  final String icon;
 
   final VoidCallback onPressed;
 
@@ -136,10 +140,7 @@ class HomePartnerButton extends StatelessWidget {
               boxShadow: [cssShadow(-2, shadowY, 8, const Color(0x40000000))],
             ),
             padding: const EdgeInsets.all(13), // 15 px icon inside the border
-            child: Image.asset(
-              'assets/home/partner_icon.png',
-              excludeFromSemantics: true,
-            ),
+            child: Image.asset(icon, excludeFromSemantics: true),
           ),
         ),
       ),

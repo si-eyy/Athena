@@ -1,4 +1,5 @@
 import 'package:athena/app.dart';
+import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/supabase/supabase_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,9 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.anonKey,
   );
+  // Learns which notification avatars are bundled, so none is fetched
+  // and missed.
+  await AthenaAvatars.load();
   runApp(const ProviderScope(child: AthenaApp()));
 }
 

@@ -1,4 +1,5 @@
 import 'package:athena/app.dart';
+import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/core/router/session.dart';
@@ -9,6 +10,7 @@ import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/features/wallet/presentation/wallet_screen.dart';
 import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +18,9 @@ import 'package:go_router/go_router.dart';
 
 import '../helpers/fake_backend.dart';
 import '../helpers/fake_money.dart';
+
+Finder _athena(AthenaNotice notice) =>
+    find.byWidgetPredicate((w) => w is AthenaNoticeImage && w.notice == notice);
 
 const me = AuthUser(id: 'u1', email: 'a@test.ph');
 
@@ -217,6 +222,24 @@ void main() {
     await _tapText(tester, AppStrings.addExpenseButton);
     expect(find.byType(AddEntrySheet), findsOneWidget);
     expect(find.text(AppStrings.moneyOffline), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is AthenaAvatar && w.notice == AthenaNotice.offline,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a failed Paid check shows Athena in a snackbar', (tester) async {
+    final money = await _pumpWallet(tester);
+    money.failWith = const MoneyFailure(MoneyFailureKind.notAllowed);
+    await tester.tap(
+      find.bySemanticsLabel('${AppStrings.paid}: Electric Bill'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text(AppStrings.moneyNotAllowed), findsOneWidget);
+    expect(_athena(AthenaNotice.notAllowed), findsOneWidget);
   });
 
   testWidgets('the keypad adds up a sum, and backspace edits it', (

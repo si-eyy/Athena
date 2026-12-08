@@ -8,16 +8,22 @@ import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// White speech bubble. With [tailOnLeft] a small tail points left, toward
-/// Athena's portrait.
+/// Athena's portrait. An optional bold [title] sits above the message.
 class AthenaBubble extends StatelessWidget {
   const AthenaBubble({
     required this.message,
     super.key,
     this.tailOnLeft = true,
+    this.title,
+    this.titleColor,
   });
 
   final String message;
   final bool tailOnLeft;
+  final String? title;
+
+  /// Colour of [title]; the card text colour when null.
+  final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -36,9 +42,25 @@ class AthenaBubble extends StatelessWidget {
           AppSpacing.md,
           AppSpacing.sm + AppSpacing.xs,
         ),
-        child: Text(
-          message,
-          style: AppTextStyles.caption.copyWith(color: t.onCard),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title case final title?) ...[
+              Text(
+                title,
+                style: AppTextStyles.caption.copyWith(
+                  color: titleColor ?? t.onCard,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+            ],
+            Text(
+              message,
+              style: AppTextStyles.caption.copyWith(color: t.onCard),
+            ),
+          ],
         ),
       ),
     );

@@ -1,10 +1,13 @@
+import 'package:athena/core/router/app_router.dart';
 import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_ai_button.dart';
 import 'package:athena/shared/widgets/athena_scaffold.dart';
 import 'package:athena/shared/widgets/floating_nav_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-/// The four-tab shell: page background plus the floating nav pill. Each tab
+/// The four-tab shell: page background plus the floating nav pill and
+/// Athena's chat button. Each tab
 /// keeps its own state and scroll position.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
@@ -27,13 +30,23 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return AthenaScaffold(
       body: navigationShell,
-      floatingBottom: FloatingNavPill(
-        items: items,
-        selectedIndex: navigationShell.currentIndex,
-        onChanged: (i) => navigationShell.goBranch(
-          i,
-          initialLocation: i == navigationShell.currentIndex,
-        ),
+      // The pill and Athena's button, centred together and the same height.
+      floatingBottom: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: FloatingNavPill(
+              items: items,
+              selectedIndex: navigationShell.currentIndex,
+              onChanged: (i) => navigationShell.goBranch(
+                i,
+                initialLocation: i == navigationShell.currentIndex,
+              ),
+            ),
+          ),
+          const SizedBox(width: AthenaAiButton.gap),
+          AthenaAiButton(onPressed: () => context.push(AppRoutes.athena)),
+        ],
       ),
     );
   }

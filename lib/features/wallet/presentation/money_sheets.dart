@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
@@ -7,6 +8,7 @@ import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_avatar.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:flutter/material.dart';
@@ -48,6 +50,20 @@ String moneyErrorText(Object error) => switch (error) {
   MoneyFailure(kind: MoneyFailureKind.network) => AppStrings.moneyOffline,
   MoneyFailure(kind: MoneyFailureKind.notAllowed) => AppStrings.moneyNotAllowed,
   _ => AppStrings.moneyUnknown,
+};
+
+/// Athena's avatar for a failed write.
+AthenaNotice moneyErrorNotice(Object error) => switch (error) {
+  MoneyFailure(kind: MoneyFailureKind.network) => AthenaNotice.offline,
+  MoneyFailure(kind: MoneyFailureKind.notAllowed) => AthenaNotice.notAllowed,
+  _ => AthenaNotice.error,
+};
+
+/// Athena's avatar for a message from [moneyErrorText].
+AthenaNotice _noticeForText(String text) => switch (text) {
+  AppStrings.moneyOffline => AthenaNotice.offline,
+  AppStrings.moneyNotAllowed => AthenaNotice.notAllowed,
+  _ => AthenaNotice.error,
 };
 
 /// Values from the Add sheets.
@@ -726,15 +742,29 @@ class SheetKeypad extends StatelessWidget {
               duration: _anim(context, 200),
               child: error == null
                   ? const SizedBox.shrink()
-                  : Text(
-                      error!,
+                  : Row(
                       key: ValueKey(error),
-                      textAlign: TextAlign.center,
-                      style: HomeSpec.text(
-                        11,
-                        weight: FontWeight.w600,
-                        color: const Color(0xFFD64545),
-                      ),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AthenaAvatar(
+                          notice: _noticeForText(error!),
+                          size: 22,
+                          ring: const Color(0xFFD64545),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            error!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: HomeSpec.text(
+                              11,
+                              weight: FontWeight.w600,
+                              color: const Color(0xFFD64545),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ),

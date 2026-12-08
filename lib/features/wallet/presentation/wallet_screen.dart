@@ -34,18 +34,18 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   bool _newestFirst = true;
   final Set<String> _paying = {};
 
-  void _snack(String text) {
-    ScaffoldMessenger.maybeOf(context)
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-  }
+  void _snack(Object error) => showAthenaSnack(
+    context,
+    notice: moneyErrorNotice(error),
+    text: moneyErrorText(error),
+  );
 
   Future<void> _setPaid(ToPayItem item, bool paid) async {
     setState(() => _paying.add(item.id));
     try {
       await ref.read(moneyProvider.notifier).setPaid(item, paid: paid);
     } on Object catch (e) {
-      if (mounted) _snack(moneyErrorText(e));
+      if (mounted) _snack(e);
     } finally {
       if (mounted) setState(() => _paying.remove(item.id));
     }
@@ -73,7 +73,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     try {
       await ref.read(moneyProvider.notifier).deleteToPay(item.id);
     } on Object catch (e) {
-      if (mounted) _snack(moneyErrorText(e));
+      if (mounted) _snack(e);
     }
   }
 

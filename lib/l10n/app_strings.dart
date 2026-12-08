@@ -362,4 +362,82 @@ abstract final class AppStrings {
       "You're offline. Check your connection and try again.";
   static const String moneyNotAllowed = "You can't change this one.";
   static const String moneyUnknown = 'Something went wrong. Please try again.';
+  // Statistics (Figma "Statistics Daily Solo" 155:577 / "Shared" 155:411).
+  static String separateBudget(String name) => 'Separate budget · $name';
+  static String sharedBudget(String a, String b) => 'Shared budget · $a + $b';
+  static const String sharedBadge = 'Shared';
+  static String ofPeriodBudget(String pct) => '$pct of period budget';
+  static const String noPeriodBudget = 'No budget for this period';
+  static String budgetOf(String amount) => 'BUDGET $amount';
+  static const String noBudgetCaps = 'NO BUDGET';
+  static const String spentCaps = 'SPENT';
+  static String usedPct(String pct) => '$pct used';
+  static String overBy(String amount) => '$amount over';
+  static String leftToSpend(String amount) => '$amount left';
+  static const String topSpending = 'TOP SPENDING';
+  static const String nothingSpent = 'Nothing spent yet';
+  static const String combinedSnapshot = 'Combined snapshot';
+  static const String yourSnapshot = 'Your snapshot';
+  static const String planned = 'Planned';
+  static const String spentLabel = 'Spent';
+  static const String remaining = 'Remaining';
+  static String statusTitle(String name, BudgetStatus s) =>
+      '$name · ${status(s)}';
+  static String planUsed(
+    String pct,
+    String period,
+    String spent,
+    String budget,
+  ) => '$pct of $period plan used · $spent of $budget';
+  static const String switchBudgetView = 'Switch between separate and shared';
+  // Athena AI chat.
+  static const String askAthena = 'Ask Athena';
+  static const String chatTitle = 'Athena AI';
+  static String chatHello(String name) =>
+      name.isEmpty ? 'Hello there' : 'Hello, $name';
+  static const String chatHelpQuestion = 'How can I help you?';
+  static const String chatPlanTitle = 'Plan My Budget';
+  static const String chatPlanBody =
+      'Split your income into needs, wants and savings';
+  static const String chatPlanPrompt =
+      'Help me plan a budget for my income this month.';
+  static const String chatSaveTitle = 'Saving Tips';
+  static const String chatSaveBody = 'Simple ways to spend less and save more';
+  static const String chatSavePrompt =
+      'Give me saving tips based on my spending.';
+  static const List<String> chatIdeas = [
+    'Where did most of my money go this month?',
+    'How much can I safely spend today?',
+    'How can I reach my savings goal faster?',
+    'Is my budget realistic for my income?',
+  ];
+  static const String chatPlaceholder = 'Ask anything about your budget...';
+  static String chatLeftToday(int n) =>
+      ' message${n == 1 ? '' : 's'} left today';
+  static const String chatNewChat = 'New chat';
+  static const String chatAbout = 'About Athena AI';
+  static const String chatAboutBody =
+      'Athena gives general budgeting tips from your own numbers. '
+      'It is not professional financial advice.';
+  static const String chatOk = 'OK';
+  static const String chatSend = 'Send';
+  static const String chatIdea = 'Suggest a question';
+  static const String chatAddEntry = 'Add an expense or income';
+  static const String chatVoice = 'Voice input';
+  static const String chatVoiceSoon = 'Voice input is coming soon.';
+  static const String chatCopy = 'Copy';
+  static const String chatCopied = 'Copied.';
+  static const String chatLike = 'Helpful';
+  static const String chatDislike = 'Not helpful';
+  static const String chatRetry = 'Try again';
+  static const String chatBack = 'Back';
+  static const String chatMore = 'More';
+  static const String chatTyping = 'Athena is typing';
+  static const String chatOutOfMessages =
+      "You've used today's messages. Come back tomorrow!";
+  static const String chatNotConnected =
+      "I'm not connected to my AI brain yet. Real budgeting advice arrives "
+      'in the next update!';
+  static const String chatFailed =
+      "I couldn't answer just now. Please try again.";
 }

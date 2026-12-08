@@ -1,0 +1,990 @@
+import 'dart:math' as math;
+
+import 'package:athena/core/athena/athena_art.dart';
+import 'package:athena/core/athena/athena_avatar.dart';
+import 'package:athena/core/theme/app_colors.dart';
+import 'package:athena/features/home/presentation/home_parts.dart';
+import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_image.dart';
+import 'package:athena/shared/widgets/athena_sprite.dart';
+import 'package:athena/shared/widgets/motion.dart';
+import 'package:flutter/material.dart';
+
+/// Values measured from the chat sample (a 390 x 844 frame with a 44 px
+/// status bar), with Athena in place of the orb.
+abstract final class ChatSpec {
+  // The app palette (AppColors), in place of the sample's violet.
+  static const Color ink = AppColors.ink;
+  static const Color body = Color(0xFF3D4A63); // navy-grey text
+  static const Color muted = AppColors.neutral;
+  static const Color soft = AppColors.textMuted;
+  static const Color chip = AppColors.neutralTint;
+  static const Color glass = Color(0xC7FFFFFF); // white 78%
+  static const Color card = Color(0xBFFFFFFF); // white 75%
+
+  // The accent: the header gradient, light top left to brand blue.
+  static const Color blueLight = AppColors.headerEnd;
+  static const Color blue = AppColors.primary;
+  static const LinearGradient accent = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [blueLight, blue],
+  );
+  static const LinearGradient userBubble = LinearGradient(
+    colors: [blueLight, blue],
+  );
+
+  // Suggestion card icons: brand blue, and Savings green.
+  static const Color planChip = Color(0xFFE3EBF7);
+  static const Color planIcon = AppColors.primary;
+  static const Color saveChip = AppColors.successTint;
+  static const Color saveIcon = AppColors.success;
+
+  /// The orb behind Athena: header blues with the Savings mint.
+  static const List<Color> orb = [
+    AppColors.headerEnd,
+    AppColors.ctaEnd,
+    Color(0xFFC1DBF4),
+    Color(0xFFEFF6FC),
+    AppColors.ctaStart,
+    AppColors.headerEnd,
+  ];
+
+  /// Side margin of the cards and composer.
+  static const double margin = 16;
+
+  /// Top bar: 44 px circles, 14 px under the status bar, 15 px from the edge.
+  static const double barTop = 14;
+  static const double barSide = 15;
+  static const double barButton = 44;
+
+  static TextStyle text(
+    double size, {
+    FontWeight weight = FontWeight.w400,
+    Color color = ink,
+    double height = HomeSpec.normalHeight,
+  }) => HomeSpec.text(size, weight: weight, color: color, height: height);
+
+  static List<BoxShadow> lift([double a = 0.08]) => [
+    BoxShadow(
+      color: AppColors.navy.withValues(alpha: a),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    ),
+  ];
+}
+
+/// The page: brand-blue tint top left, sky top right, Savings mint low
+/// left, fading into the app's page colour.
+class ChatBackground extends StatelessWidget {
+  const ChatBackground({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFDCE7F6), Color(0xFFEFF6FC), AppColors.pageBottom],
+          stops: [0, 0.32, 1],
+        ),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(1, -1),
+                  radius: 0.9,
+                  colors: [Color(0xFFCFE4F1), Color(0x00CFE4F1)],
+                ),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(-1, -0.95),
+                  radius: 0.8,
+                  colors: [Color(0xFFD9E3F6), Color(0x00D9E3F6)],
+                ),
+              ),
+            ),
+          ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(-1.1, 0.2),
+                  radius: 0.75,
+                  colors: [Color(0xFFE6F6EE), Color(0x00E6F6EE)],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// A frosted circle button: back, more, and the message actions.
+class ChatCircleButton extends StatelessWidget {
+  const ChatCircleButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+    this.size = ChatSpec.barButton,
+    this.iconSize = 20,
+    this.color = ChatSpec.glass,
+    this.iconColor = ChatSpec.ink,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final double size;
+  final double iconSize;
+  final Color color;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: PressMotion(
+          enabled: onPressed != null,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onPressed,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Icon(icon, size: iconSize, color: iconColor),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Back, the title, and the menu.
+class ChatTopBar extends StatelessWidget {
+  const ChatTopBar({required this.onBack, required this.menu, super.key});
+
+  final VoidCallback onBack;
+  final Widget menu;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: ChatSpec.barButton,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
+            AppStrings.chatTitle,
+            style: ChatSpec.text(17, weight: FontWeight.w600),
+          ),
+          Positioned(
+            left: ChatSpec.barSide,
+            child: ChatCircleButton(
+              icon: Icons.chevron_left_rounded,
+              iconSize: 24,
+              label: AppStrings.chatBack,
+              onPressed: onBack,
+            ),
+          ),
+          Positioned(right: ChatSpec.barSide, child: menu),
+        ],
+      ),
+    );
+  }
+}
+
+/// Athena inside a slowly turning orb: she bobs and sways, and three
+/// sparkles twinkle around her. With action frames added she waves once,
+/// then idles ([AthenaSprite]); until then the waving art stands in.
+/// Still when the user asks for reduced motion.
+class ChatMascot extends StatefulWidget {
+  const ChatMascot({super.key, this.size = 188});
+
+  final double size;
+
+  /// Her height as a share of the orb: small enough to leave sky above.
+  static const double artShare = 0.74;
+
+  @override
+  State<ChatMascot> createState() => _ChatMascotState();
+}
+
+class _ChatMascotState extends State<ChatMascot>
+    with SingleTickerProviderStateMixin {
+  // One 12 s loop; the bob, sway and sparkles run at whole multiples of it
+  // so the loop is seamless.
+  static const _loop = Duration(seconds: 12);
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _loop,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    AthenaAvatars.load().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.loopsEnabled && !Motion.reduced(context)) {
+      _c.repeat();
+    } else {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  static double _wave(double t, int times, [double phase = 0]) =>
+      math.sin((t * times + phase) * 2 * math.pi);
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    final art = size * ChatMascot.artShare;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final t = _c.value;
+          // Waves hello once, then idles; still art until frames exist.
+          final figure = AthenaSprite(
+            action: AthenaAction.wave,
+            then: AthenaAction.idle,
+            height: art,
+            fallback: AthenaImage(
+              art: AthenaArt.wave,
+              height: art,
+              semanticLabel: AppStrings.chatTitle,
+            ),
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              // The orb, turning once a loop.
+              Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: SweepGradient(
+                    colors: ChatSpec.orb,
+                    transform: GradientRotation(t * 2 * math.pi),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.28),
+                      blurRadius: 40,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+              ),
+              // A white glow in the middle so Athena reads against it.
+              Container(
+                width: size,
+                height: size,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0xD9FFFFFF), Color(0x00FFFFFF)],
+                    stops: [0.2, 0.8],
+                  ),
+                ),
+              ),
+              ClipOval(
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: Stack(
+                    children: [
+                      for (final s in _sparkles)
+                        Positioned(
+                          left: size * s.x - s.size / 2,
+                          top: size * s.y - s.size / 2,
+                          child: Opacity(
+                            opacity:
+                                0.35 +
+                                0.65 * (0.5 + 0.5 * _wave(t, 6, s.phase)),
+                            child: Transform.scale(
+                              scale:
+                                  0.7 +
+                                  0.3 * (0.5 + 0.5 * _wave(t, 6, s.phase)),
+                              child: Icon(
+                                Icons.auto_awesome,
+                                size: s.size,
+                                color: s.color,
+                              ),
+                            ),
+                          ),
+                        ),
+                      // Her torso runs off the bottom of the art, so she
+                      // stands a little below the orb's edge and the curve
+                      // hides the cut.
+                      Positioned(
+                        left: (size - art) / 2,
+                        bottom: -art * 0.04,
+                        child: Transform.translate(
+                          offset: Offset(0, -3 * (0.5 + 0.5 * _wave(t, 4))),
+                          child: Transform.rotate(
+                            angle: 0.035 * _wave(t, 3),
+                            alignment: Alignment.bottomCenter,
+                            child: figure,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  static const _sparkles = [
+    (x: 0.24, y: 0.27, size: 13.0, phase: 0.0, color: Colors.white),
+    (x: 0.80, y: 0.33, size: 10.0, phase: 0.33, color: Colors.white),
+    (x: 0.2, y: 0.6, size: 12.0, phase: 0.66, color: Color(0xFFFFE08A)),
+  ];
+}
+
+/// A suggestion under the greeting: icon chip, arrow, title and a line.
+class ChatSuggestionCard extends StatelessWidget {
+  const ChatSuggestionCard({
+    required this.icon,
+    required this.chip,
+    required this.iconColor,
+    required this.title,
+    required this.body,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final Color chip;
+  final Color iconColor;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: title,
+      child: PressMotion(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            height: 125,
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 0),
+            decoration: BoxDecoration(
+              color: ChatSpec.card,
+              borderRadius: BorderRadius.circular(17),
+              boxShadow: ChatSpec.lift(0.05),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: chip,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, size: 17, color: iconColor),
+                    ),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1, right: 3),
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: const Icon(
+                          Icons.north_east_rounded,
+                          size: 15,
+                          color: ChatSpec.ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ChatSpec.text(14, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  body,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: ChatSpec.text(
+                    11.5,
+                    color: ChatSpec.soft,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom panel: messages left, New chat, and the input box with its
+/// tools and the send button.
+class ChatComposer extends StatelessWidget {
+  const ChatComposer({
+    required this.controller,
+    required this.focusNode,
+    required this.left,
+    required this.canSend,
+    required this.onSend,
+    required this.onIdea,
+    required this.onAdd,
+    required this.onVoice,
+    required this.onNewChat,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final int left;
+  final bool canSend;
+  final VoidCallback onSend;
+  final VoidCallback onIdea;
+  final VoidCallback onAdd;
+  final VoidCallback onVoice;
+
+  /// Null when there is nothing to clear.
+  final VoidCallback? onNewChat;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 14),
+      decoration: BoxDecoration(
+        color: const Color(0x8CFFFFFF), // white 55%
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x99FFFFFF)),
+        boxShadow: ChatSpec.lift(0.06),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: 24,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$left',
+                          style: ChatSpec.text(12, weight: FontWeight.w700),
+                        ),
+                        TextSpan(text: AppStrings.chatLeftToday(left)),
+                      ],
+                    ),
+                    style: ChatSpec.text(12, color: ChatSpec.muted),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  enabled: onNewChat != null,
+                  child: GestureDetector(
+                    onTap: onNewChat,
+                    child: Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ChatSpec.glass,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        AppStrings.chatNewChat,
+                        style: ChatSpec.text(
+                          12,
+                          weight: FontWeight.w600,
+                          color: onNewChat == null
+                              ? ChatSpec.soft
+                              : ChatSpec.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 15),
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 4, 11, 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => canSend ? onSend() : null,
+                  style: ChatSpec.text(13.5, color: ChatSpec.ink),
+                  cursorColor: ChatSpec.blue,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.only(top: 11, bottom: 6),
+                    hintText: AppStrings.chatPlaceholder,
+                    hintStyle: ChatSpec.text(13.5, color: ChatSpec.muted),
+                  ),
+                ),
+                // Tools 66 px under the box top, as in the sample.
+                const SizedBox(height: 27),
+                Row(
+                  children: [
+                    ChatCircleButton(
+                      icon: Icons.auto_fix_high_outlined,
+                      label: AppStrings.chatIdea,
+                      size: 36,
+                      iconSize: 18,
+                      color: ChatSpec.chip,
+                      onPressed: onIdea,
+                    ),
+                    const SizedBox(width: 7),
+                    ChatCircleButton(
+                      icon: Icons.add_rounded,
+                      label: AppStrings.chatAddEntry,
+                      size: 36,
+                      iconSize: 20,
+                      color: ChatSpec.chip,
+                      onPressed: onAdd,
+                    ),
+                    const SizedBox(width: 7),
+                    ChatCircleButton(
+                      icon: Icons.mic_none_rounded,
+                      label: AppStrings.chatVoice,
+                      size: 36,
+                      iconSize: 19,
+                      color: ChatSpec.chip,
+                      onPressed: onVoice,
+                    ),
+                    const Spacer(),
+                    _SendButton(enabled: canSend, onPressed: onSend),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.enabled, required this.onPressed});
+
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: AppStrings.chatSend,
+      excludeSemantics: true,
+      child: PressMotion(
+        enabled: enabled,
+        child: GestureDetector(
+          onTap: enabled ? onPressed : null,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 180),
+            opacity: enabled ? 1 : 0.55,
+            child: Container(
+              width: 41,
+              height: 41,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: ChatSpec.accent,
+              ),
+              alignment: Alignment.center,
+              child: Transform.rotate(
+                angle: -math.pi / 4,
+                child: const Padding(
+                  padding: EdgeInsets.only(left: 3),
+                  child: Icon(
+                    Icons.send_outlined,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Athena's head and shoulders beside her answers, with no circle: the
+/// art is zoomed to her face and fades out at the bottom. With [action]
+/// she plays that action's frames (thinking while she types).
+class ChatAthenaAvatar extends StatelessWidget {
+  const ChatAthenaAvatar({super.key, this.action});
+
+  final AthenaAction? action;
+
+  static const double size = 42;
+
+  /// How much larger than the slot the art is drawn.
+  static const double zoom = 1.45;
+
+  @override
+  Widget build(BuildContext context) {
+    const scene = size * zoom;
+    const still = AthenaImage(art: AthenaArt.wave, height: scene);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+          stops: [0, 0.72, 1],
+        ).createShader(r),
+        child: ClipRect(
+          child: OverflowBox(
+            minWidth: scene,
+            maxWidth: scene,
+            minHeight: scene,
+            maxHeight: scene,
+            alignment: const Alignment(0.05, -0.75),
+            child: action == null
+                ? still
+                : AthenaSprite(action: action!, height: scene, fallback: still),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The user's initial in a blue circle.
+class ChatUserAvatar extends StatelessWidget {
+  const ChatUserAvatar({required this.name, super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty
+        ? '?'
+        : name.trim().characters.first.toUpperCase();
+    return Container(
+      width: 43,
+      height: 43,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: ChatSpec.accent,
+        border: Border.all(color: Colors.white, width: 2),
+      ),
+      child: Text(
+        initial,
+        style: ChatSpec.text(16, weight: FontWeight.w700, color: Colors.white),
+      ),
+    );
+  }
+}
+
+/// One of Athena's answers: avatar, white bubble, and copy / helpful /
+/// not helpful / try again under it. Bubble 232 px wide at most, from 74.
+class ChatAthenaMessage extends StatelessWidget {
+  const ChatAthenaMessage({
+    required this.text,
+    required this.feedback,
+    required this.onCopy,
+    required this.onRate,
+    required this.onRetry,
+    super.key,
+  });
+
+  final String text;
+  final bool? feedback;
+  final VoidCallback onCopy;
+  final ValueChanged<bool?> onRate;
+  final VoidCallback? onRetry;
+
+  static const double column = 232;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(IconData icon, String label, VoidCallback? onTap) =>
+        ChatCircleButton(
+          icon: icon,
+          label: label,
+          size: 28,
+          iconSize: 15,
+          color: const Color(0xD9FFFFFF),
+          iconColor: AppColors.navy,
+          onPressed: onTap,
+        );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        const SizedBox(width: 18),
+        const Padding(
+          padding: EdgeInsets.only(bottom: 2),
+          child: ChatAthenaAvatar(),
+        ),
+        const SizedBox(width: 14),
+        SizedBox(
+          width: column,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ChatBubble(text: text),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  action(Icons.copy_rounded, AppStrings.chatCopy, onCopy),
+                  const SizedBox(width: 8),
+                  action(
+                    feedback == true
+                        ? Icons.thumb_up_alt_rounded
+                        : Icons.thumb_up_alt_outlined,
+                    AppStrings.chatLike,
+                    () => onRate(feedback == true ? null : true),
+                  ),
+                  const SizedBox(width: 8),
+                  action(
+                    feedback == false
+                        ? Icons.thumb_down_alt_rounded
+                        : Icons.thumb_down_alt_outlined,
+                    AppStrings.chatDislike,
+                    () => onRate(feedback == false ? null : false),
+                  ),
+                  const Spacer(),
+                  action(Icons.cached_rounded, AppStrings.chatRetry, onRetry),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Athena's white bubble.
+class ChatBubble extends StatelessWidget {
+  const ChatBubble({super.key, this.text, this.child});
+
+  final String? text;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      decoration: BoxDecoration(
+        color: ChatSpec.card,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: ChatSpec.lift(0.04),
+      ),
+      child:
+          child ??
+          SelectableText(
+            text ?? '',
+            style: ChatSpec.text(13, color: ChatSpec.body, height: 18 / 13),
+          ),
+    );
+  }
+}
+
+/// The user's blue bubble with their avatar on the right.
+class ChatUserMessage extends StatelessWidget {
+  const ChatUserMessage({required this.text, required this.name, super.key});
+
+  final String text;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        const SizedBox(width: 60),
+        Flexible(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: ChatAthenaMessage.column,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: const BoxDecoration(
+                gradient: ChatSpec.userBubble,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(4),
+                ),
+              ),
+              child: Text(
+                text,
+                style: ChatSpec.text(13, color: Colors.white, height: 18 / 13),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 13),
+        ChatUserAvatar(name: name),
+        const SizedBox(width: 14),
+      ],
+    );
+  }
+}
+
+/// Athena typing: three dots rising in turn inside her bubble.
+class ChatTyping extends StatefulWidget {
+  const ChatTyping({super.key});
+
+  @override
+  State<ChatTyping> createState() => _ChatTypingState();
+}
+
+class _ChatTypingState extends State<ChatTyping>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.loopsEnabled && !Motion.reduced(context)) {
+      _c.repeat();
+    } else {
+      _c.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: AppStrings.chatTyping,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          const SizedBox(width: 18),
+          const ChatAthenaAvatar(action: AthenaAction.think),
+          const SizedBox(width: 14),
+          ChatBubble(
+            child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 3; i++) ...[
+                    if (i > 0) const SizedBox(width: 5),
+                    Transform.translate(
+                      offset: Offset(
+                        0,
+                        -3 *
+                            math.max(
+                              0,
+                              math.sin((_c.value - i * 0.18) * 2 * math.pi),
+                            ),
+                      ),
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: ChatSpec.blueLight,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

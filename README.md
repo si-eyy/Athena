@@ -58,8 +58,22 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
   Add To Pay and Add New Goal sheets use the Figma keypad. Rows are read
   and written through `MoneyRepository` (Supabase), so Home, Wallet and
   Statistics show live data
-- [ ] Phase 6+ Statistics and Profile to Figma, Realtime for money rows,
-  notifications, reports, chatbot
+- [x] Statistics built to the Figma frames: Daily / Weekly / Monthly tabs,
+  spending by category against the period budget, one budget card per
+  person (side by side in the shared view; tap the mode chip to switch),
+  the combined snapshot and a status banner with Athena's nudge
+- [x] Athena notices: every notification shows Athena's art for its kind
+  (`AthenaNotice`); drop `assets/athena/avatar_<name>.png` to replace a
+  stand-in
+- [x] Athena AI chat screen (`/athena`, the sparkle button beside the nav
+  pill): greeting, suggestions, conversation, composer. Replies come from
+  `AthenaChatRepository`; until the AI server function exists Athena says
+  she is not connected
+- [x] Athena actions: drop frames named
+  `assets/athena/chat_<idle|wave|talk|think>_<n>.png` and she plays them
+  (`AthenaSprite`, 8 fps); until then still art with built-in motion
+- [ ] Phase 6+ AI replies through a Supabase Edge Function, Profile to
+  Figma, Realtime for money rows, reports
 
 ## Email templates (needed for Phase 4)
 

@@ -1,4 +1,5 @@
 import 'package:athena/core/router/session.dart';
+import 'package:athena/features/assistant/presentation/athena_chat_screen.dart';
 import 'package:athena/features/auth/presentation/forgot_password_screen.dart';
 import 'package:athena/features/auth/presentation/sign_in_screen.dart';
 import 'package:athena/features/auth/presentation/sign_up_screen.dart';
@@ -35,6 +36,9 @@ abstract final class AppRoutes {
   static const wallet = '/wallet';
   static const statistics = '/statistics';
   static const profile = '/profile';
+
+  /// Athena's chat, over the tabs.
+  static const athena = '/athena';
 }
 
 /// Pure redirect rules, so they can be tested without a widget tree.
@@ -108,6 +112,32 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.athena,
+        // Rises and fades in over the tabs.
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 260),
+          child: const AthenaChatScreen(),
+          transitionsBuilder: (context, animation, secondary, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.06),
+                  end: Offset.zero,
+                ).animate(curved),
+                child: child,
+              ),
+            );
+          },
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(navigationShell: shell),
