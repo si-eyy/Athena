@@ -716,11 +716,15 @@ class WalletTransactionRow extends StatelessWidget {
     required this.name,
     required this.currency,
     super.key,
+    this.who,
   });
 
   final TransactionRow row;
   final String name;
   final Currency currency;
+
+  /// Whose row it is, in the shared view; null in "My spending".
+  final String? who;
 
   @override
   Widget build(BuildContext context) {
@@ -753,8 +757,14 @@ class WalletTransactionRow extends StatelessWidget {
           Positioned(
             left: 21,
             top: 27,
+            width: 220,
             child: Text(
-              AppStrings.transactionWhen(e.date, e.createdAt?.toLocal()),
+              [
+                AppStrings.transactionWhen(e.date, e.createdAt?.toLocal()),
+                ?who,
+              ].join('  ·  '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: HomeSpec.text(10, color: WalletSpec.txDate),
             ),
           ),
@@ -770,6 +780,83 @@ class WalletTransactionRow extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared view: "All", you, your partner. Picks whose transactions the
+/// list shows.
+class WalletMemberFilter extends StatelessWidget {
+  const WalletMemberFilter({
+    required this.people,
+    required this.selected,
+    required this.onSelect,
+    super.key,
+  });
+
+  /// (user id, name), you first.
+  final List<(String, String)> people;
+
+  /// Null: everyone.
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String? id, String label, String semantics) {
+      final on = selected == id;
+      return Semantics(
+        button: true,
+        selected: on,
+        label: semantics,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSelect(id),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 26,
+            constraints: const BoxConstraints(maxWidth: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: on
+                  ? const LinearGradient(
+                      colors: [HomeSpec.blue, HomeSpec.headerEnd],
+                    )
+                  : null,
+              color: on ? null : Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: on ? Colors.transparent : HomeSpec.cardBorder,
+              ),
+            ),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: HomeSpec.text(
+                11,
+                weight: FontWeight.w700,
+                color: on ? Colors.white : HomeSpec.ink,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: 350,
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          chip(null, AppStrings.everyone, AppStrings.everyone),
+          for (final (id, name) in people)
+            chip(id, name, AppStrings.showOnly(name)),
         ],
       ),
     );

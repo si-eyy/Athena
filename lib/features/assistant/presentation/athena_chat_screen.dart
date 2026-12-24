@@ -3,8 +3,11 @@ import 'dart:math' as math;
 import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/features/assistant/application/chat_controller.dart';
+import 'package:athena/features/assistant/application/offline_model_controller.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
+import 'package:athena/features/assistant/domain/offline_model.dart';
 import 'package:athena/features/assistant/presentation/chat_parts.dart';
+import 'package:athena/features/assistant/presentation/offline_athena_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
@@ -50,9 +53,21 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
   void _send([String? text]) {
     final message = text ?? _input.text;
     if (message.trim().isEmpty) return;
+    if (!_athenaHere) {
+      // Keep the question; ask for the download first.
+      if (text != null) _input.text = text;
+      showOfflineAthenaSheet(context);
+      return;
+    }
     _input.clear();
     ref.read(chatProvider.notifier).send(message);
   }
+
+  /// Athena is on this phone (or still being looked for).
+  bool get _athenaHere => switch (ref.read(offlineModelProvider).stage) {
+    OfflineModelStage.ready || OfflineModelStage.checking => true,
+    _ => false,
+  };
 
   void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -91,8 +106,20 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
     final insets = MediaQuery.paddingOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final empty = chat.messages.isEmpty && !chat.typing;
-    final canSend =
-        _input.text.trim().isNotEmpty && !chat.typing && chat.left > 0;
+    final canSend = _input.text.trim().isNotEmpty && !chat.typing;
+    final model = ref.watch(offlineModelProvider);
+    final megabytes = (ref.read(offlineModelServiceProvider).sizeBytes / 1e6)
+        .round();
+    final note = switch (model.stage) {
+      OfflineModelStage.ready ||
+      OfflineModelStage.checking => AppStrings.chatOnPhone,
+      OfflineModelStage.unsupported => AppStrings.chatPhoneOnly,
+      OfflineModelStage.downloading => AppStrings.chatDownloading(
+        ((model.fraction ?? 0) * 100).floor(),
+      ),
+      OfflineModelStage.notInstalled ||
+      OfflineModelStage.failed => AppStrings.chatGetAthena(megabytes),
+    };
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -129,14 +156,6 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
                           ),
                   ),
                 ),
-                if (chat.left == 0)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      AppStrings.chatOutOfMessages,
-                      style: ChatSpec.text(11.5, color: ChatSpec.muted),
-                    ),
-                  ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(
                     ChatSpec.margin,
@@ -149,7 +168,10 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
                   child: ChatComposer(
                     controller: _input,
                     focusNode: _focus,
-                    left: chat.left,
+                    note: note,
+                    onNote: _athenaHere
+                        ? null
+                        : () => showOfflineAthenaSheet(context),
                     canSend: canSend,
                     onSend: _send,
                     onIdea: () {
@@ -181,6 +203,8 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
       onSelected: (v) {
         if (v == 'new') {
           ref.read(chatProvider.notifier).clear();
+        } else if (v == 'offline') {
+          showOfflineAthenaSheet(context);
         } else {
           showDialog<void>(
             context: context,
@@ -202,6 +226,10 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
           value: 'new',
           enabled: chat.messages.isNotEmpty && !chat.typing,
           child: const Text(AppStrings.chatNewChat),
+        ),
+        const PopupMenuItem(
+          value: 'offline',
+          child: Text(AppStrings.offlineMenu),
         ),
         const PopupMenuItem(value: 'about', child: Text(AppStrings.chatAbout)),
       ],
@@ -342,6 +370,7 @@ class _Conversation extends ConsumerWidget {
                   onCopy: () => onCopy(m),
                   onRate: (v) => controller.rate(m.id, v),
                   onRetry: chat.typing ? null : () => controller.retry(m.id),
+                  talking: i == chat.messages.length - 1 && !chat.typing,
                 )
               : ChatUserMessage(text: m.text, name: name),
         ),

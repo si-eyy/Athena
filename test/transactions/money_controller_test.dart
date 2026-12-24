@@ -2,6 +2,7 @@ import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/home/domain/empty_engine_data.dart';
+import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -123,5 +124,34 @@ void main() {
         .read(moneyProvider.notifier)
         .addExpense(categoryId: 'food', amount: const Money(1), shared: false);
     expect(s.money.expenses, hasLength(1));
+  });
+
+  test("the partner's change shows up live, once it settles", () async {
+    final s = setUpMoney();
+    await s.c.read(moneyProvider.future);
+    // Wait for the household, then the live subscription.
+    await s.c.read(householdProvider.future);
+    await Future<void>.delayed(Duration.zero);
+    expect(s.money.watched, hasLength(1));
+
+    // The partner's phone writes a shared expense straight to the server.
+    s.money.expenses.add(
+      LedgerEntry(
+        id: 'from-partner',
+        ownerId: 'u-partner',
+        categoryId: 'food',
+        amount: const Money(12000),
+        date: CalendarDate.fromDateTime(DateTime.now()),
+        visibility: RowVisibility.shared,
+      ),
+    );
+    s.money
+      ..pushChange()
+      ..pushChange(); // two rows, one reload
+    expect(s.c.read(moneyProvider).value!.expenses, isEmpty);
+    await Future<void>.delayed(
+      MoneyController.settle + const Duration(milliseconds: 50),
+    );
+    expect(s.c.read(moneyProvider).value!.expenses.single.id, 'from-partner');
   });
 }

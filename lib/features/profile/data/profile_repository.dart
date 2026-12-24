@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// The parts of `public.profiles` the session needs. The profile row itself
@@ -15,15 +17,47 @@ abstract interface class ProfileRepository {
     String? displayName,
     String? currencyCode,
   });
+
+  Future<void> updateDisplayName(String userId, String displayName);
+
+  Future<void> setNotifications(String userId, {required bool on});
+
+  /// Stores a new profile picture in the `avatars` bucket, points the
+  /// profile at it, then deletes the old one. Returns the new path.
+  Future<String> uploadAvatar(
+    String userId,
+    Uint8List bytes, {
+    required String contentType,
+  });
+
+  /// The picture at [path]: yours or your partner's (storage rules allow
+  /// nobody else).
+  Future<Uint8List> avatarBytes(String path);
 }
 
-/// What Home needs from `public.profiles`.
+/// What the app needs from `public.profiles`.
 class ProfileInfo {
-  const ProfileInfo({this.displayName = '', this.currencyCode = 'PHP'});
+  const ProfileInfo({
+    this.displayName = '',
+    this.currencyCode = 'PHP',
+    this.avatarPath,
+    this.notificationsOn = true,
+  });
 
   final String displayName;
   final String currencyCode;
+
+  /// Path in the `avatars` bucket, e.g. `<uid>/1765432100000.jpg`.
+  final String? avatarPath;
+  final bool notificationsOn;
 }
+
+/// File endings for the picture types the bucket accepts.
+const Map<String, String> kAvatarTypes = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
 
 class SupabaseProfileRepository implements ProfileRepository {
   SupabaseProfileRepository(this._db);
@@ -44,15 +78,67 @@ class SupabaseProfileRepository implements ProfileRepository {
   Future<ProfileInfo?> fetchProfile(String userId) async {
     final row = await _db
         .from('profiles')
-        .select('display_name, currency_code')
+        .select(
+          'display_name, currency_code, avatar_path, notifications_enabled',
+        )
         .eq('id', userId)
         .maybeSingle();
     if (row == null) return null;
     return ProfileInfo(
       displayName: (row['display_name'] as String?) ?? '',
       currencyCode: (row['currency_code'] as String?) ?? 'PHP',
+      avatarPath: row['avatar_path'] as String?,
+      notificationsOn: (row['notifications_enabled'] as bool?) ?? true,
     );
   }
+
+  @override
+  Future<void> updateDisplayName(String userId, String displayName) => _db
+      .from('profiles')
+      .update({'display_name': displayName})
+      .eq('id', userId);
+
+  @override
+  Future<void> setNotifications(String userId, {required bool on}) => _db
+      .from('profiles')
+      .update({'notifications_enabled': on})
+      .eq('id', userId);
+
+  @override
+  Future<String> uploadAvatar(
+    String userId,
+    Uint8List bytes, {
+    required String contentType,
+  }) async {
+    final ext = kAvatarTypes[contentType];
+    if (ext == null) throw ArgumentError.value(contentType, 'contentType');
+    final old = await _db
+        .from('profiles')
+        .select('avatar_path')
+        .eq('id', userId)
+        .maybeSingle();
+    // A new name every time, so no phone shows a stale cached picture.
+    final path = '$userId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final bucket = _db.storage.from('avatars');
+    await bucket.uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(contentType: contentType),
+    );
+    await _db.from('profiles').update({'avatar_path': path}).eq('id', userId);
+    final previous = old?['avatar_path'] as String?;
+    if (previous != null && previous != path) {
+      // Best effort: a leftover file only costs storage.
+      try {
+        await bucket.remove([previous]);
+      } on Object catch (_) {}
+    }
+    return path;
+  }
+
+  @override
+  Future<Uint8List> avatarBytes(String path) =>
+      _db.storage.from('avatars').download(path);
 
   @override
   Future<void> completeOnboarding(

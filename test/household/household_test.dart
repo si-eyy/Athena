@@ -3,6 +3,7 @@ import 'package:athena/core/router/session.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/household/data/supabase_household_repository.dart';
 import 'package:athena/features/household/domain/household.dart';
+import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/segmented_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,8 +41,14 @@ Future<void> openProfile(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Profile's + button, or your partner's picture once you have one.
 Future<void> openPartnerSheet(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.add));
+  final plus = find.bySemanticsLabel(AppStrings.addPartner);
+  await tester.tap(
+    plus.evaluate().isNotEmpty
+        ? plus
+        : find.bySemanticsLabel(AppStrings.partnerPhoto),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -114,7 +121,7 @@ void main() {
     final store = await pumpReady(tester);
     final code = store.households[store.householdOf(me.id)]!.code;
     await openProfile(tester);
-    expect(find.textContaining("financial buddy"), findsOneWidget);
+    expect(find.bySemanticsLabel(AppStrings.addPartner), findsOneWidget);
 
     await openPartnerSheet(tester);
     expect(find.text('YOUR INVITATION CODE'), findsOneWidget);
@@ -148,7 +155,10 @@ void main() {
     expect(tabs.selectedIndex, 1);
 
     await openProfile(tester);
-    expect(find.text('andrea'), findsOneWidget);
+    expect(find.text('andrea'), findsNWidgets(2)); // profile card and field
+    expect(find.bySemanticsLabel(AppStrings.addPartner), findsNothing);
+    expect(find.text('B'), findsOneWidget); // bea's picture: her initial
+    await openPartnerSheet(tester);
     expect(find.text('bea'), findsOneWidget);
     expect(find.text('You · Owner'), findsOneWidget);
   });

@@ -109,4 +109,9 @@ abstract interface class MoneyRepository {
   Future<void> deleteGoal(String goalId);
 
   Future<void> deleteToPay(String id);
+
+  /// Fires when a money row this user can see changes on the server, for
+  /// example when a partner adds a shared expense. Row Level Security still
+  /// applies, so a partner's private rows never arrive.
+  Stream<void> changes(String householdId);
 }

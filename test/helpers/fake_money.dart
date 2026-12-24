@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
@@ -28,6 +30,18 @@ class FakeMoneyRepository implements MoneyRepository {
 
   /// When set, every write throws this.
   MoneyFailure? failWith;
+
+  /// Live changes: tests call [pushChange] to act as the partner's phone.
+  final StreamController<void> _changes = StreamController<void>.broadcast();
+  final List<String> watched = [];
+
+  @override
+  Stream<void> changes(String householdId) {
+    watched.add(householdId);
+    return _changes.stream;
+  }
+
+  void pushChange() => _changes.add(null);
 
   int _seq = 0;
   String _id(String p) => '$p${++_seq}';

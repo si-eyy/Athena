@@ -14,6 +14,11 @@ dependencies:
   go_router: ^17.5.0
   fl_chart: ^1.3.2
   supabase_flutter: ^2.18.3
+  # Offline Athena: runs the Qwen3.5-0.8B GGUF on the phone (llama.cpp).
+  # The companion links the llama.cpp framework on iOS (needs iOS 16.4+).
+  llamadart: ^0.27.0
+  llamadart_llama_cpp_flutter: ^0.27.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -34,6 +39,7 @@ flutter:
     - assets/brand/copy_icon.png
     - assets/onboarding/
     - assets/home/
+    - assets/profile/
   # DM Sans (SIL Open Font License, see assets/fonts/OFL.txt), the
   # 14 pt optical size used in Figma. kFontFamily in app_text_styles.dart.
   fonts:
@@ -68,3 +74,10 @@ flutter_launcher_icons:
   remove_alpha_ios: true
   web:
     generate: true
+
+# Bundle only llamadart's llama.cpp runtime (GGUF), not LiteRT-LM, so the
+# app carries no engine it never uses.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]

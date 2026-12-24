@@ -66,14 +66,15 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
   (`AthenaNotice`); drop `assets/athena/avatar_<name>.png` to replace a
   stand-in
 - [x] Athena AI chat screen (`/athena`, the sparkle button beside the nav
-  pill): greeting, suggestions, conversation, composer. Replies come from
-  `AthenaChatRepository`; until the AI server function exists Athena says
-  she is not connected
-- [x] Athena actions: drop frames named
-  `assets/athena/chat_<idle|wave|talk|think>_<n>.png` and she plays them
-  (`AthenaSprite`, 8 fps); until then still art with built-in motion
-- [ ] Phase 6+ AI replies through a Supabase Edge Function, Profile to
-  Figma, Realtime for money rows, reports
+  pill): greeting, suggestions, conversation, composer
+- [x] Athena AI replies: Qwen3.5-0.8B on the phone answers from this
+  month's totals; free, private, no daily limit, works offline (see
+  "Athena AI chat" below)
+- [x] Athena actions (`AthenaSprite`): she waves when the chat opens, then
+  idles; thinks (dots, then a lightbulb) while an answer loads; talks when
+  it arrives. Frames are `assets/athena/chat_<wave|idle|think|talk>_<n>.png`
+  (8/8/6/4, 167 px with 2.0x and 3.0x); speed per action in `AthenaAction`
+- [ ] Phase 6+ Profile to Figma, Realtime for money rows, reports
 
 ## Email templates (needed for Phase 4)
 
@@ -101,8 +102,40 @@ to onboarding. Supabase's built-in mailer only sends a few emails per hour.
    `supabase/migrations/20261204000000_initial_schema.sql` → Run.
 2. Then `supabase/migrations/20261205000000_household_join_and_leave.sql`
    → Run (joining with your solo data, leaving).
-3. Paste `supabase/tests/rls_check.sql` → Run → expect `RLS check passed`.
-4. Copy `env/dev.example.json` to `env/dev.json` and fill in the project URL
+3. Then `supabase/migrations/20261211000000_profile_pictures.sql` → Run
+   (only you and your partner can see your profile picture; photos only,
+   2 MB at most).
+4. Paste `supabase/tests/rls_check.sql` → Run → expect `RLS check passed`.
+5. Copy `env/dev.example.json` to `env/dev.json` and fill in the project URL
    and the **publishable** key (Project Settings → API Keys). Never the
    secret key: it bypasses Row Level Security. `env/dev.json` is
    git-ignored.
+
+## Athena AI chat
+
+Athena answers with Qwen3.5-0.8B (Apache-2.0) running on the phone itself,
+through llama.cpp in the `llamadart` package. There is no AI server, key or
+bill: chatting is free, nothing typed leaves the phone, and it works
+without internet. No setup is needed in Supabase.
+
+- Each user downloads the model once, from the chat: the note above the
+  input box, or the menu (⋮) → Athena on this phone → Download. Sending a
+  question before that opens the same sheet. The file is
+  `unsloth/Qwen3.5-0.8B-GGUF/Qwen3.5-0.8B-Q4_K_M.gguf` from Hugging Face
+  (533 MB), kept in the app's private cache and checked against its
+  SHA-256 (`LlamaOfflineModel.sha256`); Remove frees it.
+- What Athena sees: the conversation and this month's totals (income,
+  spending by category, budget used, next bill, goals), never single
+  transactions or notes. The prompt is `LlamaOfflineModel.systemPrompt`.
+- The model loads on the first question (a few seconds) and is freed 3
+  minutes after the last answer (`LlamaOfflineModel.keepLoaded`). It needs
+  about 1 GB of free memory.
+- Android and iOS only; on the web Athena says she works in the phone
+  app. iOS needs 16.4 or later (the deployment target is set to 16.4).
+- Builds download llamadart's prebuilt llama.cpp runtime from GitHub
+  (`leehack/llamadart-native`) the first time; only the llama.cpp runtime
+  is bundled (`hooks: user_defines:` in `pubspec.yaml`).
+- The earlier online version (Claude through a Supabase Edge Function,
+  20 messages a day) is kept outside the project in
+  `../../Archive/claude-online-chat/`.
+

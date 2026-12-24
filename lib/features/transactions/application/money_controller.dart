@@ -7,14 +7,52 @@ import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The user's money rows. Loads when they sign in and reloads after every
-/// change made here, so Home and Wallet always agree.
+/// The user's money rows. Loads when they sign in, reloads after every
+/// change made here, and reloads live when the partner changes a shared
+/// row, so Home, Wallet and Statistics always agree on both phones.
 class MoneyController extends AsyncNotifier<MoneySnapshot> {
+  /// Several rows often change at once (paying a bill writes two): wait
+  /// for them to settle, then reload once.
+  static const Duration settle = Duration(milliseconds: 400);
+
+  StreamSubscription<void>? _live;
+  Timer? _settle;
+
   @override
   Future<MoneySnapshot> build() async {
     final userId = ref.watch(currentUserIdProvider);
+    ref.onDispose(() {
+      _live?.cancel();
+      _settle?.cancel();
+    });
     if (userId == null) return const MoneySnapshot();
+    ref.listen(
+      householdProvider.select((h) => h.value?.id),
+      (_, id) => _watch(id),
+      fireImmediately: true,
+    );
     return ref.read(moneyRepositoryProvider).load();
+  }
+
+  void _watch(String? householdId) {
+    _live?.cancel();
+    _live = householdId == null
+        ? null
+        : _repo.changes(householdId).listen((_) {
+            _settle?.cancel();
+            _settle = Timer(settle, _reloadQuietly);
+          });
+  }
+
+  /// A live reload: on failure keep what is on screen; the next change or
+  /// write tries again.
+  Future<void> _reloadQuietly() async {
+    try {
+      final fresh = await _repo.load();
+      if (ref.mounted) state = AsyncData(fresh);
+    } on Object {
+      // Offline for a moment: nothing to tell the user.
+    }
   }
 
   MoneyRepository get _repo => ref.read(moneyRepositoryProvider);

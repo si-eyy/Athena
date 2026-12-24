@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:athena/core/router/session.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/household/domain/household.dart';
+import 'package:athena/features/profile/application/profile_actions.dart';
+import 'package:athena/features/profile/data/photo_picker.dart';
 import 'package:athena/features/profile/data/profile_repository.dart';
+import 'package:athena/features/assistant/application/offline_model_controller.dart';
+import 'package:athena/features/assistant/domain/chat_message.dart';
+import 'package:athena/features/assistant/domain/offline_model.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_money.dart';
@@ -134,6 +140,24 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _checkFailure();
+    final email = _user?.email;
+    final account = email == null ? null : accounts[email];
+    if (account == null || account.password != currentPassword) {
+      throw const AuthFailure(AuthFailureKind.invalidCredentials);
+    }
+    accounts[email!] = (
+      id: account.id,
+      password: newPassword,
+      confirmed: account.confirmed,
+    );
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _changes.add(null);
@@ -150,11 +174,44 @@ class FakeProfileRepository implements ProfileRepository {
   final Map<String, String> names = {};
   final Map<String, String> currencies = {};
 
+  final Map<String, String> avatars = {};
+  final Map<String, Uint8List> files = {};
+  final Set<String> notificationsOff = {};
+
   @override
   Future<ProfileInfo?> fetchProfile(String userId) async => ProfileInfo(
     displayName: names[userId] ?? '',
     currencyCode: currencies[userId] ?? 'PHP',
+    avatarPath: avatars[userId],
+    notificationsOn: !notificationsOff.contains(userId),
   );
+
+  @override
+  Future<void> updateDisplayName(String userId, String displayName) async {
+    names[userId] = displayName;
+  }
+
+  @override
+  Future<void> setNotifications(String userId, {required bool on}) async {
+    on ? notificationsOff.remove(userId) : notificationsOff.add(userId);
+  }
+
+  @override
+  Future<String> uploadAvatar(
+    String userId,
+    Uint8List bytes, {
+    required String contentType,
+  }) async {
+    final path = '$userId/${files.length + 1}.${kAvatarTypes[contentType]}';
+    files.remove(avatars[userId]);
+    files[path] = bytes;
+    avatars[userId] = path;
+    return path;
+  }
+
+  @override
+  Future<Uint8List> avatarBytes(String path) async =>
+      files[path] ?? (throw StateError('No file at $path'));
 
   @override
   Future<void> completeOnboarding(
@@ -327,7 +384,11 @@ List<Override> fakeBackend({
   FakeHouseholdStore? households,
   FakeMoneyRepository? money,
   AppSession initial = AppSession.launching,
+  OfflineModelService? offline,
+  PhotoPicker? photos,
 }) => [
+  photoPickerProvider.overrideWithValue(photos ?? FakePhotoPicker()),
+  offlineModelServiceProvider.overrideWithValue(offline ?? FakeOfflineModel()),
   moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository(auth)),
   householdRepositoryProvider.overrideWithValue(
     FakeHouseholdRepository(auth, households),
@@ -338,3 +399,77 @@ List<Override> fakeBackend({
   ),
   sessionProvider.overrideWith(() => SessionNotifier(initial)),
 ];
+
+/// Offline Athena without the real model: [installed] and [answer] are set
+/// by the test, and download progress is fed through [progress].
+class FakeOfflineModel implements OfflineModelService {
+  FakeOfflineModel({
+    this.supported = true,
+    this.isInstalled = false,
+    this.answer = 'Offline tip',
+  });
+
+  @override
+  final bool supported;
+  bool isInstalled;
+  String answer;
+  Object? error;
+  final List<String> contexts = [];
+  StreamController<double?>? progress;
+  var cancelled = false;
+
+  @override
+  int get sizeBytes => 532517120;
+
+  @override
+  Future<bool> installed() async => isInstalled;
+
+  @override
+  Stream<double?> download() {
+    final c = StreamController<double?>();
+    progress = c;
+    return c.stream;
+  }
+
+  @override
+  void cancelDownload() {
+    cancelled = true;
+    progress?.addError(StateError('cancelled'));
+    progress?.close();
+  }
+
+  @override
+  Future<void> remove() async => isInstalled = false;
+
+  @override
+  Future<String> reply(List<ChatMessage> history, String context) async {
+    contexts.add(context);
+    if (error != null) throw error!;
+    return answer;
+  }
+}
+
+/// Hands back [photo] (or null: the user backed out) when asked to pick.
+class FakePhotoPicker implements PhotoPicker {
+  FakePhotoPicker([this.photo]);
+
+  PickedPhoto? photo;
+  int picks = 0;
+
+  /// Thrown by the next pick instead of handing back [photo].
+  Object? error;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<PickedPhoto?> pick() async {
+    picks++;
+    final e = error;
+    if (e != null) {
+      error = null;
+      throw e;
+    }
+    return photo;
+  }
+}

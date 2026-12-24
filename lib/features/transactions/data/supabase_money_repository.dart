@@ -25,6 +25,47 @@ class SupabaseMoneyRepository implements MoneyRepository {
 
   static String _visText(bool shared) => shared ? 'shared' : 'private';
 
+  /// The tables Home, Wallet and Statistics read (all in the
+  /// supabase_realtime publication since the first migration).
+  static const watchedTables = [
+    'expenses',
+    'income',
+    'budgets',
+    'to_pay_items',
+    'goals',
+    'goal_contributions',
+  ];
+
+  @override
+  Stream<void> changes(String householdId) {
+    RealtimeChannel? channel;
+    late final StreamController<void> controller;
+    controller = StreamController<void>(
+      onListen: () {
+        var c = _db.channel('money-$householdId');
+        // Not filtered by household: deletes carry only the row id, and
+        // goal_contributions has no household column. Realtime applies RLS
+        // to inserts and updates, so only rows this user may see arrive.
+        for (final table in watchedTables) {
+          c = c.onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: table,
+            callback: (_) {
+              if (!controller.isClosed) controller.add(null);
+            },
+          );
+        }
+        channel = c.subscribe();
+      },
+      onCancel: () async {
+        final c = channel;
+        if (c != null) await _db.removeChannel(c);
+      },
+    );
+    return controller.stream;
+  }
+
   static DateTime? _time(Object? v) =>
       v is String ? DateTime.tryParse(v) : null;
 

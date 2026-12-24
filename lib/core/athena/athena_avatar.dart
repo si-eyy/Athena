@@ -54,19 +54,26 @@ enum AthenaNotice {
 }
 
 /// Athena's moving actions in the chat. Each is a set of frames,
-/// `assets/athena/chat_<action>_<n>.png`, played in order.
+/// `assets/athena/chat_<action>_<n>.png`, played in order at [fps].
 enum AthenaAction {
-  /// Standing, breathing, blinking: loops while nothing happens.
-  idle,
+  /// Standing, breathing, blinking: loops while nothing happens. Slow, so
+  /// she blinks about every three seconds.
+  idle(3),
 
   /// Hello: plays once when the chat opens.
-  wave,
+  wave(8),
 
-  /// Speaking: loops while her answer appears.
-  talk,
+  /// Speaking: plays a few times when her answer appears.
+  talk(8),
 
-  /// Pondering: loops while she works on an answer.
-  think,
+  /// Pondering: loops while she works on an answer; the dots appear one
+  /// by one, then the lightbulb.
+  think(4);
+
+  const AthenaAction(this.fps);
+
+  /// Frames a second.
+  final int fps;
 }
 
 /// Which avatar files are bundled, read once from the asset manifest so a

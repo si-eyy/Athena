@@ -82,5 +82,13 @@ abstract interface class AuthRepository {
     required String newPassword,
   });
 
+  /// Checks [currentPassword] by signing in again, then sets
+  /// [newPassword]. A wrong current password is
+  /// [AuthFailureKind.invalidCredentials].
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   Future<void> signOut();
 }

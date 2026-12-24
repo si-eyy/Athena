@@ -32,6 +32,9 @@ class WalletScreen extends ConsumerStatefulWidget {
 
 class _WalletScreenState extends ConsumerState<WalletScreen> {
   bool _newestFirst = true;
+
+  /// Shared view only: whose transactions to list; null shows everyone's.
+  String? _member;
   final Set<String> _paying = {};
 
   void _snack(Object error) => showAthenaSnack(
@@ -92,7 +95,27 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     final bills = _billsToShow(data, scope);
     final goals = goalProgress(data, scope)
       ..sort((a, b) => a.goal.name.compareTo(b.goal.name));
-    var rows = recentTransactions(data, scope);
+    // Who is in the shared list: you first, then your partner.
+    final profileName =
+        ref.watch(myProfileProvider).value?.displayName.trim() ?? '';
+    final people = <(String, String)>[
+      (data.currentUserId, profileName.isEmpty ? AppStrings.you : profileName),
+      for (final m in ref.watch(householdProvider).value?.members ?? const [])
+        if (m.userId != data.currentUserId) (m.userId, m.label),
+    ];
+    final shared = scope == Scope.ours && people.length > 1;
+    final member = shared && people.any((p) => p.$1 == _member)
+        ? _member
+        : null;
+    String? whoOf(String ownerId) {
+      if (!shared) return null;
+      for (final p in people) {
+        if (p.$1 == ownerId) return p.$2;
+      }
+      return AppStrings.yourPartner;
+    }
+
+    var rows = recentTransactions(data, scope, memberFilter: member);
     if (!_newestFirst) rows = rows.reversed.toList();
     rows = rows.take(WalletScreen.maxTransactions).toList();
 
@@ -232,6 +255,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                   setState(() => _newestFirst = !_newestFirst),
                             ),
                           ),
+                          if (shared) ...[
+                            const SizedBox(height: 10),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 21),
+                              child: WalletMemberFilter(
+                                people: people,
+                                selected: member,
+                                onSelect: (id) => setState(() => _member = id),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 10),
                           Padding(
                             padding: const EdgeInsets.only(left: 21),
@@ -256,6 +290,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                           names[rows[i].entry.categoryId] ??
                                           rows[i].entry.categoryId,
                                       currency: currency,
+                                      who: whoOf(rows[i].entry.ownerId),
                                     ),
                                   ),
                                 ],

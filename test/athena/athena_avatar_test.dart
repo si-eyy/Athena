@@ -73,24 +73,55 @@ void main() {
     expect(find.text('You used 82% of your daily plan.'), findsOneWidget);
   });
 
-  testWidgets('an action with no frames yet shows the still art', (
+  testWidgets('every action has its frames, in order, at all sizes', (
     tester,
   ) async {
     await tester.runAsync(AthenaAvatars.load);
-    for (final a in AthenaAction.values) {
-      expect(AthenaAvatars.framesFor(a), isEmpty, reason: a.name);
+    const counts = {
+      AthenaAction.wave: 8,
+      AthenaAction.idle: 8,
+      AthenaAction.think: 6,
+      AthenaAction.talk: 4,
+    };
+    for (final MapEntry(key: action, value: n) in counts.entries) {
+      final frames = AthenaAvatars.framesFor(action);
+      expect(frames, [
+        for (var i = 1; i <= n; i++) 'assets/athena/chat_${action.name}_$i.png',
+      ]);
+      for (final f in frames) {
+        final name = f.split('/').last;
+        for (final dir in ['', '2.0x/', '3.0x/']) {
+          expect(
+            File('assets/athena/$dir$name').existsSync(),
+            isTrue,
+            reason: '$dir$name',
+          );
+        }
+      }
     }
+  });
+
+  testWidgets('a sprite holds its first frame when loops are off', (
+    tester,
+  ) async {
+    await tester.runAsync(AthenaAvatars.load);
     await tester.pumpWidget(
       const Directionality(
         textDirection: TextDirection.ltr,
         child: AthenaSprite(
-          action: AthenaAction.wave,
+          action: AthenaAction.talk,
           then: AthenaAction.idle,
+          times: 4,
           fallback: Text('still'),
         ),
       ),
     );
     await tester.pump();
-    expect(find.text('still'), findsOneWidget);
+    expect(find.text('still'), findsNothing);
+    final image = tester.widget<Image>(find.byType(Image));
+    expect(
+      (image.image as AssetImage).assetName,
+      'assets/athena/chat_talk_1.png',
+    );
   });
 }

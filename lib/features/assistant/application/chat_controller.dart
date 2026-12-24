@@ -1,46 +1,53 @@
-import 'package:athena/features/household/application/household_controller.dart';
-import 'package:athena/features/assistant/data/pending_chat_repository.dart';
+import 'package:athena/core/engine/engine.dart';
+import 'package:athena/features/assistant/application/offline_model_controller.dart';
+import 'package:athena/features/assistant/data/phone_chat_repository.dart';
+import 'package:athena/features/assistant/domain/chat_context.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
+import 'package:athena/features/home/domain/empty_engine_data.dart';
+import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/profile/application/my_profile.dart';
+import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Where Athena's answers come from. Swapped for the AI server function in
-/// the next step.
+/// This month's totals as Athena is told them, in the scope Home shows.
+final chatBudgetContextProvider = Provider<String>((ref) {
+  final data = ref.watch(engineDataProvider);
+  final profile = ref.watch(myProfileProvider).value;
+  return chatBudgetContext(
+    summary: homeSummary(data, ref.watch(effectiveScopeProvider)),
+    currency: currencyFor(profile?.currencyCode ?? kPhp.code),
+    categoryNames: ref.watch(categoryNamesProvider),
+    today: data.anchor,
+    name: profile?.displayName ?? '',
+    hasPartner: ref.watch(householdProvider).value?.hasPartner ?? false,
+  );
+});
+
+/// Where Athena's answers come from: the model on this phone. Tests
+/// override it with a fake.
 final athenaChatRepositoryProvider = Provider<AthenaChatRepository>(
-  (ref) => const PendingChatRepository(),
+  (ref) => PhoneChatRepository(
+    model: ref.watch(offlineModelServiceProvider),
+    context: () => ref.read(chatBudgetContextProvider),
+  ),
 );
 
-/// The conversation, whether Athena is typing, and today's messages left.
+/// The conversation and whether Athena is typing.
 class ChatState {
-  const ChatState({
-    this.messages = const [],
-    this.typing = false,
-    this.sentToday = 0,
-  });
+  const ChatState({this.messages = const [], this.typing = false});
 
   final List<ChatMessage> messages;
   final bool typing;
-  final int sentToday;
 
-  int get left => (ChatController.dailyLimit - sentToday).clamp(0, 999);
-
-  ChatState copyWith({
-    List<ChatMessage>? messages,
-    bool? typing,
-    int? sentToday,
-  }) => ChatState(
+  ChatState copyWith({List<ChatMessage>? messages, bool? typing}) => ChatState(
     messages: messages ?? this.messages,
     typing: typing ?? this.typing,
-    sentToday: sentToday ?? this.sentToday,
   );
 }
 
 class ChatController extends Notifier<ChatState> {
-  /// Messages a user may send a day. The server will enforce its own limit.
-  static const int dailyLimit = 20;
-
   var _next = 0;
-  DateTime _day = DateTime.now();
 
   @override
   ChatState build() {
@@ -57,18 +64,11 @@ class ChatController extends Notifier<ChatState> {
   Future<void> send(String text) async {
     final message = text.trim();
     if (message.isEmpty || state.typing) return;
-    final now = DateTime.now();
-    if (now.day != _day.day || now.month != _day.month) {
-      _day = now;
-      state = state.copyWith(sentToday: 0);
-    }
-    if (state.left == 0) return;
     state = state.copyWith(
       messages: [
         ...state.messages,
         ChatMessage(id: _id(), fromAthena: false, text: message),
       ],
-      sentToday: state.sentToday + 1,
     );
     await _answer(state.messages);
   }
@@ -92,7 +92,7 @@ class ChatController extends Notifier<ChatState> {
     );
   }
 
-  /// Starts over; today's count stays.
+  /// Starts over.
   void clear() {
     if (state.typing) return;
     state = state.copyWith(messages: const []);
@@ -101,17 +101,22 @@ class ChatController extends Notifier<ChatState> {
   Future<void> _answer(List<ChatMessage> history) async {
     state = state.copyWith(typing: true);
     String text;
+    var failed = false;
     try {
       text = await _repo.reply(history);
+    } on ChatModelMissing {
+      text = AppStrings.chatNotDownloaded;
+      failed = true;
     } on Object {
       text = AppStrings.chatFailed;
+      failed = true;
     }
     if (!ref.mounted) return;
     state = state.copyWith(
       typing: false,
       messages: [
         ...state.messages,
-        ChatMessage(id: _id(), fromAthena: true, text: text),
+        ChatMessage(id: _id(), fromAthena: true, text: text, failed: failed),
       ],
     );
   }

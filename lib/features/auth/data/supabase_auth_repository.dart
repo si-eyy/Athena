@@ -65,6 +65,19 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => _guard(() async {
+    final email = _auth.currentUser?.email;
+    if (email == null) {
+      throw const AuthFailure(AuthFailureKind.invalidCredentials);
+    }
+    await _auth.signInWithPassword(email: email, password: currentPassword);
+    await _auth.updateUser(UserAttributes(password: newPassword));
+  });
+
+  @override
   Future<void> signOut() => _guard(_auth.signOut);
 
   static Future<T> _guard<T>(Future<T> Function() call) async {

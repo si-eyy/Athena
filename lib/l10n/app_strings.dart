@@ -181,6 +181,8 @@ abstract final class AppStrings {
   static const String waitingForPartner =
       'Waiting for your partner to join with your code.';
   static const String you = 'You';
+  static const String everyone = 'All';
+  static String showOnly(String name) => 'Show only $name';
   static const String owner = 'Owner';
   static const String leaveHousehold = 'Leave household';
   static const String leaveTitle = 'Leave this household?';
@@ -252,6 +254,26 @@ abstract final class AppStrings {
   static const String darkMode = 'Dark Mode';
   static const String displayName = 'Display Name';
   static const String emailAddress = 'Email Address';
+  static const String password = 'Password';
+  static const String save = 'Save';
+  static const String changePhoto = 'Change profile picture';
+  static const String photoSaved = 'Profile picture updated.';
+  static const String photoFailed =
+      "Couldn't upload the picture. Check your connection and try again.";
+  static const String photoNotInBuild =
+      "Choosing a photo isn't available on this device.";
+  static const String photoWrongType = 'Choose a JPEG, PNG or WebP photo.';
+  static const String partnerPhoto = 'Your partner. Open household';
+  static const String editName = 'Change display name';
+  static const String nameEmpty = 'Enter a name.';
+  static const String nameSaved = 'Name saved.';
+  static const String changePassword = 'Change password';
+  static const String currentPassword = 'Current password';
+  static const String passwordChanged = 'Password changed.';
+  static const String wrongCurrentPassword = 'Your current password is wrong.';
+  static const String saveFailed =
+      "Couldn't save. Check your connection and try again.";
+  static const String darkModeSoon = 'Dark mode is coming soon.';
 
   // Onboarding copy, word for word from the Figma frames.
   static const String athenaIntro =
@@ -412,12 +434,13 @@ abstract final class AppStrings {
     'Is my budget realistic for my income?',
   ];
   static const String chatPlaceholder = 'Ask anything about your budget...';
-  static String chatLeftToday(int n) =>
-      ' message${n == 1 ? '' : 's'} left today';
   static const String chatNewChat = 'New chat';
   static const String chatAbout = 'About Athena AI';
   static const String chatAboutBody =
-      'Athena gives general budgeting tips from your own numbers. '
+      'Athena gives general budgeting tips from your own numbers. She runs '
+      "on your phone and reads this month's totals (income, spending by "
+      'category, bills and goals), never single transactions or notes. '
+      'Nothing you type leaves the phone. '
       'It is not professional financial advice.';
   static const String chatOk = 'OK';
   static const String chatSend = 'Send';
@@ -433,11 +456,38 @@ abstract final class AppStrings {
   static const String chatBack = 'Back';
   static const String chatMore = 'More';
   static const String chatTyping = 'Athena is typing';
-  static const String chatOutOfMessages =
-      "You've used today's messages. Come back tomorrow!";
-  static const String chatNotConnected =
-      "I'm not connected to my AI brain yet. Real budgeting advice arrives "
-      'in the next update!';
   static const String chatFailed =
       "I couldn't answer just now. Please try again.";
+  static const String chatNotDownloaded =
+      "I'm not on this phone yet. Tap \"Download Athena\" below to get me. "
+      "It's a one-time download, then I'm free to chat, even offline.";
+
+  // The note above the input box.
+  static const String chatOnPhone = 'Free and private: runs on this phone';
+  static String chatGetAthena(int mb) => 'Download Athena to chat ($mb MB)';
+  static String chatDownloading(int percent) =>
+      'Downloading Athena... $percent%';
+  static const String chatPhoneOnly = 'Athena chat works in the phone app';
+
+  // Athena on this phone: the small AI model she runs on.
+  static const String offlineTitle = 'Athena on this phone';
+  static const String offlineMenu = 'Athena on this phone';
+  static String offlineIntro(int mb) =>
+      'Athena runs entirely on your phone, so chatting is free and private: '
+      'nothing you type leaves the phone, and she works without internet. '
+      'She needs a one-time download of about $mb MB. Wi-Fi recommended.';
+  static String offlineDownload(int mb) => 'Download Athena ($mb MB)';
+  static const String offlineDownloading =
+      'Downloading Athena. Keep the app open until it finishes.';
+  static const String offlineStarting = 'Starting...';
+  static const String offlineStop = 'Stop download';
+  static const String offlineFailed =
+      "The download didn't finish. Check your connection and try again.";
+  static const String offlineReady =
+      'Athena is on this phone and ready to chat, with or without internet. '
+      'Removing her frees the space; you can download her again any time.';
+  static String offlineRemove(int mb) => 'Remove ($mb MB)';
+  static const String offlineChecking = 'Checking this phone...';
+  static const String offlineUnsupported =
+      'Athena chat works in the Android and iPhone apps.';
 }

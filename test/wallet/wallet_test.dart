@@ -6,8 +6,11 @@ import 'package:athena/core/router/session.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/home/presentation/home_screen.dart';
+import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
+import 'package:athena/features/wallet/presentation/wallet_parts.dart';
 import 'package:athena/features/wallet/presentation/wallet_screen.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_avatar.dart';
@@ -60,6 +63,7 @@ FakeMoneyRepository _seeded(FakeAuthRepository auth) =>
 Future<FakeMoneyRepository> _pumpWallet(
   WidgetTester tester, {
   bool seed = true,
+  bool partner = false,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 1120);
@@ -69,11 +73,17 @@ Future<FakeMoneyRepository> _pumpWallet(
   final profiles = FakeProfileRepository()
     ..onboarded.add('u1')
     ..names['u1'] = 'Andrea';
+  final households = FakeHouseholdStore();
+  if (partner) {
+    final h = households.create('u1', 'Home');
+    households.addMember(h, 'u2', email: 'charles@test.ph');
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: fakeBackend(
         auth: auth,
         profiles: profiles,
+        households: households,
         money: money,
         initial: AppSession.ready,
       ),
@@ -259,5 +269,55 @@ void main() {
     await _tapText(tester, 'Transportation');
     await _tapText(tester, AppStrings.addExpenseButton);
     expect(money.expenses.single.amount, const Money(15500));
+  });
+
+  testWidgets('shared view: each row says whose it is, and filters by person', (
+    tester,
+  ) async {
+    final money = await _pumpWallet(tester, partner: true);
+    money.expenses.add(
+      LedgerEntry(
+        id: 'x3',
+        ownerId: 'u1',
+        categoryId: 'food',
+        amount: const Money(15000),
+        date: const CalendarDate(2026, 12, 9),
+        visibility: RowVisibility.shared,
+        createdAt: DateTime(2026, 12, 9, 9),
+      ),
+    );
+    money.expenses.add(
+      LedgerEntry(
+        id: 'x2',
+        ownerId: 'u2',
+        categoryId: 'transport',
+        amount: const Money(20000),
+        date: const CalendarDate(2026, 12, 8),
+        visibility: RowVisibility.shared,
+        createdAt: DateTime(2026, 12, 8, 9),
+      ),
+    );
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(WalletScreen)),
+    );
+    await c.read(moneyProvider.notifier).reload();
+    // My spending: no chips, no names.
+    expect(find.byType(WalletMemberFilter), findsNothing);
+
+    c.read(scopeProvider.notifier).select(Scope.ours);
+    await tester.pumpAndSettle();
+    expect(find.byType(WalletMemberFilter), findsOneWidget);
+    expect(find.byType(WalletTransactionRow), findsNWidgets(2));
+    expect(find.textContaining('·  charles'), findsOneWidget);
+    expect(find.textContaining('·  Andrea'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(AppStrings.showOnly('charles')));
+    await tester.pumpAndSettle();
+    expect(find.byType(WalletTransactionRow), findsOneWidget);
+    expect(find.textContaining('·  Andrea'), findsNothing);
+
+    await tester.tap(find.bySemanticsLabel(AppStrings.everyone));
+    await tester.pumpAndSettle();
+    expect(find.byType(WalletTransactionRow), findsNWidgets(2));
   });
 }

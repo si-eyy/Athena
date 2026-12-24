@@ -5,6 +5,7 @@ class ChatMessage {
     required this.fromAthena,
     required this.text,
     this.feedback,
+    this.failed = false,
   });
 
   final String id;
@@ -15,12 +16,27 @@ class ChatMessage {
   /// null unrated.
   final bool? feedback;
 
-  ChatMessage withFeedback(bool? value) =>
-      ChatMessage(id: id, fromAthena: fromAthena, text: text, feedback: value);
+  /// The app's own "I couldn't answer" line in Athena's place, not an AI
+  /// answer. It is not sent back to the AI.
+  final bool failed;
+
+  ChatMessage withFeedback(bool? value) => ChatMessage(
+    id: id,
+    fromAthena: fromAthena,
+    text: text,
+    feedback: value,
+    failed: failed,
+  );
+}
+
+/// Athena is not downloaded to this phone yet (or cannot run here).
+class ChatModelMissing implements Exception {
+  const ChatModelMissing();
 }
 
 /// Where Athena's answers come from.
 abstract interface class AthenaChatRepository {
-  /// Athena's answer to the last user message in [history].
+  /// Athena's answer to the last user message in [history]. Throws
+  /// [ChatModelMissing] when she is not on this phone.
   Future<String> reply(List<ChatMessage> history);
 }

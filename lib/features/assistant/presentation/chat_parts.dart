@@ -483,13 +483,14 @@ class ChatSuggestionCard extends StatelessWidget {
   }
 }
 
-/// The bottom panel: messages left, New chat, and the input box with its
+/// The bottom panel: a note on Athena's state, New chat, and the input box
+/// with its
 /// tools and the send button.
 class ChatComposer extends StatelessWidget {
   const ChatComposer({
     required this.controller,
     required this.focusNode,
-    required this.left,
+    required this.note,
     required this.canSend,
     required this.onSend,
     required this.onIdea,
@@ -497,11 +498,17 @@ class ChatComposer extends StatelessWidget {
     required this.onVoice,
     required this.onNewChat,
     super.key,
+    this.onNote,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final int left;
+
+  /// One line above the input: free and on the phone, or how to get her.
+  final String note;
+
+  /// Opens the download sheet when Athena still needs downloading.
+  final VoidCallback? onNote;
   final bool canSend;
   final VoidCallback onSend;
   final VoidCallback onIdea;
@@ -529,17 +536,20 @@ class ChatComposer extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: '$left',
-                          style: ChatSpec.text(12, weight: FontWeight.w700),
-                        ),
-                        TextSpan(text: AppStrings.chatLeftToday(left)),
-                      ],
+                  child: GestureDetector(
+                    onTap: onNote,
+                    child: Text(
+                      note,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ChatSpec.text(
+                        12,
+                        weight: onNote == null
+                            ? FontWeight.w400
+                            : FontWeight.w600,
+                        color: onNote == null ? ChatSpec.muted : ChatSpec.blue,
+                      ),
                     ),
-                    style: ChatSpec.text(12, color: ChatSpec.muted),
                   ),
                 ),
                 Semantics(
@@ -691,11 +701,14 @@ class _SendButton extends StatelessWidget {
 
 /// Athena's head and shoulders beside her answers, with no circle: the
 /// art is zoomed to her face and fades out at the bottom. With [action]
-/// she plays that action's frames (thinking while she types).
+/// she plays that action's frames (thinking while she types); with [then]
+/// too, [action] plays [times] times and [then] loops after it.
 class ChatAthenaAvatar extends StatelessWidget {
-  const ChatAthenaAvatar({super.key, this.action});
+  const ChatAthenaAvatar({super.key, this.action, this.then, this.times = 1});
 
   final AthenaAction? action;
+  final AthenaAction? then;
+  final int times;
 
   static const double size = 42;
 
@@ -705,30 +718,69 @@ class ChatAthenaAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const scene = size * zoom;
-    const still = AthenaImage(art: AthenaArt.wave, height: scene);
+    // Her first idle frame once the action frames exist, so the still
+    // avatars match the moving ones.
+    final idle = AthenaAvatars.framesFor(AthenaAction.idle);
+    final Widget still = idle.isEmpty
+        ? const AthenaImage(art: AthenaArt.wave, height: scene)
+        : Image.asset(
+            idle.first,
+            height: scene,
+            width: scene,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+          );
+    // The visible area reaches [spill] past the slot at the top and right,
+    // so the thinking dots and lightbulb above her head are not cut off.
+    // Her face stays where it was: centred on the slot, near its top.
+    const spill = 10.0;
+    const left = (size - scene) / 2 * (1 + 0.05);
+    const top = (size - scene) / 2 * (1 - 0.75) + spill;
     return SizedBox(
       width: size,
       height: size,
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
-          stops: [0, 0.72, 1],
-        ).createShader(r),
-        child: ClipRect(
-          child: OverflowBox(
-            minWidth: scene,
-            maxWidth: scene,
-            minHeight: scene,
-            maxHeight: scene,
-            alignment: const Alignment(0.05, -0.75),
-            child: action == null
-                ? still
-                : AthenaSprite(action: action!, height: scene, fallback: still),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            top: -spill,
+            width: size + spill,
+            height: size + spill,
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              // Fades out over the bottom of the slot, as before.
+              shaderCallback: (r) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.white, Colors.white, Color(0x00FFFFFF)],
+                stops: [0, (spill + size * 0.72) / (size + spill), 1],
+              ).createShader(r),
+              child: ClipRect(
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: left,
+                      top: top,
+                      width: scene,
+                      height: scene,
+                      child: action == null
+                          ? still
+                          : AthenaSprite(
+                              action: action!,
+                              then: then,
+                              times: times,
+                              height: scene,
+                              fallback: still,
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -772,6 +824,7 @@ class ChatAthenaMessage extends StatelessWidget {
     required this.onRate,
     required this.onRetry,
     super.key,
+    this.talking = false,
   });
 
   final String text;
@@ -779,6 +832,12 @@ class ChatAthenaMessage extends StatelessWidget {
   final VoidCallback onCopy;
   final ValueChanged<bool?> onRate;
   final VoidCallback? onRetry;
+
+  /// Her newest answer: she talks for a moment, then idles.
+  final bool talking;
+
+  /// Times the talk frames play when an answer arrives.
+  static const int talkTimes = 4;
 
   static const double column = 232;
 
@@ -798,9 +857,15 @@ class ChatAthenaMessage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         const SizedBox(width: 18),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 2),
-          child: ChatAthenaAvatar(),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: talking
+              ? const ChatAthenaAvatar(
+                  action: AthenaAction.talk,
+                  then: AthenaAction.idle,
+                  times: talkTimes,
+                )
+              : const ChatAthenaAvatar(),
         ),
         const SizedBox(width: 14),
         SizedBox(

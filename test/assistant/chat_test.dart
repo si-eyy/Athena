@@ -1,7 +1,6 @@
 import 'package:athena/app.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/assistant/application/chat_controller.dart';
-import 'package:athena/features/assistant/data/pending_chat_repository.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
 import 'package:athena/features/assistant/presentation/athena_chat_screen.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
@@ -43,6 +42,7 @@ Future<_Echo> _pumpApp(WidgetTester tester) async {
           auth: auth,
           profiles: profiles,
           initial: AppSession.ready,
+          offline: FakeOfflineModel(isInstalled: true),
         ),
         athenaChatRepositoryProvider.overrideWithValue(echo),
       ],
@@ -97,10 +97,7 @@ void main() {
       find.text('Answer 1 to ${AppStrings.chatPlanPrompt}'),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('19', findRichText: true),
-      findsOneWidget,
-    ); // messages left
+    expect(find.text(AppStrings.chatOnPhone), findsOneWidget);
   });
 
   testWidgets('typing and sending, then try again and New chat', (
@@ -146,20 +143,6 @@ void main() {
       return c;
     }
 
-    test('stops at the daily limit', () async {
-      final c = container(_Echo());
-      final chat = c.read(chatProvider.notifier);
-      for (var i = 0; i < ChatController.dailyLimit + 3; i++) {
-        await chat.send('q$i');
-      }
-      final state = c.read(chatProvider);
-      expect(state.left, 0);
-      expect(
-        state.messages.where((m) => !m.fromAthena),
-        hasLength(ChatController.dailyLimit),
-      );
-    });
-
     test('ratings toggle and blank messages are ignored', () async {
       final c = container(_Echo());
       final chat = c.read(chatProvider.notifier);
@@ -173,13 +156,21 @@ void main() {
       expect(c.read(chatProvider).messages.last.feedback, isNull);
     });
 
-    test('until the AI is connected Athena says so', () async {
-      final c = container(const PendingChatRepository(delay: Duration.zero));
+    test('no limit: every question gets an answer', () async {
+      final c = container(_Echo());
+      final chat = c.read(chatProvider.notifier);
+      for (var i = 0; i < 30; i++) {
+        await chat.send('q$i');
+      }
+      expect(c.read(chatProvider).messages, hasLength(60));
+    });
+
+    test('not downloaded yet: Athena says how to get her', () async {
+      final c = container(_Missing());
       await c.read(chatProvider.notifier).send('hello');
-      expect(
-        c.read(chatProvider).messages.last.text,
-        AppStrings.chatNotConnected,
-      );
+      final state = c.read(chatProvider);
+      expect(state.messages.last.text, AppStrings.chatNotDownloaded);
+      expect(state.messages.last.failed, isTrue);
     });
 
     test('a failed reply becomes a friendly message', () async {
@@ -188,6 +179,7 @@ void main() {
       final state = c.read(chatProvider);
       expect(state.typing, isFalse);
       expect(state.messages.last.text, AppStrings.chatFailed);
+      expect(state.messages.last.failed, isTrue);
     });
   });
 
@@ -217,4 +209,10 @@ class _Failing implements AthenaChatRepository {
   @override
   Future<String> reply(List<ChatMessage> history) =>
       Future.error(Exception('down'));
+}
+
+class _Missing implements AthenaChatRepository {
+  @override
+  Future<String> reply(List<ChatMessage> history) =>
+      Future.error(const ChatModelMissing());
 }
