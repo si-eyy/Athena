@@ -1,3 +1,5 @@
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
@@ -7,28 +9,40 @@ import 'package:flutter/services.dart';
 
 /// Exact values from the Figma onboarding frames ("Starting Point", 1-7).
 abstract final class OnbSpec {
-  static const Color soft = Color.fromRGBO(0, 0, 0, 0.39);
-  static const Color intro = Color.fromRGBO(0, 0, 0, 0.52);
-  static const Color segmentFill = Color(0xFFD9D9D9);
-  static const Color segmentBorder = Color.fromRGBO(10, 25, 49, 0.5);
+  static Color page(BuildContext c) =>
+      c.pick(Colors.white, AppColors.darkBottom);
+  static Color ink(BuildContext c) => c.pick(Colors.black, AppColors.darkText);
+  static Color soft(BuildContext c) =>
+      c.pick(const Color.fromRGBO(0, 0, 0, 0.39), AppColors.darkMuted);
+  static Color intro(BuildContext c) =>
+      c.pick(const Color.fromRGBO(0, 0, 0, 0.52), AppColors.darkText);
+  static Color segmentFill(BuildContext c) =>
+      c.pick(const Color(0xFFD9D9D9), AppColors.darkTrack);
+  static Color segmentBorder(BuildContext c) =>
+      c.pick(const Color.fromRGBO(10, 25, 49, 0.5), AppColors.darkOutline);
   static const Color segmentBlue = Color(0xFF4C70FF);
 
   /// Where the segment gradient would end (#2E4399) if it ran its full
   /// 46.4 px; the 29.6 px pill only reaches part of the way.
   static const Color segmentBlueEnd = Color(0xFF3E5BD3);
   static const Color rule = Color(0xFF6998F0);
-  static const Color ctaStart = Color.fromRGBO(91, 122, 187, 0.78);
-  static const Color ctaEnd = Color.fromRGBO(156, 228, 190, 0.78);
+  static List<Color> cta(BuildContext c) => c.isDark
+      ? const [AppColors.darkCtaStart, AppColors.darkCtaEnd]
+      : const [
+          Color.fromRGBO(91, 122, 187, 0.78),
+          Color.fromRGBO(156, 228, 190, 0.78),
+        ];
 
   /// Left edges of the eight segments in frames 1-7.
   static const List<double> segmentX = [61, 96, 130, 164, 198, 232, 266, 300];
   static const double segmentY = 146;
 
   static TextStyle text(
+    BuildContext context,
     double size,
     double lineHeight, {
     FontWeight weight = FontWeight.w400,
-    Color color = soft,
+    Color? color,
     FontStyle style = FontStyle.normal,
   }) => TextStyle(
     fontFamily: kFontFamily,
@@ -40,11 +54,11 @@ abstract final class OnbSpec {
     leadingDistribution: TextLeadingDistribution.even,
     fontWeight: weight,
     fontStyle: style,
-    color: color,
+    color: color ?? soft(context),
   );
 
   /// 13 px / 15 px, black at 39%: the tour text and "Tap to next".
-  static final TextStyle body = text(13, 15);
+  static TextStyle body(BuildContext context) => text(context, 13, 15);
 }
 
 /// The eight-segment bar ("LOADING" in Figma). [filled] segments are blue.
@@ -76,9 +90,9 @@ class _Segment extends StatelessWidget {
             width: 28.313,
             height: 11,
             decoration: BoxDecoration(
-              color: OnbSpec.segmentFill,
+              color: OnbSpec.segmentFill(context),
               borderRadius: BorderRadius.circular(5.5),
-              border: Border.all(color: OnbSpec.segmentBorder),
+              border: Border.all(color: OnbSpec.segmentBorder(context)),
             ),
           ),
           // A newly reached segment fills from the left.
@@ -208,7 +222,7 @@ class OnbGradientButton extends StatelessWidget {
                 gradient: cssLinearGradient(
                   degrees: angle,
                   size: Size(width, height),
-                  colors: const [OnbSpec.ctaStart, OnbSpec.ctaEnd],
+                  colors: OnbSpec.cta(context),
                   stops: const [0.19434, 0.84843],
                 ),
               ),
@@ -258,7 +272,9 @@ class OnbOutlineButton extends StatelessWidget {
           color: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: radius,
-            side: const BorderSide(),
+            side: BorderSide(
+              color: context.pick(Colors.black, AppColors.darkOutline),
+            ),
           ),
           child: InkWell(
             borderRadius: radius,
@@ -267,10 +283,11 @@ class OnbOutlineButton extends StatelessWidget {
               child: Text(
                 label,
                 style: OnbSpec.text(
+                  context,
                   20,
                   22,
                   weight: FontWeight.w600,
-                  color: Colors.black,
+                  color: OnbSpec.ink(context),
                 ),
               ),
             ),
@@ -294,7 +311,7 @@ class OnbNameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = OnbSpec.text(13, 15, color: Colors.black);
+    final style = OnbSpec.text(context, 13, 15, color: OnbSpec.ink(context));
     return TextField(
       controller: controller,
       textCapitalization: TextCapitalization.words,
@@ -303,28 +320,34 @@ class OnbNameField extends StatelessWidget {
       maxLength: 40,
       maxLengthEnforcement: MaxLengthEnforcement.enforced,
       onSubmitted: onSubmitted,
-      cursorColor: Colors.black,
+      cursorColor: OnbSpec.ink(context),
       style: style,
       decoration: InputDecoration(
         hintText: AppStrings.enterNameHint,
-        hintStyle: style.copyWith(color: OnbSpec.soft),
+        hintStyle: style.copyWith(color: OnbSpec.soft(context)),
         counterText: '',
         isDense: true,
         filled: true,
         fillColor: const Color.fromRGBO(235, 235, 235, 0.03),
         hoverColor: Colors.transparent,
         contentPadding: const EdgeInsets.fromLTRB(12, 8.5, 12, 8.5),
-        border: _outline(0.5),
-        enabledBorder: _outline(0.5),
-        focusedBorder: _outline(0.8),
+        border: _outline(context, 0.5),
+        enabledBorder: _outline(context, 0.5),
+        focusedBorder: _outline(context, 0.8),
       ),
     );
   }
 
-  static OutlineInputBorder _outline(double alpha) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(10),
-    borderSide: BorderSide(color: Color.fromRGBO(0, 0, 0, alpha)),
-  );
+  static OutlineInputBorder _outline(BuildContext context, double alpha) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(
+          color: context.pick(
+            Color.fromRGBO(0, 0, 0, alpha),
+            alpha > 0.5 ? AppColors.darkAccent : AppColors.darkOutline,
+          ),
+        ),
+      );
 }
 
 /// "Select Currency": 300 x 28, radius 5, a small down triangle at the end.
@@ -352,7 +375,7 @@ class OnbCurrencyField extends StatelessWidget {
     final width = box.size.width * scale;
     final code = await showMenu<String>(
       context: context,
-      color: Colors.white,
+      color: context.pick(Colors.white, AppColors.darkCard),
       constraints: BoxConstraints.tightFor(width: width),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       position: RelativeRect.fromLTRB(
@@ -368,7 +391,7 @@ class OnbCurrencyField extends StatelessWidget {
             height: 40,
             child: Text(
               AppStrings.currencyLabel(c),
-              style: OnbSpec.text(13, 15, color: Colors.black),
+              style: OnbSpec.text(context, 13, 15, color: OnbSpec.ink(context)),
             ),
           ),
       ],
@@ -387,10 +410,15 @@ class OnbCurrencyField extends StatelessWidget {
       value: selected == null ? null : AppStrings.currencyLabel(selected!),
       excludeSemantics: true,
       child: Material(
-        color: Colors.white,
+        color: context.pick(Colors.white, AppColors.darkCard),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(5),
-          side: const BorderSide(color: Color.fromRGBO(0, 0, 0, 0.2)),
+          side: BorderSide(
+            color: context.pick(
+              const Color.fromRGBO(0, 0, 0, 0.2),
+              AppColors.darkOutline,
+            ),
+          ),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(5),
@@ -406,18 +434,28 @@ class OnbCurrencyField extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: OnbSpec.text(
+                    context,
                     12,
                     15,
-                    color: selected == null ? OnbSpec.soft : Colors.black,
+                    color: selected == null
+                        ? OnbSpec.soft(context)
+                        : OnbSpec.ink(context),
                   ),
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 281,
                 top: 11,
                 width: 8,
                 height: 6,
-                child: CustomPaint(painter: _CaretPainter()),
+                child: CustomPaint(
+                  painter: _CaretPainter(
+                    context.pick(
+                      const Color.fromRGBO(0, 0, 0, 0.6),
+                      AppColors.darkText,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -429,7 +467,9 @@ class OnbCurrencyField extends StatelessWidget {
 
 /// Figma "Polygon 1" turned upside down: black at 60%.
 class _CaretPainter extends CustomPainter {
-  const _CaretPainter();
+  const _CaretPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -440,9 +480,9 @@ class _CaretPainter extends CustomPainter {
       ..lineTo(size.width - inset, top)
       ..lineTo(size.width / 2, size.height)
       ..close();
-    canvas.drawPath(path, Paint()..color = const Color.fromRGBO(0, 0, 0, 0.6));
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_CaretPainter oldDelegate) => false;
+  bool shouldRepaint(_CaretPainter oldDelegate) => oldDelegate.color != color;
 }

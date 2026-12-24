@@ -35,6 +35,10 @@ abstract final class AppTheme {
       textTheme: base,
       fontFamily: kFontFamily,
       fontFamilyFallback: kFontFallback,
+      // Navy like the cards; the default dark dialog is grey.
+      dialogTheme: brightness == Brightness.dark
+          ? DialogThemeData(backgroundColor: t.card)
+          : null,
       extensions: [t],
     );
   }

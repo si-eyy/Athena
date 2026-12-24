@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/app_shadows.dart';
 import 'package:athena/core/theme/app_radius.dart';
 import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/core/theme/app_spacing.dart';
@@ -152,6 +153,36 @@ class OutlineButton extends StatelessWidget {
         border: Border.all(color: t.navy, width: AppSizes.outlineWidth),
       ),
       foreground: t.onCard,
+    );
+  }
+}
+
+/// White pill lifted by a soft drop shadow instead of a stroke: Sign out.
+class RaisedPillButton extends StatelessWidget {
+  const RaisedPillButton({
+    required this.label,
+    required this.onPressed,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    // The shadow sits outside the button: Material clips what Ink paints.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: AppShadows.raised,
+      ),
+      child: _PillButton(
+        label: label,
+        onPressed: onPressed,
+        decoration: BoxDecoration(color: t.card),
+        foreground: t.onCard,
+      ),
     );
   }
 }

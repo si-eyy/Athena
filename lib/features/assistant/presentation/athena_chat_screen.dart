@@ -1,3 +1,4 @@
+import 'package:athena/features/home/presentation/home_parts.dart';
 import 'dart:math' as math;
 
 import 'package:athena/core/athena/athena_avatar.dart';
@@ -6,6 +7,7 @@ import 'package:athena/features/assistant/application/chat_controller.dart';
 import 'package:athena/features/assistant/application/offline_model_controller.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
 import 'package:athena/features/assistant/domain/offline_model.dart';
+import 'package:athena/features/assistant/presentation/about_athena_dialog.dart';
 import 'package:athena/features/assistant/presentation/chat_parts.dart';
 import 'package:athena/features/assistant/presentation/offline_athena_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
@@ -195,43 +197,76 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
   }
 
   Widget _menu(ChatState chat) {
+    // One icon column and one text column, 16 px in from both sides.
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String label, {
+      bool enabled = true,
+    }) {
+      final color = enabled ? ChatSpec.ink(context) : ChatSpec.muted(context);
+      return PopupMenuItem(
+        value: value,
+        enabled: enabled,
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 20,
+              color: enabled ? ChatSpec.blueInk(context) : color,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ChatSpec.text(
+                  context,
+                  14,
+                  weight: FontWeight.w500,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return PopupMenuButton<String>(
       tooltip: AppStrings.chatMore,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      color: HomeSpec.card(context),
+      elevation: 8,
+      shadowColor: const Color(0x66000000),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: HomeSpec.cardBorder(context)),
+      ),
+      // Right edges line up with the button, 8 px under it.
       position: PopupMenuPosition.under,
+      offset: const Offset(0, 8),
+      constraints: const BoxConstraints.tightFor(width: 224),
       onSelected: (v) {
         if (v == 'new') {
           ref.read(chatProvider.notifier).clear();
         } else if (v == 'offline') {
           showOfflineAthenaSheet(context);
         } else {
-          showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text(AppStrings.chatAbout),
-              content: const Text(AppStrings.chatAboutBody),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text(AppStrings.chatOk),
-                ),
-              ],
-            ),
-          );
+          showAboutAthena(context);
         }
       },
       itemBuilder: (context) => [
-        PopupMenuItem(
-          value: 'new',
+        item(
+          'new',
+          Icons.add_comment_outlined,
+          AppStrings.chatNewChat,
           enabled: chat.messages.isNotEmpty && !chat.typing,
-          child: const Text(AppStrings.chatNewChat),
         ),
-        const PopupMenuItem(
-          value: 'offline',
-          child: Text(AppStrings.offlineMenu),
-        ),
-        const PopupMenuItem(value: 'about', child: Text(AppStrings.chatAbout)),
+        item('offline', Icons.phone_android_rounded, AppStrings.offlineMenu),
+        item('about', Icons.info_outline_rounded, AppStrings.chatAbout),
       ],
       child: const ChatCircleButton(
         icon: Icons.more_vert_rounded,
@@ -277,9 +312,10 @@ class _Welcome extends StatelessWidget {
                       child: Text(
                         AppStrings.chatHello(name),
                         style: ChatSpec.text(
+                          context,
                           19,
                           weight: FontWeight.w500,
-                          color: ChatSpec.soft,
+                          color: ChatSpec.soft(context),
                         ),
                       ),
                     ),
@@ -289,7 +325,11 @@ class _Welcome extends StatelessWidget {
                       offsetY: 8,
                       child: Text(
                         AppStrings.chatHelpQuestion,
-                        style: ChatSpec.text(21, weight: FontWeight.w700),
+                        style: ChatSpec.text(
+                          context,
+                          21,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -305,8 +345,8 @@ class _Welcome extends StatelessWidget {
                 Expanded(
                   child: ChatSuggestionCard(
                     icon: Icons.account_balance_wallet_outlined,
-                    chip: ChatSpec.planChip,
-                    iconColor: ChatSpec.planIcon,
+                    chip: ChatSpec.planChip(context),
+                    iconColor: ChatSpec.planIcon(context),
                     title: AppStrings.chatPlanTitle,
                     body: AppStrings.chatPlanBody,
                     onTap: () => onAsk(AppStrings.chatPlanPrompt),
@@ -316,8 +356,8 @@ class _Welcome extends StatelessWidget {
                 Expanded(
                   child: ChatSuggestionCard(
                     icon: Icons.savings_outlined,
-                    chip: ChatSpec.saveChip,
-                    iconColor: ChatSpec.saveIcon,
+                    chip: ChatSpec.saveChip(context),
+                    iconColor: ChatSpec.saveIcon(context),
                     title: AppStrings.chatSaveTitle,
                     body: AppStrings.chatSaveBody,
                     onTap: () => onAsk(AppStrings.chatSavePrompt),

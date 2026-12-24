@@ -33,6 +33,7 @@ flutter:
   assets:
     - assets/athena/
     - assets/brand/logo.png
+    - assets/brand/logo_dark.png
     - assets/brand/google_logo.png
     - assets/brand/apple_logo.png
     - assets/brand/splash_icon.png

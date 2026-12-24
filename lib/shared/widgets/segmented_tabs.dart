@@ -1,4 +1,5 @@
 import 'package:athena/core/theme/app_radius.dart';
+import 'package:athena/core/theme/app_shadows.dart';
 import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
@@ -51,6 +52,9 @@ class SegmentedTabs extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i == selectedIndex ? t.card : null,
                       borderRadius: radius,
+                      boxShadow: i == selectedIndex
+                          ? AppShadows.selected
+                          : null,
                     ),
                     child: Text(
                       labels[i],

@@ -118,7 +118,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen>
         Text(
           AppStrings.verifyHelp,
           textAlign: TextAlign.center,
-          style: AuthSpec.small,
+          style: AuthSpec.small(context),
         ),
         AuthLink(
           label: AppStrings.backToLogIn,

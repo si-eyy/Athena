@@ -1,3 +1,5 @@
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
 import 'dart:async';
 
 import 'package:athena/core/router/session.dart';
@@ -37,7 +39,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     // Figma "Logo": the 116 px app icon with 15 px corners, centered on
     // white. It springs in while the session loads.
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: context.pick(Colors.white, AppColors.darkBottom),
       body: Center(
         child: EntranceMotion(
           fromScale: 0.82,

@@ -41,7 +41,20 @@ abstract final class AppColors {
   static const Color track = Color(0xFFF0F2F5);
   static const Color socialFill = Color(0xFFF1F3F6);
 
-  // Dark theme (derived from the light tokens). TODO(design): confirm.
+  // Dark theme: the light palette's blues taken down to navy, with the
+  // accents lightened so they still read on it. There are no dark frames in
+  // Figma. TODO(design): confirm.
+  static const Color darkAccent = Color(0xFF8FB0F0);
+  static const Color darkCtaStart = Color(0xFF4A68AE);
+  static const Color darkCtaEnd = Color(0xFF3F8570);
+  static const Color darkSuccess = Color(0xFF34C58A);
+  static const Color darkDanger = Color(0xFFFF8079);
+
+  /// The foot of the page, a shade below [darkBottom].
+  static const Color darkDeep = Color(0xFF0A1026);
+
+  /// Outlines of fields and buttons, which must show without a fill.
+  static const Color darkOutline = Color(0xFF6474A3);
   static const Color darkTop = Color(0xFF2C3F7A);
   static const Color darkBottom = Color(0xFF0E1530);
   static const Color darkHeaderStart = Color(0xFF2C3F7A);

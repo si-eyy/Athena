@@ -1,5 +1,6 @@
 import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_radius.dart';
+import 'package:athena/core/theme/app_shadows.dart';
 import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
@@ -111,6 +112,7 @@ class _NavItem extends StatelessWidget {
           decoration: BoxDecoration(
             color: t.card,
             borderRadius: BorderRadius.circular(AppRadius.pill),
+            boxShadow: selected ? AppShadows.selected : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

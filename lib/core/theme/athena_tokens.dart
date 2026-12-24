@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -108,7 +110,7 @@ class AthenaTokens extends ThemeExtension<AthenaTokens> {
 
   /// Derived from the light tokens. TODO(design): confirm, no dark frames.
   static const AthenaTokens dark = AthenaTokens(
-    primary: Color(0xFF7C93F0),
+    primary: AppColors.darkAccent,
     pageTop: AppColors.darkTop,
     pageBottom: AppColors.darkBottom,
     headerGradient: LinearGradient(
@@ -116,7 +118,11 @@ class AthenaTokens extends ThemeExtension<AthenaTokens> {
       end: Alignment.bottomRight,
       colors: [AppColors.darkHeaderStart, AppColors.darkHeaderEnd],
     ),
-    ctaGradient: _cta,
+    ctaGradient: LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: [AppColors.darkCtaStart, AppColors.darkCtaEnd],
+    ),
     onGradient: AppColors.white,
     card: AppColors.darkCard,
     onCard: AppColors.darkText,
@@ -127,9 +133,9 @@ class AthenaTokens extends ThemeExtension<AthenaTokens> {
     glassBorder: Color(0x33FFFFFF),
     navy: AppColors.darkText,
     black: AppColors.black,
-    success: Color(0xFF34C58A),
+    success: AppColors.darkSuccess,
     warning: AppColors.warning,
-    danger: Color(0xFFF26B6B),
+    danger: AppColors.darkDanger,
     neutral: AppColors.darkMuted,
     successTint: AppColors.darkSuccessTint,
     warningTint: AppColors.darkWarningTint,
@@ -213,4 +219,16 @@ class AthenaTokens extends ThemeExtension<AthenaTokens> {
 
 extension AthenaThemeContext on BuildContext {
   AthenaTokens get tokens => Theme.of(this).extension<AthenaTokens>()!;
+
+  bool get isDark => Theme.of(this).brightness == Brightness.dark;
+
+  /// A Figma colour and its dark mode partner. Only colours change between
+  /// the modes; every size and position is shared.
+  Color pick(Color light, Color dark) => isDark ? dark : light;
+
+  /// Figma's "black at [alpha]" (0-255) for text and icons. In dark mode it
+  /// is the light text colour, never fainter than 66% so it stays readable.
+  Color fade(int alpha) => isDark
+      ? AppColors.darkText.withAlpha(math.max(alpha, 0xA8))
+      : Color(alpha << 24);
 }

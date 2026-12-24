@@ -273,7 +273,10 @@ abstract final class AppStrings {
   static const String wrongCurrentPassword = 'Your current password is wrong.';
   static const String saveFailed =
       "Couldn't save. Check your connection and try again.";
-  static const String darkModeSoon = 'Dark mode is coming soon.';
+  static const String saveSignInExpired =
+      "Couldn't save. Your sign-in has expired, so please sign in again.";
+  static String saveRefused(String code) =>
+      "Couldn't save. The server turned it down (code $code). Try again.";
 
   // Onboarding copy, word for word from the Figma frames.
   static const String athenaIntro =
@@ -297,8 +300,6 @@ abstract final class AppStrings {
   static const String spendWithPurpose = 'Athena helps you spend with purpose.';
   static const String selectCurrency = 'Select currency';
   static const String startBudgeting = 'Start Budgeting';
-  static const String onboardingSaveFailed =
-      "Couldn't save. Check your connection and try again.";
   static String currencyLabel(String code) => switch (code) {
     'PHP' => 'PHP (₱) · Philippine peso',
     'USD' => r'USD ($) · US dollar',
@@ -370,6 +371,7 @@ abstract final class AppStrings {
   static const String addSavingsButton = 'ADD SAVINGS';
   static const String deleteGoal = 'Delete goal';
   static const String closeSheet = 'Close';
+  static const String closeNotice = 'Close notification';
   static const String delete = 'Delete';
   static String deleteGoalQuestion(String name) => 'Delete "$name"?';
   static const String deleteGoalBody =
@@ -436,12 +438,16 @@ abstract final class AppStrings {
   static const String chatPlaceholder = 'Ask anything about your budget...';
   static const String chatNewChat = 'New chat';
   static const String chatAbout = 'About Athena AI';
-  static const String chatAboutBody =
-      'Athena gives general budgeting tips from your own numbers. She runs '
-      "on your phone and reads this month's totals (income, spending by "
-      'category, bills and goals), never single transactions or notes. '
-      'Nothing you type leaves the phone. '
-      'It is not professional financial advice.';
+  static const String chatAboutNumbers = 'Uses your own numbers';
+  static const String chatAboutNumbersBody =
+      "This month's totals for income, spending, bills and goals. Never "
+      'single transactions or notes.';
+  static const String chatAboutPrivate = 'Stays on your phone';
+  static const String chatAboutPrivateBody =
+      'Athena runs right here, so nothing you type leaves it.';
+  static const String chatAboutTips = 'General tips only';
+  static const String chatAboutTipsBody =
+      'Her advice is not professional financial advice.';
   static const String chatOk = 'OK';
   static const String chatSend = 'Send';
   static const String chatIdea = 'Suggest a question';

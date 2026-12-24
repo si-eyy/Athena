@@ -149,9 +149,14 @@ void main() {
       ..pushChange()
       ..pushChange(); // two rows, one reload
     expect(s.c.read(moneyProvider).value!.expenses, isEmpty);
-    await Future<void>.delayed(
-      MoneyController.settle + const Duration(milliseconds: 50),
-    );
+    // Wait for the reload itself: a busy computer can be late by more than
+    // any fixed margin.
+    await Future<void>.delayed(MoneyController.settle);
+    final limit = Stopwatch()..start();
+    while (s.c.read(moneyProvider).value!.expenses.isEmpty &&
+        limit.elapsed < const Duration(seconds: 5)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
     expect(s.c.read(moneyProvider).value!.expenses.single.id, 'from-partner');
   });
 }

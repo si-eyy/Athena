@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
@@ -7,6 +8,9 @@ import 'package:flutter/services.dart';
 
 /// Brand logo from the Figma Sign Up screen (node 155:399).
 const String kLogoAsset = 'assets/brand/logo.png';
+
+/// The logo with its black "BT" in white.
+const String kLogoDarkAsset = 'assets/brand/logo_dark.png';
 const String kGoogleLogoAsset = 'assets/brand/google_logo.png';
 const String kAppleLogoAsset = 'assets/brand/apple_logo.png';
 
@@ -27,42 +31,52 @@ abstract final class AuthSpec {
   static const double controlHeight = 40;
   static const double radius = 8;
 
-  static const Color text = Color(0xFF000000);
-  static const Color muted = Color(0xFF828282);
-  static const Color fieldBorder = Color(0xFFE0E0E0);
-  static const Color divider = Color(0xFFE6E6E6);
-  static const Color socialFill = Color(0xFFEEEEEE);
-  static const Color page = Color(0xFFFFFFFF);
+  static Color text(BuildContext c) =>
+      c.pick(const Color(0xFF000000), AppColors.darkText);
+  static Color muted(BuildContext c) =>
+      c.pick(const Color(0xFF828282), AppColors.darkMuted);
+  static Color fieldBorder(BuildContext c) =>
+      c.pick(const Color(0xFFE0E0E0), AppColors.darkOutline);
+  static Color divider(BuildContext c) =>
+      c.pick(const Color(0xFFE6E6E6), AppColors.darkBorder);
+  static Color socialFill(BuildContext c) =>
+      c.pick(const Color(0xFFEEEEEE), AppColors.darkTrack);
+  static Color page(BuildContext c) =>
+      c.pick(const Color(0xFFFFFFFF), AppColors.darkBottom);
+
+  /// Text on the solid Continue button.
+  static Color onText(BuildContext c) =>
+      c.pick(Colors.white, AppColors.darkBottom);
 
   /// Inter in Figma; DM Sans here, the app font.
-  static const TextStyle title = TextStyle(
+  static TextStyle title(BuildContext c) => TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     height: 1.5,
-    color: text,
+    color: text(c),
   );
-  static const TextStyle subtitle = TextStyle(
+  static TextStyle subtitle(BuildContext c) => TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     letterSpacing: 0,
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.5,
-    color: text,
+    color: text(c),
   );
-  static const TextStyle field = TextStyle(
+  static TextStyle field(BuildContext c) => TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     letterSpacing: 0,
     fontSize: 14,
     fontWeight: FontWeight.w400,
     height: 1.4,
-    color: text,
+    color: text(c),
   );
-  static const TextStyle button = TextStyle(
+  static TextStyle button(BuildContext c) => TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     letterSpacing: 0,
@@ -70,14 +84,14 @@ abstract final class AuthSpec {
     fontWeight: FontWeight.w500,
     height: 1.4,
   );
-  static const TextStyle small = TextStyle(
+  static TextStyle small(BuildContext c) => TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
     letterSpacing: 0,
     fontSize: 12,
     fontWeight: FontWeight.w400,
     height: 1.5,
-    color: muted,
+    color: muted(c),
   );
 }
 
@@ -110,7 +124,7 @@ class AuthLayout extends StatelessWidget {
                 media.padding.top)
             .clamp(16.0, AuthSpec.logoTop);
     return Scaffold(
-      backgroundColor: AuthSpec.page,
+      backgroundColor: AuthSpec.page(context),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(24, top, 24, 24),
@@ -128,7 +142,7 @@ class AuthLayout extends StatelessWidget {
                       child:
                           header ??
                           Image.asset(
-                            kLogoAsset,
+                            context.isDark ? kLogoDarkAsset : kLogoAsset,
                             width: AuthSpec.logoSize,
                             height: AuthSpec.logoSize,
                             fit: BoxFit.cover,
@@ -145,14 +159,14 @@ class AuthLayout extends StatelessWidget {
                       child: Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: AuthSpec.title,
+                        style: AuthSpec.title(context),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
                       textAlign: TextAlign.center,
-                      style: AuthSpec.subtitle,
+                      style: AuthSpec.subtitle(context),
                     ),
                     const SizedBox(height: AuthSpec.sectionGap),
                     ...children,
@@ -219,19 +233,21 @@ class AuthField extends StatelessWidget {
       autofillHints: autofillHints,
       autocorrect: !obscureText,
       enableSuggestions: !obscureText,
-      cursorColor: AuthSpec.text,
-      style: AuthSpec.field.copyWith(
-        color: enabled ? AuthSpec.text : AuthSpec.muted,
+      cursorColor: AuthSpec.text(context),
+      style: AuthSpec.field(context).copyWith(
+        color: enabled ? AuthSpec.text(context) : AuthSpec.muted(context),
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: AuthSpec.field.copyWith(color: AuthSpec.muted),
+        hintStyle: AuthSpec.field(
+          context,
+        ).copyWith(color: AuthSpec.muted(context)),
         errorText: errorText,
-        errorStyle: AuthSpec.small.copyWith(color: danger),
+        errorStyle: AuthSpec.small(context).copyWith(color: danger),
         isDense: true,
         filled: true,
-        fillColor: AuthSpec.page,
-        hoverColor: AuthSpec.page,
+        fillColor: AuthSpec.page(context),
+        hoverColor: AuthSpec.page(context),
         // (40 - 14 * 1.4) / 2 top and bottom makes the 40 px field.
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
@@ -242,10 +258,10 @@ class AuthField extends StatelessWidget {
           width: AuthSpec.controlHeight,
           height: AuthSpec.controlHeight - 2,
         ),
-        border: _fieldBorder(AuthSpec.fieldBorder),
-        enabledBorder: _fieldBorder(AuthSpec.fieldBorder),
-        disabledBorder: _fieldBorder(AuthSpec.fieldBorder),
-        focusedBorder: _fieldBorder(AuthSpec.text),
+        border: _fieldBorder(AuthSpec.fieldBorder(context)),
+        enabledBorder: _fieldBorder(AuthSpec.fieldBorder(context)),
+        disabledBorder: _fieldBorder(AuthSpec.fieldBorder(context)),
+        focusedBorder: _fieldBorder(AuthSpec.text(context)),
         errorBorder: _fieldBorder(danger),
         focusedErrorBorder: _fieldBorder(danger),
       ),
@@ -272,8 +288,8 @@ class AuthButton extends StatelessWidget {
     return _AuthPlainButton(
       label: label,
       onPressed: enabled ? onPressed : null,
-      fill: AuthSpec.text,
-      foreground: Colors.white,
+      fill: AuthSpec.text(context),
+      foreground: AuthSpec.onText(context),
       loading: loading,
     );
   }
@@ -285,8 +301,11 @@ class AuthOrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget line() => const Expanded(
-      child: ColoredBox(color: AuthSpec.divider, child: SizedBox(height: 1)),
+    Widget line() => Expanded(
+      child: ColoredBox(
+        color: AuthSpec.divider(context),
+        child: SizedBox(height: 1),
+      ),
     );
     return ExcludeSemantics(
       child: Row(
@@ -295,7 +314,9 @@ class AuthOrDivider extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             AppStrings.or,
-            style: AuthSpec.field.copyWith(color: AuthSpec.muted),
+            style: AuthSpec.field(
+              context,
+            ).copyWith(color: AuthSpec.muted(context)),
           ),
           const SizedBox(width: 8),
           line(),
@@ -327,17 +348,22 @@ class AuthSocialButtons extends StatelessWidget {
         _AuthPlainButton(
           label: AppStrings.continueWithGoogle,
           onPressed: onGoogle,
-          fill: AuthSpec.socialFill,
-          foreground: AuthSpec.text,
+          fill: AuthSpec.socialFill(context),
+          foreground: AuthSpec.text(context),
           leading: Image.asset(kGoogleLogoAsset, width: 20, height: 20),
         ),
         const SizedBox(height: AuthSpec.socialGap),
         _AuthPlainButton(
           label: AppStrings.continueWithApple,
           onPressed: onApple,
-          fill: AuthSpec.socialFill,
-          foreground: AuthSpec.text,
-          leading: Image.asset(kAppleLogoAsset, width: 20, height: 20),
+          fill: AuthSpec.socialFill(context),
+          foreground: AuthSpec.text(context),
+          leading: Image.asset(
+            kAppleLogoAsset,
+            width: 20,
+            height: 20, // The art is black.
+            color: context.isDark ? AuthSpec.text(context) : null,
+          ),
         ),
       ],
     );
@@ -396,7 +422,9 @@ class _AuthPlainButton extends StatelessWidget {
                         ],
                         Text(
                           label,
-                          style: AuthSpec.button.copyWith(color: foreground),
+                          style: AuthSpec.button(
+                            context,
+                          ).copyWith(color: foreground),
                         ),
                       ],
                     ),
@@ -426,7 +454,9 @@ class AuthMessage extends StatelessWidget {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: AuthSpec.small.copyWith(color: isError ? t.danger : t.success),
+          style: AuthSpec.small(
+            context,
+          ).copyWith(color: isError ? t.danger : t.success),
         ),
       ),
     );
@@ -468,11 +498,14 @@ class AuthLink extends StatelessWidget {
             child: Wrap(
               alignment: WrapAlignment.center,
               children: [
-                if (prefix != null) Text('${prefix!} ', style: AuthSpec.small),
+                if (prefix != null)
+                  Text('${prefix!} ', style: AuthSpec.small(context)),
                 Text(
                   label,
-                  style: AuthSpec.small.copyWith(
-                    color: enabled ? AuthSpec.text : AuthSpec.muted,
+                  style: AuthSpec.small(context).copyWith(
+                    color: enabled
+                        ? AuthSpec.text(context)
+                        : AuthSpec.muted(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -491,11 +524,13 @@ class TermsNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strong = AuthSpec.small.copyWith(color: AuthSpec.text);
+    final strong = AuthSpec.small(
+      context,
+    ).copyWith(color: AuthSpec.text(context));
     // TODO(legal): link to the real Terms of Service and Privacy Policy.
     return Text.rich(
       TextSpan(
-        style: AuthSpec.small,
+        style: AuthSpec.small(context),
         children: [
           const TextSpan(text: AppStrings.termsPrefix),
           TextSpan(text: AppStrings.termsOfService, style: strong),
@@ -517,7 +552,7 @@ class AuthHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 4),
-    child: Text(text, style: AuthSpec.small),
+    child: Text(text, style: AuthSpec.small(context)),
   );
 }
 
@@ -565,7 +600,7 @@ class _PasswordFieldState extends State<PasswordField> {
       ],
       suffix: IconButton(
         tooltip: _hidden ? AppStrings.showPassword : AppStrings.hidePassword,
-        color: AuthSpec.muted,
+        color: AuthSpec.muted(context),
         iconSize: 18,
         padding: EdgeInsets.zero,
         icon: Icon(

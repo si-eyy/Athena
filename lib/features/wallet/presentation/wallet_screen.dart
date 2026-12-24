@@ -120,11 +120,15 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     rows = rows.take(WalletScreen.maxTransactions).toList();
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [HomeSpec.pageTop, HomeSpec.pageTop, HomeSpec.pageBottom],
+          colors: [
+            HomeSpec.pageTop(context),
+            HomeSpec.pageTop(context),
+            HomeSpec.pageBottom(context),
+          ],
           stops: [0, 0.88, 1],
         ),
       ),
@@ -132,174 +136,186 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         builder: (context, box) {
           final scale = math.min(box.maxWidth / WalletScreen.frameWidth, 1.25);
           final insets = MediaQuery.paddingOf(context);
-          return RefreshIndicator(
-            onRefresh: () => ref.read(moneyProvider.notifier).reload(),
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Center(
-                child: SizedBox(
-                  width: WalletScreen.frameWidth * scale,
-                  child: FittedBox(
-                    fit: BoxFit.fitWidth,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: WalletScreen.frameWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Figma's frame starts with a 44 px status bar.
-                          SizedBox(height: 50 - 44 + insets.top / scale),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 15),
-                            child: EntranceMotion(
-                              fromScale: 0.97,
-                              child: WalletHeaderCard(
-                                total: totalBalance(data, scope),
-                                currency: currency,
-                                onPartner: () => showPartnerSheet(context),
-                                onAdd: () => showAddEntrySheet(context),
-                              ),
-                            ),
-                          ),
-                          if (hasPartner) ...[
-                            const SizedBox(height: 12),
+          return TopBarTint(
+            page: HomeSpec.pageTop(context),
+            child: RefreshIndicator(
+              // Keep the spinner clear of the strip behind the clock.
+              edgeOffset: insets.top,
+              onRefresh: () => ref.read(moneyProvider.notifier).reload(),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Center(
+                  child: SizedBox(
+                    width: WalletScreen.frameWidth * scale,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: WalletScreen.frameWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Figma has 6 px here; 19 matches the gap below
+                            // the card.
+                            SizedBox(height: 19 + insets.top / scale),
                             Padding(
-                              padding: const EdgeInsets.only(left: 20),
-                              child: SizedBox(
-                                width: 349,
-                                child: SegmentedTabs(
-                                  labels: const [
-                                    AppStrings.mySpending,
-                                    AppStrings.ourSpending,
-                                  ],
-                                  selectedIndex: scope == Scope.mine ? 0 : 1,
-                                  onChanged: (i) => ref
-                                      .read(scopeProvider.notifier)
-                                      .select(i == 0 ? Scope.mine : Scope.ours),
+                              padding: const EdgeInsets.only(left: 15),
+                              child: EntranceMotion(
+                                fromScale: 0.97,
+                                child: WalletHeaderCard(
+                                  total: totalBalance(data, scope),
+                                  currency: currency,
+                                  onPartner: () => showPartnerSheet(context),
+                                  onAdd: () => showAddEntrySheet(context),
                                 ),
                               ),
                             ),
-                          ],
-                          if (loadFailed) ...[
-                            const SizedBox(height: 12),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 20),
-                              child: WalletEmptyLine(AppStrings.moneyOffline),
-                            ),
-                          ],
-                          const SizedBox(height: 19),
-                          _Section(
-                            index: 0,
-                            left: 24,
-                            header: WalletSectionHeader(
-                              title: AppStrings.toPay,
-                              tag: tag,
-                              hint: AppStrings.clickCheckToPay,
-                              link: AppStrings.addToPay,
-                              titleX: 4,
-                              hintX: -4,
-                              onLink: () => showAddToPaySheet(context),
-                            ),
-                          ),
-                          const SizedBox(height: 13),
-                          _Rows(
-                            left: 18,
-                            empty: AppStrings.nothingToPay,
-                            children: [
-                              for (final b in bills)
-                                WalletToPayRow(
-                                  key: ValueKey(b.id),
-                                  item: b,
-                                  currency: currency,
-                                  busy: _paying.contains(b.id),
-                                  onPaid: (v) => _setPaid(b, v),
-                                  onLongPress: () => _deleteBill(b),
+                            if (hasPartner) ...[
+                              const SizedBox(height: 12),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 20),
+                                child: SizedBox(
+                                  width: 349,
+                                  child: SegmentedTabs(
+                                    labels: const [
+                                      AppStrings.mySpending,
+                                      AppStrings.ourSpending,
+                                    ],
+                                    selectedIndex: scope == Scope.mine ? 0 : 1,
+                                    onChanged: (i) => ref
+                                        .read(scopeProvider.notifier)
+                                        .select(
+                                          i == 0 ? Scope.mine : Scope.ours,
+                                        ),
+                                  ),
                                 ),
+                              ),
                             ],
-                          ),
-                          const SizedBox(height: 22),
-                          _Section(
-                            index: 1,
-                            left: 27,
-                            header: WalletSectionHeader(
-                              title: AppStrings.savingsGoal,
-                              tag: tag,
-                              hint: AppStrings.clickToManage,
-                              link: AppStrings.addNewGoal,
-                              onLink: () => showAddGoalSheet(context),
+                            if (loadFailed) ...[
+                              const SizedBox(height: 12),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 20),
+                                child: WalletEmptyLine(AppStrings.moneyOffline),
+                              ),
+                            ],
+                            const SizedBox(height: 19),
+                            _Section(
+                              index: 0,
+                              left: 24,
+                              header: WalletSectionHeader(
+                                title: AppStrings.toPay,
+                                tag: tag,
+                                hint: AppStrings.clickCheckToPay,
+                                link: AppStrings.addToPay,
+                                titleX: 4,
+                                hintX: -4,
+                                onLink: () => showAddToPaySheet(context),
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 13),
-                          _Rows(
-                            left: 21,
-                            empty: AppStrings.noGoals,
-                            children: [
-                              for (final g in goals)
-                                WalletGoalRow(
-                                  key: ValueKey(g.goal.id),
-                                  goal: g,
-                                  latest: _latestSaving(data, g.goal.id),
-                                  currency: currency,
-                                  onTap: () => showGoalSheet(context, g.goal),
+                            const SizedBox(height: 13),
+                            _Rows(
+                              left: 18,
+                              empty: AppStrings.nothingToPay,
+                              children: [
+                                for (final b in bills)
+                                  WalletToPayRow(
+                                    key: ValueKey(b.id),
+                                    item: b,
+                                    currency: currency,
+                                    busy: _paying.contains(b.id),
+                                    onPaid: (v) => _setPaid(b, v),
+                                    onLongPress: () => _deleteBill(b),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 22),
+                            _Section(
+                              index: 1,
+                              left: 27,
+                              header: WalletSectionHeader(
+                                title: AppStrings.savingsGoal,
+                                tag: tag,
+                                hint: AppStrings.clickToManage,
+                                link: AppStrings.addNewGoal,
+                                onLink: () => showAddGoalSheet(context),
+                              ),
+                            ),
+                            const SizedBox(height: 13),
+                            _Rows(
+                              left: 21,
+                              empty: AppStrings.noGoals,
+                              children: [
+                                for (final g in goals)
+                                  WalletGoalRow(
+                                    key: ValueKey(g.goal.id),
+                                    goal: g,
+                                    latest: _latestSaving(data, g.goal.id),
+                                    currency: currency,
+                                    onTap: () => showGoalSheet(context, g.goal),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 35),
+                            _Section(
+                              index: 2,
+                              left: 27,
+                              header: WalletRecentHeader(
+                                newestFirst: _newestFirst,
+                                onToggle: () => setState(
+                                  () => _newestFirst = !_newestFirst,
                                 ),
-                            ],
-                          ),
-                          const SizedBox(height: 35),
-                          _Section(
-                            index: 2,
-                            left: 27,
-                            header: WalletRecentHeader(
-                              newestFirst: _newestFirst,
-                              onToggle: () =>
-                                  setState(() => _newestFirst = !_newestFirst),
+                              ),
                             ),
-                          ),
-                          if (shared) ...[
+                            if (shared) ...[
+                              const SizedBox(height: 10),
+                              Padding(
+                                padding: const EdgeInsets.only(left: 21),
+                                child: WalletMemberFilter(
+                                  people: people,
+                                  selected: member,
+                                  onSelect: (id) =>
+                                      setState(() => _member = id),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 10),
                             Padding(
                               padding: const EdgeInsets.only(left: 21),
-                              child: WalletMemberFilter(
-                                people: people,
-                                selected: member,
-                                onSelect: (id) => setState(() => _member = id),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (rows.isEmpty)
+                                    const WalletEmptyLine(
+                                      AppStrings.nothingYet,
+                                    ),
+                                  for (var i = 0; i < rows.length; i++) ...[
+                                    if (i > 0) const SizedBox(height: 10),
+                                    EntranceMotion(
+                                      key: ValueKey(
+                                        '${rows[i].isExpense}${rows[i].entry.id}',
+                                      ),
+                                      delay: Duration(
+                                        milliseconds: 360 + 30 * math.min(i, 8),
+                                      ),
+                                      offsetY: 8,
+                                      child: WalletTransactionRow(
+                                        row: rows[i],
+                                        name:
+                                            names[rows[i].entry.categoryId] ??
+                                            rows[i].entry.categoryId,
+                                        currency: currency,
+                                        who: whoOf(rows[i].entry.ownerId),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
+                            // Figma leaves 26 px, then the floating nav bar.
+                            SizedBox(height: 97 + insets.bottom / scale),
                           ],
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 21),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (rows.isEmpty)
-                                  const WalletEmptyLine(AppStrings.nothingYet),
-                                for (var i = 0; i < rows.length; i++) ...[
-                                  if (i > 0) const SizedBox(height: 10),
-                                  EntranceMotion(
-                                    key: ValueKey(
-                                      '${rows[i].isExpense}${rows[i].entry.id}',
-                                    ),
-                                    delay: Duration(
-                                      milliseconds: 360 + 30 * math.min(i, 8),
-                                    ),
-                                    offsetY: 8,
-                                    child: WalletTransactionRow(
-                                      row: rows[i],
-                                      name:
-                                          names[rows[i].entry.categoryId] ??
-                                          rows[i].entry.categoryId,
-                                      currency: currency,
-                                      who: whoOf(rows[i].entry.ownerId),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          // Figma leaves 26 px, then the floating nav bar.
-                          SizedBox(height: 97 + insets.bottom / scale),
-                        ],
+                        ),
                       ),
                     ),
                   ),

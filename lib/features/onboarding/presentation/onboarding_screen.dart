@@ -1,3 +1,6 @@
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
+import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/core/engine/money.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/onboarding/presentation/onboarding_parts.dart';
@@ -135,8 +138,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await ref
           .read(sessionProvider.notifier)
           .completeOnboarding(name: name, currencyCode: currency);
-    } on Object {
-      if (mounted) setState(() => _error = AppStrings.onboardingSaveFailed);
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = saveErrorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -146,7 +149,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final reduced = Motion.reduced(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: OnbSpec.page(context),
       // The page scrolls up for the keyboard instead of squeezing the frame.
       resizeToAvoidBottomInset: false,
       body: PopScope(
@@ -278,7 +281,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       centerX: 197.5,
       y: 258,
       w: 267,
-      style: OnbSpec.text(20, 22, color: OnbSpec.intro),
+      style: OnbSpec.text(context, 20, 22, color: OnbSpec.intro(context)),
       delay: const Duration(milliseconds: 80),
     ),
     _art('$_artDir/bt_wave.png', const Rect.fromLTWH(17, 413, 268, 268)),
@@ -295,6 +298,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           height: 48,
           angle: 74.19846470908169,
           labelStyle: OnbSpec.text(
+            context,
             20,
             22,
             weight: FontWeight.w600,
@@ -329,7 +333,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       centerX: page.textCenter,
       y: page.textY,
       w: page.textWidth,
-      style: OnbSpec.body,
+      style: OnbSpec.body(context),
     ),
     figmaCenteredText(
       centerX: page.tapCenter,
@@ -345,7 +349,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: Text(
                 AppStrings.tapToNext,
                 textAlign: TextAlign.center,
-                style: OnbSpec.body,
+                style: OnbSpec.body(context),
               ),
             ),
           ),
@@ -362,7 +366,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       centerX: 186.5,
       y: 568,
       w: 267,
-      style: OnbSpec.body,
+      style: OnbSpec.body(context),
     ),
     figmaBox(
       x: 45,
@@ -424,7 +428,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       y: 208,
       // Wider than Figma's 267 box so longer names stay on one line.
       w: 340,
-      style: OnbSpec.text(16, 15, weight: FontWeight.w800),
+      style: OnbSpec.text(context, 16, 15, weight: FontWeight.w800),
       delay: const Duration(milliseconds: 60),
     ),
     _art('$_artDir/bt_savings.png', const Rect.fromLTWH(83, 263, 224, 224)),
@@ -434,7 +438,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       centerX: 194.5,
       y: 569,
       w: 267,
-      style: OnbSpec.text(13, 15, style: FontStyle.italic),
+      style: OnbSpec.text(context, 13, 15, style: FontStyle.italic),
     ),
     figmaBox(
       x: 45,
@@ -478,13 +482,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Text(
             _error!,
             textAlign: TextAlign.center,
-            style: OnbSpec.text(12, 15, color: const Color(0xFFF93E35)),
+            style: OnbSpec.text(
+              context,
+              12,
+              15,
+              color: context.pick(
+                const Color(0xFFF93E35),
+                AppColors.darkDanger,
+              ),
+            ),
           ),
         ),
       ),
   ];
 
-  static final TextStyle _smallButtonLabel = OnbSpec.text(
+  TextStyle get _smallButtonLabel => OnbSpec.text(
+    context,
     14,
     22,
     weight: FontWeight.w600,

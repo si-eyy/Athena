@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/athena_tokens.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -12,29 +13,52 @@ import 'package:flutter/material.dart';
 /// Values from the Figma frame "Home/Landing Page Private" (node 144:3110).
 /// Inter in Figma's lower cards; DM Sans here, the app font.
 abstract final class HomeSpec {
-  static const Color ink = Color(0xFF1A1D20);
-  static const Color muted = Color(0x63000000); // black 39%
-  static const Color cardBorder = Color(0xFFE5E9F0);
-  static const Color chip = Color(0xFFF4F7FC);
+  static Color ink(BuildContext c) =>
+      c.pick(const Color(0xFF1A1D20), AppColors.darkText);
+  static Color muted(BuildContext c) => c.fade(0x63); // black 39%
+  static Color card(BuildContext c) => c.pick(Colors.white, AppColors.darkCard);
+  static Color cardBorder(BuildContext c) =>
+      c.pick(const Color(0xFFE5E9F0), AppColors.darkBorder);
+  static Color chip(BuildContext c) =>
+      c.pick(const Color(0xFFF4F7FC), AppColors.darkTrack);
+  static Color green(BuildContext c) =>
+      c.pick(const Color(0xFF27AE60), AppColors.darkSuccess);
+  static Color red(BuildContext c) =>
+      c.pick(const Color(0xFFF93E35), AppColors.darkDanger);
+  static Color link(BuildContext c) =>
+      c.pick(const Color(0xFF4C70FF), const Color(0xFF9DB1FF));
+  static Color track(BuildContext c) =>
+      c.pick(const Color(0xFFF0F2F5), AppColors.darkTrack);
+
+  /// The brand blue as a fill, the same in both modes. For blue text and
+  /// icons on a card or page use [accent].
   static const Color blue = Color(0xFF5B7ABB);
   static const Color headerEnd = Color(0xFF8CBAD6);
-  static const Color green = Color(0xFF27AE60);
-  static const Color red = Color(0xFFF93E35);
-  static const Color link = Color(0xFF4C70FF);
-  static const Color track = Color(0xFFF0F2F5);
+  static Color accent(BuildContext c) => c.pick(blue, AppColors.darkAccent);
+
+  /// The blue headers and sheets, left to right.
+  static List<Color> header(BuildContext c) => c.isDark
+      ? const [AppColors.darkHeaderStart, AppColors.darkHeaderEnd]
+      : const [blue, headerEnd];
+
+  /// On a header, so the same in both modes.
   static const Color balanceLabel = Color(0xFFE2EBF4);
 
   /// The page: #C1DBF4 then #5D7CBC from 88% down, both at 26% over white.
-  static const Color pageTop = Color(0xFFEFF6FC);
-  static const Color pageBottom = Color(0xFFD5DDEE);
+  static Color pageTop(BuildContext c) =>
+      c.pick(const Color(0xFFEFF6FC), AppColors.darkBottom);
+  static Color pageBottom(BuildContext c) =>
+      c.pick(const Color(0xFFD5DDEE), AppColors.darkDeep);
 
   /// DM Sans "normal" line height (hhea ascender 992 + descender 310).
   static const double normalHeight = 1.302;
 
+  /// App text at Figma's size, in [ink] unless given a [color].
   static TextStyle text(
+    BuildContext context,
     double size, {
     FontWeight weight = FontWeight.w400,
-    Color color = ink,
+    Color? color,
     FontStyle style = FontStyle.normal,
     double height = normalHeight,
   }) => TextStyle(
@@ -46,7 +70,7 @@ abstract final class HomeSpec {
     leadingDistribution: TextLeadingDistribution.even,
     fontWeight: weight,
     fontStyle: style,
-    color: color,
+    color: color ?? ink(context),
   );
 }
 
@@ -179,6 +203,7 @@ class HomeBalanceCard extends StatelessWidget {
               Text(
                 AppStrings.totalBalance,
                 style: HomeSpec.text(
+                  context,
                   14,
                   weight: FontWeight.w500,
                   color: HomeSpec.balanceLabel,
@@ -195,6 +220,7 @@ class HomeBalanceCard extends StatelessWidget {
                     value: total,
                     currency: currency,
                     style: HomeSpec.text(
+                      context,
                       32,
                       weight: FontWeight.w800,
                       color: total.isNegative
@@ -208,6 +234,7 @@ class HomeBalanceCard extends StatelessWidget {
               Text(
                 currency.name,
                 style: HomeSpec.text(
+                  context,
                   12,
                   weight: FontWeight.w600,
                   color: HomeSpec.balanceLabel,
@@ -297,9 +324,9 @@ class HomeStatCard extends StatelessWidget {
       width: 113,
       height: 71,
       decoration: BoxDecoration(
-        color: const Color(0xA3FFFFFF),
+        color: context.pick(const Color(0xA3FFFFFF), AppColors.darkCard),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: HomeSpec.cardBorder),
+        border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       padding: const EdgeInsets.fromLTRB(9, 12, 5, 0),
       child: Column(
@@ -309,9 +336,10 @@ class HomeStatCard extends StatelessWidget {
             label,
             maxLines: 1,
             style: HomeSpec.text(
+              context,
               10,
               weight: FontWeight.w600,
-              color: HomeSpec.muted,
+              color: HomeSpec.muted(context),
             ),
           ),
           const SizedBox(height: 4),
@@ -323,7 +351,12 @@ class HomeStatCard extends StatelessWidget {
             child: CountUpMoney(
               value: amount,
               currency: currency,
-              style: HomeSpec.text(18, weight: FontWeight.w600, color: color),
+              style: HomeSpec.text(
+                context,
+                18,
+                weight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -354,12 +387,19 @@ class HomeSavingsCard extends StatelessWidget {
             height: size.height,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0x21000000)),
+              border: Border.all(
+                color: context.pick(
+                  const Color(0x21000000),
+                  const Color(0x26FFFFFF),
+                ),
+              ),
               boxShadow: [cssShadow(0, 1, 4, const Color(0x40000000))],
               gradient: cssLinearGradient(
                 degrees: 121.80726265285399,
                 size: size,
-                colors: const [Color(0xCC5B7ABB), Color(0xCC9CE4BE)],
+                colors: context.isDark
+                    ? const [AppColors.darkCtaStart, AppColors.darkCtaEnd]
+                    : const [Color(0xCC5B7ABB), Color(0xCC9CE4BE)],
                 stops: const [0.35614, 0.87763],
               ),
             ),
@@ -371,6 +411,7 @@ class HomeSavingsCard extends StatelessWidget {
                   child: Text(
                     AppStrings.savings,
                     style: HomeSpec.text(
+                      context,
                       20,
                       weight: FontWeight.w800,
                       color: const Color(0xDBFFFFFF),
@@ -385,6 +426,7 @@ class HomeSavingsCard extends StatelessWidget {
                     AppStrings.viewYourGoals,
                     textAlign: TextAlign.center,
                     style: HomeSpec.text(
+                      context,
                       8,
                       style: FontStyle.italic,
                       color: const Color(0xD6FFFFFF),
@@ -428,15 +470,17 @@ class HomePaymentDueCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = due?.item;
     final dateColor = due?.isOverdue ?? false
-        ? HomeSpec.red
-        : const Color(0xDB000000);
+        ? HomeSpec.red(context)
+        : context.fade(0xDB);
     return Container(
       width: 145,
       height: 127,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x1A000000)),
+        border: Border.all(
+          color: context.pick(const Color(0x1A000000), AppColors.darkBorder),
+        ),
       ),
       child: Stack(
         children: [
@@ -448,6 +492,7 @@ class HomePaymentDueCard extends StatelessWidget {
                   ? AppStrings.overdue
                   : AppStrings.paymentDue,
               style: HomeSpec.text(
+                context,
                 6,
                 weight: FontWeight.w800,
                 color: dateColor,
@@ -464,9 +509,10 @@ class HomePaymentDueCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: HomeSpec.text(
+                  context,
                   6,
                   weight: FontWeight.w500,
-                  color: const Color(0x80000000),
+                  color: context.fade(0x80),
                 ),
               ),
             ),
@@ -483,6 +529,7 @@ class HomePaymentDueCard extends StatelessWidget {
                     : AppStrings.dayMonth(item.dueDate),
                 maxLines: 1,
                 style: HomeSpec.text(
+                  context,
                   20,
                   weight: FontWeight.w800,
                   color: dateColor,
@@ -503,10 +550,16 @@ class HomePaymentDueCard extends StatelessWidget {
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: AppColors.navy,
+                      color: context.pick(
+                        AppColors.navy,
+                        AppColors.darkHeaderEnd,
+                      ),
                       borderRadius: BorderRadius.circular(50),
                       border: Border.all(
-                        color: const Color(0x33000000),
+                        color: context.pick(
+                          const Color(0x33000000),
+                          const Color(0x33FFFFFF),
+                        ),
                         width: 0.5,
                       ),
                       boxShadow: [
@@ -516,6 +569,7 @@ class HomePaymentDueCard extends StatelessWidget {
                     child: Text(
                       item == null ? AppStrings.addBill : AppStrings.payNow,
                       style: HomeSpec.text(
+                        context,
                         12,
                         weight: FontWeight.w600,
                         color: Colors.white,
@@ -553,9 +607,9 @@ class HomeSpendingCard extends StatelessWidget {
     return Container(
       width: 348,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomeSpec.cardBorder),
+        border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       padding: const EdgeInsets.fromLTRB(19, 19, 19, 17),
       child: Column(
@@ -569,12 +623,20 @@ class HomeSpendingCard extends StatelessWidget {
                   children: [
                     Text(
                       AppStrings.monthlySpending,
-                      style: HomeSpec.text(16, weight: FontWeight.w700),
+                      style: HomeSpec.text(
+                        context,
+                        16,
+                        weight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       AppStrings.distribution,
-                      style: HomeSpec.text(10, color: HomeSpec.muted),
+                      style: HomeSpec.text(
+                        context,
+                        10,
+                        color: HomeSpec.muted(context),
+                      ),
                     ),
                   ],
                 ),
@@ -585,15 +647,16 @@ class HomeSpendingCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: HomeSpec.chip,
+                  color: HomeSpec.chip(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   AppStrings.thisMonth,
                   style: HomeSpec.text(
+                    context,
                     10,
                     weight: FontWeight.w600,
-                    color: HomeSpec.blue,
+                    color: HomeSpec.accent(context),
                   ),
                 ),
               ),
@@ -641,14 +704,18 @@ class HomeSpendingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   progress.spent.format(currency, showFraction: false),
-                  style: HomeSpec.text(9, color: HomeSpec.muted),
+                  style: HomeSpec.text(
+                    context,
+                    9,
+                    color: HomeSpec.muted(context),
+                  ),
                 ),
               ),
               Text(
                 AppStrings.totalOf(
                   progress.total.format(currency, showFraction: false),
                 ),
-                style: HomeSpec.text(9, weight: FontWeight.w700),
+                style: HomeSpec.text(context, 9, weight: FontWeight.w700),
               ),
             ],
           ),
@@ -684,10 +751,13 @@ class _LegendLine extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: HomeSpec.text(9),
+            style: HomeSpec.text(context, 9),
           ),
         ),
-        Text(percent, style: HomeSpec.text(9, weight: FontWeight.w700)),
+        Text(
+          percent,
+          style: HomeSpec.text(context, 9, weight: FontWeight.w700),
+        ),
       ],
     );
   }
@@ -706,7 +776,7 @@ class _ProgressTrack extends StatelessWidget {
       borderRadius: BorderRadius.circular(3),
       child: Container(
         height: 6,
-        color: HomeSpec.track,
+        color: HomeSpec.track(context),
         alignment: Alignment.centerLeft,
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: target),
@@ -747,7 +817,11 @@ class HomeDonut extends StatelessWidget {
             : const Duration(milliseconds: 1100),
         curve: Curves.easeInOutCubic,
         builder: (context, t, child) => CustomPaint(
-          painter: _DonutPainter(shares: shares, progress: t),
+          painter: _DonutPainter(
+            shares: shares,
+            progress: t,
+            hole: HomeSpec.card(context),
+          ),
           child: child,
         ),
         // Figma sits the label 2.5 px above the ring's center.
@@ -764,14 +838,18 @@ class HomeDonut extends StatelessWidget {
                     child: Text(
                       center,
                       maxLines: 1,
-                      style: HomeSpec.text(13, weight: FontWeight.w800),
+                      style: HomeSpec.text(
+                        context,
+                        13,
+                        weight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     AppStrings.totalSpentThisMonth,
                     textAlign: TextAlign.center,
-                    style: HomeSpec.text(7.5, weight: FontWeight.w500),
+                    style: HomeSpec.text(context, 7.5, weight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -784,7 +862,14 @@ class HomeDonut extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter({required this.shares, required this.progress});
+  _DonutPainter({
+    required this.shares,
+    required this.progress,
+    required this.hole,
+  });
+
+  /// The card behind, showing through the middle.
+  final Color hole;
 
   final List<int> shares;
   final double progress;
@@ -820,13 +905,13 @@ class _DonutPainter extends CustomPainter {
 
     canvas
       ..drawCircle(c, outer - 0.5, outline)
-      ..drawCircle(c, inner, Paint()..color = Colors.white)
+      ..drawCircle(c, inner, Paint()..color = hole)
       ..drawCircle(c, inner - 0.5, outline);
   }
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      old.progress != progress || old.shares != shares;
+      old.progress != progress || old.shares != shares || old.hole != hole;
 }
 
 /// The Recent Transactions card (348 wide).
@@ -853,9 +938,9 @@ class HomeRecentCard extends StatelessWidget {
     return Container(
       width: 348,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomeSpec.cardBorder),
+        border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       padding: const EdgeInsets.fromLTRB(19, 19, 19, 30),
       child: AnimatedSize(
@@ -872,7 +957,7 @@ class HomeRecentCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     AppStrings.recentTransactions,
-                    style: HomeSpec.text(16, weight: FontWeight.w700),
+                    style: HomeSpec.text(context, 16, weight: FontWeight.w700),
                   ),
                 ),
                 if (canExpand) _ExpandLink(expanded: expanded, onTap: onToggle),
@@ -884,7 +969,11 @@ class HomeRecentCard extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 2),
                 child: Text(
                   AppStrings.nothingYet,
-                  style: HomeSpec.text(10, color: HomeSpec.muted),
+                  style: HomeSpec.text(
+                    context,
+                    10,
+                    color: HomeSpec.muted(context),
+                  ),
                 ),
               ),
             for (var i = 0; i < rows.length; i++) ...[
@@ -929,15 +1018,19 @@ class _ExpandLink extends StatelessWidget {
             children: [
               Text(
                 expanded ? AppStrings.showLess : AppStrings.expand,
-                style: HomeSpec.text(10, color: HomeSpec.link),
+                style: HomeSpec.text(
+                  context,
+                  10,
+                  color: HomeSpec.link(context),
+                ),
               ),
               const SizedBox(width: 6.5),
               AnimatedRotation(
                 turns: expanded ? -0.25 : 0,
                 duration: const Duration(milliseconds: 200),
-                child: const CustomPaint(
-                  size: Size(12.5, 7.4),
-                  painter: _ArrowPainter(),
+                child: CustomPaint(
+                  size: const Size(12.5, 7.4),
+                  painter: _ArrowPainter(context.fade(0xFF)),
                 ),
               ),
             ],
@@ -950,12 +1043,14 @@ class _ExpandLink extends StatelessWidget {
 
 /// Figma's "Arrow 1": a 12 px line with an open arrow head.
 class _ArrowPainter extends CustomPainter {
-  const _ArrowPainter();
+  const _ArrowPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = Colors.black
+      ..color = color
       ..strokeWidth = 1
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -972,7 +1067,7 @@ class _ArrowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArrowPainter oldDelegate) => false;
+  bool shouldRepaint(_ArrowPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _TransactionLine extends StatelessWidget {
@@ -1007,14 +1102,19 @@ class _TransactionLine extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: HomeSpec.text(
+                    context,
                     12,
                     weight: FontWeight.w800,
-                    color: const Color(0x80000000),
+                    color: context.fade(0x80),
                   ),
                 ),
                 Text(
                   AppStrings.transactionWhen(e.date, e.createdAt?.toLocal()),
-                  style: HomeSpec.text(10, color: HomeSpec.muted),
+                  style: HomeSpec.text(
+                    context,
+                    10,
+                    color: HomeSpec.muted(context),
+                  ),
                 ),
               ],
             ),
@@ -1024,9 +1124,12 @@ class _TransactionLine extends StatelessWidget {
             child: Text(
               amount,
               style: HomeSpec.text(
+                context,
                 12,
                 weight: FontWeight.w800,
-                color: row.isExpense ? const Color(0xA6000000) : HomeSpec.green,
+                color: row.isExpense
+                    ? context.fade(0xA6)
+                    : HomeSpec.green(context),
               ),
             ),
           ),

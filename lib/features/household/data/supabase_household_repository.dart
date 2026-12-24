@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/features/household/domain/household.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -97,9 +98,9 @@ class SupabaseHouseholdRepository implements HouseholdRepository {
     return controller.stream;
   }
 
-  static Future<T> _guard<T>(Future<T> Function() call) async {
+  Future<T> _guard<T>(Future<T> Function() call) async {
     try {
-      return await call();
+      return await withFreshSession(_db, call);
     } on PostgrestException catch (e) {
       throw HouseholdFailure(kindFor(e.message), e.message);
     } on AuthRetryableFetchException catch (e) {

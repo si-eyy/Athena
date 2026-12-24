@@ -1,7 +1,11 @@
+import 'package:athena/features/profile/application/theme_mode.dart';
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
@@ -23,13 +27,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Figma; DM Sans here, the app font.
 abstract final class ProfileSpec {
   static const double frameWidth = 390;
-  static const Color label = Color(0xCC1A1D20);
-  static const Color fieldText = Color(0x63000000);
-  static const Color fieldBorder = Color(0x33000000);
-  static const Color prefText = Color(0xB31A1D20);
-  static const Color toggleOff = Color(0xFFE2E9F3);
-  static const Color bgTop = Color(0xFFC1DBF4);
-  static const Color bgBottom = Color(0xFF5D7CBC);
+  static Color label(BuildContext c) =>
+      c.pick(const Color(0xCC1A1D20), AppColors.darkText);
+  static Color fieldText(BuildContext c) => c.fade(0x63);
+  static Color fieldBorder(BuildContext c) =>
+      c.pick(const Color(0x33000000), AppColors.darkBorder);
+  static Color prefText(BuildContext c) =>
+      c.pick(const Color(0xB31A1D20), AppColors.darkText);
+  static Color toggleOff(BuildContext c) =>
+      c.pick(const Color(0xFFE2E9F3), const Color(0xFF46557F));
+  static Color page(BuildContext c) =>
+      c.pick(Colors.white, AppColors.darkBottom);
+  static Color bgTop(BuildContext c) =>
+      c.pick(const Color(0xFFC1DBF4), const Color(0xFF1A2650));
+  static Color bgBottom(BuildContext c) =>
+      c.pick(const Color(0xFF5D7CBC), AppColors.darkDeep);
 }
 
 /// Profile: your picture, name, email and password; your partner; the
@@ -78,12 +90,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if ((saved ?? false) && mounted) _snack(AppStrings.passwordChanged);
   }
 
+  /// Changes at once; goes back if it could not be saved.
+  Future<void> _setDarkMode(bool on) async {
+    try {
+      await ref.read(themeModeProvider.notifier).setDark(on: on);
+    } on Object catch (e) {
+      if (mounted) _snack(saveErrorText(e));
+    }
+  }
+
   Future<void> _setNotifications(bool on) async {
     setState(() => _notifyPending = on);
     try {
       await ref.read(profileActionsProvider).setNotifications(on: on);
-    } on Object catch (_) {
-      if (mounted) _snack(AppStrings.saveFailed);
+    } on Object catch (e) {
+      if (mounted) _snack(saveErrorText(e));
     } finally {
       if (mounted) setState(() => _notifyPending = null);
     }
@@ -111,7 +132,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final notify = _notifyPending ?? profile?.notificationsOn ?? true;
 
     return ColoredBox(
-      color: Colors.white,
+      color: ProfileSpec.page(context),
       child: LayoutBuilder(
         builder: (context, box) {
           final scale = math.min(box.maxWidth / ProfileSpec.frameWidth, 1.25);
@@ -124,144 +145,164 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             743 + dy + 97 + insets.bottom / scale,
             box.maxHeight / scale,
           );
-          return SingleChildScrollView(
-            child: Center(
-              child: SizedBox(
-                width: ProfileSpec.frameWidth * scale,
-                child: FittedBox(
-                  fit: BoxFit.fitWidth,
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: ProfileSpec.frameWidth,
-                    height: height,
-                    child: Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        Positioned(
-                          left: -7,
-                          top: 193 + dy,
-                          width: 412,
-                          height: 699,
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(15),
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  ProfileSpec.bgTop,
-                                  ProfileSpec.bgBottom,
-                                ],
-                                stops: [0.45673, 0.97115],
-                              ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: -4,
-                          top: math.min(-17 + dy, 0),
-                          width: 397,
-                          height: 240 + math.max(-17 + dy, 0),
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.all(
-                                Radius.circular(39),
-                              ),
-                              gradient: LinearGradient(
-                                colors: [HomeSpec.blue, HomeSpec.headerEnd],
+          return TopBarTint(
+            page: ProfileSpec.page(context),
+            header: TopBarHeader(
+              left:
+                  (box.maxWidth - ProfileSpec.frameWidth * scale) / 2 +
+                  -4 * scale,
+              width: 397 * scale,
+              bottom: (223 + dy) * scale,
+              colors: HomeSpec.header(context),
+            ),
+            child: SingleChildScrollView(
+              child: Center(
+                child: SizedBox(
+                  width: ProfileSpec.frameWidth * scale,
+                  child: FittedBox(
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: ProfileSpec.frameWidth,
+                      height: height,
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned(
+                            left: -7,
+                            top: 193 + dy,
+                            width: 412,
+                            height: 699,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(15),
+                                ),
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    ProfileSpec.bgTop(context),
+                                    ProfileSpec.bgBottom(context),
+                                  ],
+                                  stops: [0.45673, 0.97115],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: 54 + dy,
-                          child: Semantics(
-                            header: true,
+                          Positioned(
+                            left: -4,
+                            top: math.min(-17 + dy, 0),
+                            width: 397,
+                            height: 240 + math.max(-17 + dy, 0),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.all(
+                                  Radius.circular(39),
+                                ),
+                                gradient: LinearGradient(
+                                  colors: HomeSpec.header(context),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 54 + dy,
+                            child: Semantics(
+                              header: true,
+                              child: Text(
+                                AppStrings.profileTitle,
+                                textAlign: TextAlign.center,
+                                style: HomeSpec.text(
+                                  context,
+                                  20,
+                                  weight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 20,
+                            top: 103 + dy,
+                            width: 350,
+                            height: 421,
+                            child: _Glass(
+                              radius: 24,
+                              color: Color(0x14FFFFFF),
+                              border: context.pick(
+                                const Color(0x91FFFFFF),
+                                const Color(0x26FFFFFF),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: 24,
+                            top: 151 + dy,
+                            width: 341,
+                            height: 364,
+                            child: _UserInfoCard(
+                              name: name,
+                              email: email,
+                              onName: () => _rename(typed),
+                              onPassword: _password,
+                            ),
+                          ),
+                          Positioned(
+                            left: 41,
+                            top: 247 + dy,
                             child: Text(
-                              AppStrings.profileTitle,
-                              textAlign: TextAlign.center,
+                              AppStrings.userInfo,
                               style: HomeSpec.text(
-                                20,
-                                weight: FontWeight.w800,
-                                color: Colors.white,
+                                context,
+                                16,
+                                weight: FontWeight.w700,
                               ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: 20,
-                          top: 103 + dy,
-                          width: 350,
-                          height: 421,
-                          child: const _Glass(
-                            radius: 24,
-                            color: Color(0x14FFFFFF),
-                            border: Color(0x91FFFFFF),
+                          Positioned(
+                            left: 25,
+                            top: 110 + dy,
+                            width: 340,
+                            height: 124,
+                            child: _ProfileCard(
+                              name: name,
+                              email: email,
+                              photo: photo,
+                              uploading: _uploading,
+                              partner: partner,
+                              onPhoto: _changePhoto,
+                              onPartner: () => showPartnerSheet(context),
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          left: 24,
-                          top: 151 + dy,
-                          width: 341,
-                          height: 364,
-                          child: _UserInfoCard(
-                            name: name,
-                            email: email,
-                            onName: () => _rename(typed),
-                            onPassword: _password,
+                          Positioned(
+                            left: 20,
+                            top: 539 + dy,
+                            width: 350,
+                            height: 136,
+                            child: _PreferencesCard(
+                              notify: notify,
+                              onNotify: _notifyPending == null
+                                  ? _setNotifications
+                                  : null,
+                              dark: context.isDark,
+                              onDarkMode: _setDarkMode,
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          left: 41,
-                          top: 247 + dy,
-                          child: Text(
-                            AppStrings.userInfo,
-                            style: HomeSpec.text(16, weight: FontWeight.w700),
+                          Positioned(
+                            left: 20,
+                            top: 695 + dy,
+                            width: 350,
+                            child: RaisedPillButton(
+                              label: AppStrings.signOut,
+                              onPressed: () =>
+                                  ref.read(sessionProvider.notifier).signOut(),
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          left: 25,
-                          top: 110 + dy,
-                          width: 340,
-                          height: 124,
-                          child: _ProfileCard(
-                            name: name,
-                            email: email,
-                            photo: photo,
-                            uploading: _uploading,
-                            partner: partner,
-                            onPhoto: _changePhoto,
-                            onPartner: () => showPartnerSheet(context),
-                          ),
-                        ),
-                        Positioned(
-                          left: 20,
-                          top: 539 + dy,
-                          width: 350,
-                          height: 136,
-                          child: _PreferencesCard(
-                            notify: notify,
-                            onNotify: _notifyPending == null
-                                ? _setNotifications
-                                : null,
-                            onDarkMode: () => _snack(AppStrings.darkModeSoon),
-                          ),
-                        ),
-                        Positioned(
-                          left: 20,
-                          top: 695 + dy,
-                          width: 350,
-                          child: OutlineButton(
-                            label: AppStrings.signOut,
-                            onPressed: () =>
-                                ref.read(sessionProvider.notifier).signOut(),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -331,16 +372,21 @@ class _UserInfoCard extends StatelessWidget {
     Widget label(double top, String text) => Positioned(
       left: 16,
       top: top,
-      child: Text(text, style: HomeSpec.text(10, color: ProfileSpec.label)),
+      child: Text(
+        text,
+        style: HomeSpec.text(context, 10, color: ProfileSpec.label(context)),
+      ),
     );
 
     return _Glass(
       radius: 20,
       border: const Color(0x40FFFFFF),
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x759CE4BE), Color(0x755B7ABB)],
+        colors: context.isDark
+            ? const [Color(0x753F8570), Color(0x754A68AE)]
+            : const [Color(0x759CE4BE), Color(0x755B7ABB)],
       ),
       child: Stack(
         children: [
@@ -355,7 +401,11 @@ class _UserInfoCard extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: HomeSpec.text(14, color: ProfileSpec.fieldText),
+                style: HomeSpec.text(
+                  context,
+                  14,
+                  color: ProfileSpec.fieldText(context),
+                ),
               ),
             ),
           ),
@@ -366,9 +416,9 @@ class _UserInfoCard extends StatelessWidget {
             child: _Field(
               semantics: AppStrings.changePassword,
               onTap: onPassword,
-              child: const CustomPaint(
+              child: CustomPaint(
                 size: Size(129, 38),
-                painter: _DotsPainter(),
+                painter: _DotsPainter(ProfileSpec.fieldText(context)),
               ),
             ),
           ),
@@ -382,7 +432,11 @@ class _UserInfoCard extends StatelessWidget {
                 email,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: HomeSpec.text(10, color: ProfileSpec.fieldText),
+                style: HomeSpec.text(
+                  context,
+                  10,
+                  color: ProfileSpec.fieldText(context),
+                ),
               ),
             ),
           ),
@@ -415,9 +469,9 @@ class _Field extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13),
           alignment: Alignment.centerLeft,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.pick(Colors.white, AppColors.darkInput),
             borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: ProfileSpec.fieldBorder),
+            border: Border.all(color: ProfileSpec.fieldBorder(context)),
           ),
           child: child,
         ),
@@ -428,11 +482,13 @@ class _Field extends StatelessWidget {
 
 /// Figma's "..............": fourteen 40 px full stops, a hidden password.
 class _DotsPainter extends CustomPainter {
-  const _DotsPainter();
+  const _DotsPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = ProfileSpec.fieldText;
+    final p = Paint()..color = color;
     const n = 14;
     final step = size.width / n;
     for (var i = 0; i < n; i++) {
@@ -441,7 +497,7 @@ class _DotsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DotsPainter oldDelegate) => false;
+  bool shouldRepaint(_DotsPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// The white card: picture with its upload button, name, email, and the
@@ -469,7 +525,7 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0x40FFFFFF)),
       ),
@@ -513,9 +569,10 @@ class _ProfileCard extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: HomeSpec.text(
+                context,
                 26,
                 weight: FontWeight.w800,
-                color: Colors.black,
+                color: context.fade(0xFF),
               ),
             ),
           ),
@@ -527,7 +584,11 @@ class _ProfileCard extends StatelessWidget {
               email,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: HomeSpec.text(10, color: ProfileSpec.label),
+              style: HomeSpec.text(
+                context,
+                10,
+                color: ProfileSpec.label(context),
+              ),
             ),
           ),
           if (partner == null)
@@ -617,9 +678,7 @@ class _CameraBadge extends StatelessWidget {
       height: 26,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          colors: [HomeSpec.blue, HomeSpec.headerEnd],
-        ),
+        gradient: LinearGradient(colors: HomeSpec.header(context)),
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [cssShadow(0, 2, 4, const Color(0x40000000))],
       ),
@@ -652,9 +711,7 @@ class _PlusButton extends StatelessWidget {
           height: 35,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28),
-            gradient: const LinearGradient(
-              colors: [HomeSpec.blue, HomeSpec.headerEnd],
-            ),
+            gradient: LinearGradient(colors: HomeSpec.header(context)),
             boxShadow: [cssShadow(-2, 5, 4, const Color(0x40000000))],
           ),
           child: const CustomPaint(painter: _PlusPainter()),
@@ -710,9 +767,7 @@ class _PartnerAvatar extends ConsumerWidget {
           height: 40,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [HomeSpec.blue, HomeSpec.headerEnd],
-            ),
+            gradient: LinearGradient(colors: HomeSpec.header(context)),
             border: Border.all(color: HomeSpec.blue, width: 2),
           ),
           child: ClipOval(
@@ -727,6 +782,7 @@ class _PartnerAvatar extends ConsumerWidget {
                     child: Text(
                       initial,
                       style: HomeSpec.text(
+                        context,
                         16,
                         weight: FontWeight.w800,
                         color: Colors.white,
@@ -745,12 +801,14 @@ class _PreferencesCard extends StatelessWidget {
   const _PreferencesCard({
     required this.notify,
     required this.onNotify,
+    required this.dark,
     required this.onDarkMode,
   });
 
   final bool notify;
   final ValueChanged<bool>? onNotify;
-  final VoidCallback onDarkMode;
+  final bool dark;
+  final ValueChanged<bool> onDarkMode;
 
   @override
   Widget build(BuildContext context) {
@@ -778,7 +836,12 @@ class _PreferencesCard extends StatelessWidget {
               Positioned(
                 left: 0,
                 top: 2,
-                child: Image.asset(icon, width: 21, height: 21),
+                child: Image.asset(
+                  icon,
+                  width: 21,
+                  height: 21, // The art is black.
+                  color: context.isDark ? AppColors.darkText : null,
+                ),
               ),
               Positioned(
                 left: 38,
@@ -786,9 +849,10 @@ class _PreferencesCard extends StatelessWidget {
                 child: Text(
                   text,
                   style: HomeSpec.text(
+                    context,
                     14,
                     weight: FontWeight.w500,
-                    color: ProfileSpec.prefText,
+                    color: ProfileSpec.prefText(context),
                   ),
                 ),
               ),
@@ -801,9 +865,9 @@ class _PreferencesCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomeSpec.cardBorder),
+        border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       child: Stack(
         children: [
@@ -812,7 +876,7 @@ class _PreferencesCard extends StatelessWidget {
             top: 20,
             child: Text(
               AppStrings.preferences,
-              style: HomeSpec.text(16, weight: FontWeight.w700),
+              style: HomeSpec.text(context, 16, weight: FontWeight.w700),
             ),
           ),
           row(
@@ -826,8 +890,8 @@ class _PreferencesCard extends StatelessWidget {
             91,
             'assets/profile/moon.png',
             AppStrings.darkMode,
-            false,
-            onDarkMode,
+            dark,
+            () => onDarkMode(!dark),
           ),
         ],
       ),
@@ -850,7 +914,7 @@ class _Toggle extends StatelessWidget {
       width: 50,
       height: 25,
       decoration: BoxDecoration(
-        color: on ? HomeSpec.blue : ProfileSpec.toggleOff,
+        color: on ? HomeSpec.blue : ProfileSpec.toggleOff(context),
         borderRadius: BorderRadius.circular(12.5),
       ),
       child: AnimatedAlign(

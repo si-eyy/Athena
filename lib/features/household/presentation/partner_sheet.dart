@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_radius.dart';
 import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
@@ -334,7 +335,7 @@ class _CodeBox extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.only(left: AppSpacing.md),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
+        color: t.card.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(AppRadius.input),
         border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
       ),
@@ -356,6 +357,7 @@ class _CodeBox extends StatelessWidget {
             onPressed: onCopy,
             icon: Image.asset(
               'assets/brand/copy_icon.png',
+              color: context.isDark ? t.onCard : null,
               width: 15,
               height: 15,
               errorBuilder: (context, error, stack) =>
@@ -390,7 +392,9 @@ class _MemberRow extends StatelessWidget {
             backgroundColor: t.onGradient,
             child: Text(
               member.initial,
-              style: AppTextStyles.bodyStrong.copyWith(color: t.primary),
+              style: AppTextStyles.bodyStrong.copyWith(
+                color: AppColors.primary,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

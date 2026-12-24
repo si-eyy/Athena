@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athena/core/engine/engine.dart';
+import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -300,23 +301,29 @@ class SupabaseMoneyRepository implements MoneyRepository {
     required Money firstSaving,
     required bool shared,
   }) => _guard(() async {
-    final row = await _db
-        .from('goals')
-        .insert({
-          'household_id': householdId,
-          'name': name,
-          'target_minor': target.minor,
-          'visibility': _visText(shared),
-        })
-        .select('id')
-        .single();
+    final row = await withFreshSession(
+      _db,
+      () => _db
+          .from('goals')
+          .insert({
+            'household_id': householdId,
+            'name': name,
+            'target_minor': target.minor,
+            'visibility': _visText(shared),
+          })
+          .select('id')
+          .single(),
+    );
     if (firstSaving.isPositive) {
-      await _db.from('goal_contributions').insert({
-        'goal_id': row['id'] as String,
-        'amount_minor': firstSaving.minor,
-      });
+      await withFreshSession(
+        _db,
+        () => _db.from('goal_contributions').insert({
+          'goal_id': row['id'] as String,
+          'amount_minor': firstSaving.minor,
+        }),
+      );
     }
-  });
+  }, retry: false);
 
   @override
   Future<void> addToGoal({required String goalId, required Money amount}) =>
@@ -335,9 +342,11 @@ class SupabaseMoneyRepository implements MoneyRepository {
   Future<void> deleteToPay(String id) =>
       _guard(() => _db.from('to_pay_items').delete().eq('id', id));
 
-  static Future<T> _guard<T>(Future<T> Function() call) async {
+  /// [retry] false is for a call whose first step must not run twice; it
+  /// renews the sign-in itself.
+  Future<T> _guard<T>(Future<T> Function() call, {bool retry = true}) async {
     try {
-      return await call();
+      return await (retry ? withFreshSession(_db, call) : call());
     } on PostgrestException catch (e) {
       // 42501: insufficient privilege, the RLS policy said no.
       throw MoneyFailure(

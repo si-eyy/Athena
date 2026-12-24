@@ -1,3 +1,4 @@
+import 'package:athena/core/theme/athena_tokens.dart';
 import 'dart:math' as math;
 
 import 'package:athena/core/athena/athena_art.dart';
@@ -14,13 +15,20 @@ import 'package:flutter/material.dart';
 /// status bar), with Athena in place of the orb.
 abstract final class ChatSpec {
   // The app palette (AppColors), in place of the sample's violet.
-  static const Color ink = AppColors.ink;
-  static const Color body = Color(0xFF3D4A63); // navy-grey text
-  static const Color muted = AppColors.neutral;
-  static const Color soft = AppColors.textMuted;
-  static const Color chip = AppColors.neutralTint;
-  static const Color glass = Color(0xC7FFFFFF); // white 78%
-  static const Color card = Color(0xBFFFFFFF); // white 75%
+  static Color ink(BuildContext c) => c.pick(AppColors.ink, AppColors.darkText);
+  static Color body(BuildContext c) =>
+      c.pick(const Color(0xFF3D4A63), const Color(0xFFD3DCF0));
+  static Color muted(BuildContext c) =>
+      c.pick(AppColors.neutral, AppColors.darkMuted);
+  static Color soft(BuildContext c) =>
+      c.pick(AppColors.textMuted, AppColors.darkMuted);
+  static Color chip(BuildContext c) =>
+      c.pick(AppColors.neutralTint, AppColors.darkTrack);
+  static Color glass(BuildContext c) =>
+      c.pick(const Color(0xC7FFFFFF), const Color(0x29FFFFFF));
+  static Color card(BuildContext c) =>
+      c.pick(const Color(0xBFFFFFFF), const Color(0xE61C2542));
+  static Color blueInk(BuildContext c) => c.pick(blue, AppColors.darkAccent);
 
   // The accent: the header gradient, light top left to brand blue.
   static const Color blueLight = AppColors.headerEnd;
@@ -30,15 +38,20 @@ abstract final class ChatSpec {
     end: Alignment.bottomRight,
     colors: [blueLight, blue],
   );
-  static const LinearGradient userBubble = LinearGradient(
-    colors: [blueLight, blue],
+  static LinearGradient userBubble(BuildContext c) => LinearGradient(
+    colors: c.isDark
+        ? const [Color(0xFF5B86C4), AppColors.darkCtaStart]
+        : const [blueLight, blue],
   );
 
   // Suggestion card icons: brand blue, and Savings green.
-  static const Color planChip = Color(0xFFE3EBF7);
-  static const Color planIcon = AppColors.primary;
-  static const Color saveChip = AppColors.successTint;
-  static const Color saveIcon = AppColors.success;
+  static Color planChip(BuildContext c) =>
+      c.pick(const Color(0xFFE3EBF7), const Color(0xFF2A3B66));
+  static Color planIcon(BuildContext c) => blueInk(c);
+  static Color saveChip(BuildContext c) =>
+      c.pick(AppColors.successTint, AppColors.darkSuccessTint);
+  static Color saveIcon(BuildContext c) =>
+      c.pick(AppColors.success, AppColors.darkSuccess);
 
   /// The orb behind Athena: header blues with the Savings mint.
   static const List<Color> orb = [
@@ -59,11 +72,18 @@ abstract final class ChatSpec {
   static const double barButton = 44;
 
   static TextStyle text(
+    BuildContext context,
     double size, {
     FontWeight weight = FontWeight.w400,
-    Color color = ink,
+    Color? color,
     double height = HomeSpec.normalHeight,
-  }) => HomeSpec.text(size, weight: weight, color: color, height: height);
+  }) => HomeSpec.text(
+    context,
+    size,
+    weight: weight,
+    color: color ?? ink(context),
+    height: height,
+  );
 
   static List<BoxShadow> lift([double a = 0.08]) => [
     BoxShadow(
@@ -84,45 +104,61 @@ class ChatBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFDCE7F6), Color(0xFFEFF6FC), AppColors.pageBottom],
+          colors: context.isDark
+              ? const [
+                  Color(0xFF1A2650),
+                  AppColors.darkBottom,
+                  AppColors.darkDeep,
+                ]
+              : const [
+                  Color(0xFFDCE7F6),
+                  Color(0xFFEFF6FC),
+                  AppColors.pageBottom,
+                ],
           stops: [0, 0.32, 1],
         ),
       ),
       child: Stack(
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment(1, -1),
                   radius: 0.9,
-                  colors: [Color(0xFFCFE4F1), Color(0x00CFE4F1)],
+                  colors: context.isDark
+                      ? const [Color(0xFF24406B), Color(0x0024406B)]
+                      : const [Color(0xFFCFE4F1), Color(0x00CFE4F1)],
                 ),
               ),
             ),
           ),
-          const Positioned.fill(
+          Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment(-1, -0.95),
                   radius: 0.8,
-                  colors: [Color(0xFFD9E3F6), Color(0x00D9E3F6)],
+                  colors: context.isDark
+                      ? const [Color(0xFF26356B), Color(0x0026356B)]
+                      : const [Color(0xFFD9E3F6), Color(0x00D9E3F6)],
                 ),
               ),
             ),
           ),
-          const Positioned.fill(
+          Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
                   center: Alignment(-1.1, 0.2),
                   radius: 0.75,
-                  colors: [Color(0xFFE6F6EE), Color(0x00E6F6EE)],
+                  colors: context.isDark
+                      ? const [Color(0xFF173A3A), Color(0x00173A3A)]
+                      : const [Color(0xFFE6F6EE), Color(0x00E6F6EE)],
                 ),
               ),
             ),
@@ -143,8 +179,8 @@ class ChatCircleButton extends StatelessWidget {
     super.key,
     this.size = ChatSpec.barButton,
     this.iconSize = 20,
-    this.color = ChatSpec.glass,
-    this.iconColor = ChatSpec.ink,
+    this.color,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -152,8 +188,10 @@ class ChatCircleButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final double size;
   final double iconSize;
-  final Color color;
-  final Color iconColor;
+
+  /// [ChatSpec.glass(context)] and [ChatSpec.ink(context)] when null.
+  final Color? color;
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -171,9 +209,16 @@ class ChatCircleButton extends StatelessWidget {
             child: Container(
               width: size,
               height: size,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: color ?? ChatSpec.glass(context),
+                shape: BoxShape.circle,
+              ),
               alignment: Alignment.center,
-              child: Icon(icon, size: iconSize, color: iconColor),
+              child: Icon(
+                icon,
+                size: iconSize,
+                color: iconColor ?? ChatSpec.ink(context),
+              ),
             ),
           ),
         ),
@@ -199,7 +244,7 @@ class ChatTopBar extends StatelessWidget {
         children: [
           Text(
             AppStrings.chatTitle,
-            style: ChatSpec.text(17, weight: FontWeight.w600),
+            style: ChatSpec.text(context, 17, weight: FontWeight.w600),
           ),
           Positioned(
             left: ChatSpec.barSide,
@@ -415,10 +460,11 @@ class ChatSuggestionCard extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
-            height: 125,
-            padding: const EdgeInsets.fromLTRB(13, 12, 13, 0),
+            // Grows when the phone uses large text.
+            constraints: const BoxConstraints(minHeight: 125),
+            padding: const EdgeInsets.fromLTRB(13, 12, 13, 8),
             decoration: BoxDecoration(
-              color: ChatSpec.card,
+              color: ChatSpec.card(context),
               borderRadius: BorderRadius.circular(17),
               boxShadow: ChatSpec.lift(0.05),
             ),
@@ -445,12 +491,17 @@ class ChatSuggestionCard extends StatelessWidget {
                         height: 30,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(
+                            color: context.pick(
+                              AppColors.border,
+                              AppColors.darkBorder,
+                            ),
+                          ),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.north_east_rounded,
                           size: 15,
-                          color: ChatSpec.ink,
+                          color: ChatSpec.ink(context),
                         ),
                       ),
                     ),
@@ -461,7 +512,7 @@ class ChatSuggestionCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: ChatSpec.text(14, weight: FontWeight.w600),
+                  style: ChatSpec.text(context, 14, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -469,8 +520,9 @@ class ChatSuggestionCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: ChatSpec.text(
+                    context,
                     11.5,
-                    color: ChatSpec.soft,
+                    color: ChatSpec.soft(context),
                     height: 1.25,
                   ),
                 ),
@@ -523,9 +575,14 @@ class ChatComposer extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 14),
       decoration: BoxDecoration(
-        color: const Color(0x8CFFFFFF), // white 55%
+        color: context.pick(
+          const Color(0x8CFFFFFF),
+          const Color(0x8C1C2542),
+        ), // white 55%
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0x99FFFFFF)),
+        border: Border.all(
+          color: context.pick(const Color(0x99FFFFFF), AppColors.darkBorder),
+        ),
         boxShadow: ChatSpec.lift(0.06),
       ),
       child: Column(
@@ -543,11 +600,14 @@ class ChatComposer extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ChatSpec.text(
+                        context,
                         12,
                         weight: onNote == null
                             ? FontWeight.w400
                             : FontWeight.w600,
-                        color: onNote == null ? ChatSpec.muted : ChatSpec.blue,
+                        color: onNote == null
+                            ? ChatSpec.muted(context)
+                            : ChatSpec.blueInk(context),
                       ),
                     ),
                   ),
@@ -562,17 +622,18 @@ class ChatComposer extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: ChatSpec.glass,
+                        color: ChatSpec.glass(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         AppStrings.chatNewChat,
                         style: ChatSpec.text(
+                          context,
                           12,
                           weight: FontWeight.w600,
                           color: onNewChat == null
-                              ? ChatSpec.soft
-                              : ChatSpec.ink,
+                              ? ChatSpec.soft(context)
+                              : ChatSpec.ink(context),
                         ),
                       ),
                     ),
@@ -585,7 +646,7 @@ class ChatComposer extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(18, 4, 11, 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.pick(Colors.white, AppColors.darkInput),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Column(
@@ -599,14 +660,22 @@ class ChatComposer extends StatelessWidget {
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => canSend ? onSend() : null,
-                  style: ChatSpec.text(13.5, color: ChatSpec.ink),
-                  cursorColor: ChatSpec.blue,
+                  style: ChatSpec.text(
+                    context,
+                    13.5,
+                    color: ChatSpec.ink(context),
+                  ),
+                  cursorColor: ChatSpec.blueInk(context),
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.only(top: 11, bottom: 6),
                     hintText: AppStrings.chatPlaceholder,
-                    hintStyle: ChatSpec.text(13.5, color: ChatSpec.muted),
+                    hintStyle: ChatSpec.text(
+                      context,
+                      13.5,
+                      color: ChatSpec.muted(context),
+                    ),
                   ),
                 ),
                 // Tools 66 px under the box top, as in the sample.
@@ -618,7 +687,7 @@ class ChatComposer extends StatelessWidget {
                       label: AppStrings.chatIdea,
                       size: 36,
                       iconSize: 18,
-                      color: ChatSpec.chip,
+                      color: ChatSpec.chip(context),
                       onPressed: onIdea,
                     ),
                     const SizedBox(width: 7),
@@ -627,7 +696,7 @@ class ChatComposer extends StatelessWidget {
                       label: AppStrings.chatAddEntry,
                       size: 36,
                       iconSize: 20,
-                      color: ChatSpec.chip,
+                      color: ChatSpec.chip(context),
                       onPressed: onAdd,
                     ),
                     const SizedBox(width: 7),
@@ -636,7 +705,7 @@ class ChatComposer extends StatelessWidget {
                       label: AppStrings.chatVoice,
                       size: 36,
                       iconSize: 19,
-                      color: ChatSpec.chip,
+                      color: ChatSpec.chip(context),
                       onPressed: onVoice,
                     ),
                     const Spacer(),
@@ -808,7 +877,12 @@ class ChatUserAvatar extends StatelessWidget {
       ),
       child: Text(
         initial,
-        style: ChatSpec.text(16, weight: FontWeight.w700, color: Colors.white),
+        style: ChatSpec.text(
+          context,
+          16,
+          weight: FontWeight.w700,
+          color: Colors.white,
+        ),
       ),
     );
   }
@@ -849,8 +923,8 @@ class ChatAthenaMessage extends StatelessWidget {
           label: label,
           size: 28,
           iconSize: 15,
-          color: const Color(0xD9FFFFFF),
-          iconColor: AppColors.navy,
+          color: context.pick(const Color(0xD9FFFFFF), const Color(0xD92A3558)),
+          iconColor: context.pick(AppColors.navy, AppColors.darkText),
           onPressed: onTap,
         );
     return Row(
@@ -918,7 +992,7 @@ class ChatBubble extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
-        color: ChatSpec.card,
+        color: ChatSpec.card(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: ChatSpec.lift(0.04),
       ),
@@ -926,7 +1000,12 @@ class ChatBubble extends StatelessWidget {
           child ??
           SelectableText(
             text ?? '',
-            style: ChatSpec.text(13, color: ChatSpec.body, height: 18 / 13),
+            style: ChatSpec.text(
+              context,
+              13,
+              color: ChatSpec.body(context),
+              height: 18 / 13,
+            ),
           ),
     );
   }
@@ -952,8 +1031,8 @@ class ChatUserMessage extends StatelessWidget {
             ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              decoration: const BoxDecoration(
-                gradient: ChatSpec.userBubble,
+              decoration: BoxDecoration(
+                gradient: ChatSpec.userBubble(context),
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(16),
                   topRight: Radius.circular(16),
@@ -963,7 +1042,12 @@ class ChatUserMessage extends StatelessWidget {
               ),
               child: Text(
                 text,
-                style: ChatSpec.text(13, color: Colors.white, height: 18 / 13),
+                style: ChatSpec.text(
+                  context,
+                  13,
+                  color: Colors.white,
+                  height: 18 / 13,
+                ),
               ),
             ),
           ),

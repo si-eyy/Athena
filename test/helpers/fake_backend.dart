@@ -177,6 +177,7 @@ class FakeProfileRepository implements ProfileRepository {
   final Map<String, String> avatars = {};
   final Map<String, Uint8List> files = {};
   final Set<String> notificationsOff = {};
+  final Set<String> dark = {};
 
   @override
   Future<ProfileInfo?> fetchProfile(String userId) async => ProfileInfo(
@@ -184,6 +185,7 @@ class FakeProfileRepository implements ProfileRepository {
     currencyCode: currencies[userId] ?? 'PHP',
     avatarPath: avatars[userId],
     notificationsOn: !notificationsOff.contains(userId),
+    darkMode: dark.contains(userId),
   );
 
   @override
@@ -194,6 +196,11 @@ class FakeProfileRepository implements ProfileRepository {
   @override
   Future<void> setNotifications(String userId, {required bool on}) async {
     on ? notificationsOff.remove(userId) : notificationsOff.add(userId);
+  }
+
+  @override
+  Future<void> setDarkMode(String userId, {required bool on}) async {
+    on ? dark.add(userId) : dark.remove(userId);
   }
 
   @override

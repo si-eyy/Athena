@@ -1,3 +1,4 @@
+import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
 import 'package:athena/core/theme/app_radius.dart';
 import 'package:athena/core/theme/app_spacing.dart';
@@ -59,11 +60,11 @@ class _NameSheetState extends ConsumerState<NameSheet> {
     try {
       await ref.read(profileActionsProvider).rename(name);
       if (mounted) Navigator.pop(context, true);
-    } on Object catch (_) {
+    } on Object catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = AppStrings.saveFailed;
+          _error = saveErrorText(e);
         });
       }
     }

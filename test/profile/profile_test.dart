@@ -160,9 +160,6 @@ void main() {
     expect(s.profiles.notificationsOff, {'u1'});
     await _tapLabel(tester, AppStrings.notification);
     expect(s.profiles.notificationsOff, isEmpty);
-
-    await _tapLabel(tester, AppStrings.darkMode);
-    expect(find.text(AppStrings.darkModeSoon), findsOneWidget);
   });
 
   testWidgets('with a partner, their picture replaces the + button', (

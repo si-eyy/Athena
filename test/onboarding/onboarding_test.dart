@@ -5,16 +5,22 @@ import 'package:athena/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthException, PostgrestException;
 
 import '../helpers/fake_backend.dart';
 
 class _FailingProfiles extends FakeProfileRepository {
+  _FailingProfiles(this.error);
+
+  final Exception error;
+
   @override
   Future<void> completeOnboarding(
     String userId, {
     String? displayName,
     String? currencyCode,
-  }) async => throw Exception('offline');
+  }) async => throw error;
 }
 
 Future<FakeProfileRepository> _pump(
@@ -139,24 +145,35 @@ void main() {
     expect(profiles.currencies['u1'], 'JPY');
   });
 
-  testWidgets('a failed save says so and keeps the answers', (tester) async {
-    await _pump(tester, profiles: _FailingProfiles());
-    await tester.tap(find.text(AppStrings.skipTour));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Bea');
-    await tester.pump();
-    await tester.tap(find.text(AppStrings.next));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.selectCurrency));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.currencyLabel('PHP')).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(AppStrings.startBudgeting));
-    await tester.pumpAndSettle();
+  for (final (error, message) in [
+    (Exception('offline'), AppStrings.saveFailed),
+    (const AuthException('gone'), AppStrings.saveSignInExpired),
+    (
+      const PostgrestException(message: 'no', code: '42501'),
+      AppStrings.saveRefused('42501'),
+    ),
+  ]) {
+    testWidgets('a failed save says why and keeps the answers: $message', (
+      tester,
+    ) async {
+      await _pump(tester, profiles: _FailingProfiles(error));
+      await tester.tap(find.text(AppStrings.skipTour));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Bea');
+      await tester.pump();
+      await tester.tap(find.text(AppStrings.next));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.selectCurrency));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.currencyLabel('PHP')).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.startBudgeting));
+      await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.onboardingSaveFailed), findsOneWidget);
-    expect(find.text(AppStrings.welcomeName('Bea')), findsOneWidget);
-  });
+      expect(find.text(message), findsOneWidget);
+      expect(find.text(AppStrings.welcomeName('Bea')), findsOneWidget);
+    });
+  }
 
   testWidgets('with reduce motion on, pages appear at once', (tester) async {
     await _pump(tester, reduceMotion: true);

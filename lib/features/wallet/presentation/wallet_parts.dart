@@ -1,3 +1,5 @@
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
 import 'dart:ui' as ui;
 
 import 'package:athena/core/engine/engine.dart';
@@ -10,21 +12,26 @@ import 'package:flutter/material.dart';
 
 /// Values from the Figma frame "Wallet/Landing Page Private" (144:3297).
 abstract final class WalletSpec {
-  static const Color note = Color(0x691A1D20); // rgba(26,29,32,.41)
-  static const Color rowName = Color(0x80000000);
-  static const Color rowSub = Color(0x63000000);
-  static const Color rowAmount = Color(0xA6000000);
-  static const Color expenseBg = Color(0xFFF7CFCD);
-  static const Color expenseText = Color(0xFFF04444);
-  static const Color incomeBg = Color(0xFFD1F2DE);
-  static const Color incomeText = Color(0xFF22A86A);
-  static const Color txDate = Color(0xC9000000); // black 79%
+  static Color note(BuildContext c) => // rgba(26,29,32,.41)
+      c.pick(const Color(0x691A1D20), AppColors.darkMuted);
+  static Color rowName(BuildContext c) => c.fade(0x80);
+  static Color rowSub(BuildContext c) => c.fade(0x63);
+  static Color rowAmount(BuildContext c) => c.fade(0xA6);
+  static Color expenseBg(BuildContext c) =>
+      c.pick(const Color(0xFFF7CFCD), AppColors.darkDangerTint);
+  static Color expenseText(BuildContext c) =>
+      c.pick(const Color(0xFFF04444), AppColors.darkDanger);
+  static Color incomeBg(BuildContext c) =>
+      c.pick(const Color(0xFFD1F2DE), AppColors.darkSuccessTint);
+  static Color incomeText(BuildContext c) =>
+      c.pick(const Color(0xFF22A86A), AppColors.darkSuccess);
+  static Color txDate(BuildContext c) => c.fade(0xC9); // black 79%
 
   /// The white row cards: To Pay and Savings Goal.
-  static BoxDecoration rowCard = BoxDecoration(
-    color: Colors.white,
+  static BoxDecoration rowCard(BuildContext context) => BoxDecoration(
+    color: HomeSpec.card(context),
     borderRadius: BorderRadius.circular(20),
-    border: Border.all(color: HomeSpec.cardBorder),
+    border: Border.all(color: HomeSpec.cardBorder(context)),
     boxShadow: [cssShadow(0, 1, 1.5, const Color(0x40000000))],
   );
 
@@ -60,9 +67,7 @@ class WalletHeaderCard extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(15),
-                gradient: const LinearGradient(
-                  colors: [HomeSpec.blue, HomeSpec.headerEnd],
-                ),
+                gradient: LinearGradient(colors: HomeSpec.header(context)),
                 border: Border.all(color: const Color(0x0A000000)),
                 boxShadow: [cssShadow(0, 4, 4, const Color(0x40000000))],
               ),
@@ -74,6 +79,7 @@ class WalletHeaderCard extends StatelessWidget {
             child: Text(
               AppStrings.balanceDetails,
               style: HomeSpec.text(
+                context,
                 26,
                 weight: FontWeight.w700,
                 color: Colors.white,
@@ -151,6 +157,7 @@ class _Glass extends StatelessWidget {
                 child: Text(
                   AppStrings.totalBalance,
                   style: HomeSpec.text(
+                    context,
                     14,
                     weight: FontWeight.w500,
                     color: HomeSpec.balanceLabel,
@@ -168,6 +175,7 @@ class _Glass extends StatelessWidget {
                     value: total,
                     currency: currency,
                     style: HomeSpec.text(
+                      context,
                       32,
                       weight: FontWeight.w800,
                       color: total.isNegative
@@ -183,6 +191,7 @@ class _Glass extends StatelessWidget {
                 child: Text(
                   currency.name,
                   style: HomeSpec.text(
+                    context,
                     12,
                     weight: FontWeight.w600,
                     color: HomeSpec.balanceLabel,
@@ -237,11 +246,12 @@ class WalletSectionHeader extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$title ',
-                    style: HomeSpec.text(16, weight: FontWeight.w700),
+                    style: HomeSpec.text(context, 16, weight: FontWeight.w700),
                   ),
                   TextSpan(
                     text: tag,
                     style: HomeSpec.text(
+                      context,
                       10,
                       weight: FontWeight.w300,
                       style: FontStyle.italic,
@@ -262,10 +272,11 @@ class WalletSectionHeader extends StatelessWidget {
               softWrap: false,
               overflow: TextOverflow.visible,
               style: HomeSpec.text(
+                context,
                 8,
                 weight: FontWeight.w600,
                 style: FontStyle.italic,
-                color: WalletSpec.note,
+                color: WalletSpec.note(context),
               ),
             ),
           ),
@@ -282,7 +293,11 @@ class WalletSectionHeader extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(8, 6, 0, 6),
                   child: Text(
                     link,
-                    style: HomeSpec.text(10, color: HomeSpec.link),
+                    style: HomeSpec.text(
+                      context,
+                      10,
+                      color: HomeSpec.link(context),
+                    ),
                   ),
                 ),
               ),
@@ -332,7 +347,7 @@ class WalletToPayRow extends StatelessWidget {
                 opacity: paid ? 0.6 : 1,
                 duration: const Duration(milliseconds: 200),
                 child: DecoratedBox(
-                  decoration: WalletSpec.rowCard,
+                  decoration: WalletSpec.rowCard(context),
                   child: Stack(
                     children: [
                       Positioned(
@@ -345,9 +360,10 @@ class WalletToPayRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style:
                               HomeSpec.text(
+                                context,
                                 12,
                                 weight: FontWeight.w800,
-                                color: WalletSpec.rowName,
+                                color: WalletSpec.rowName(context),
                               ).copyWith(
                                 decoration: paid
                                     ? TextDecoration.lineThrough
@@ -364,17 +380,19 @@ class WalletToPayRow extends StatelessWidget {
                               TextSpan(
                                 text: '${AppStrings.dueLabel} ',
                                 style: HomeSpec.text(
+                                  context,
                                   10,
                                   weight: FontWeight.w800,
-                                  color: WalletSpec.rowSub,
+                                  color: WalletSpec.rowSub(context),
                                 ),
                               ),
                               TextSpan(
                                 text: AppStrings.monthDayYear(item.dueDate),
                                 style: HomeSpec.text(
+                                  context,
                                   10,
                                   weight: FontWeight.w300,
-                                  color: WalletSpec.rowSub,
+                                  color: WalletSpec.rowSub(context),
                                 ),
                               ),
                             ],
@@ -387,9 +405,10 @@ class WalletToPayRow extends StatelessWidget {
                         child: Text(
                           WalletSpec.spaced(item.amount, currency),
                           style: HomeSpec.text(
+                            context,
                             12,
                             weight: FontWeight.w800,
-                            color: WalletSpec.rowAmount,
+                            color: WalletSpec.rowAmount(context),
                           ),
                         ),
                       ),
@@ -399,9 +418,10 @@ class WalletToPayRow extends StatelessWidget {
                         child: Text(
                           AppStrings.paid,
                           style: HomeSpec.text(
+                            context,
                             8,
                             weight: FontWeight.w600,
-                            color: WalletSpec.rowSub,
+                            color: WalletSpec.rowSub(context),
                           ),
                         ),
                       ),
@@ -427,7 +447,7 @@ class WalletToPayRow extends StatelessWidget {
             top: 59,
             child: Text(
               AppStrings.toPayNote,
-              style: HomeSpec.text(8, color: WalletSpec.note),
+              style: HomeSpec.text(context, 8, color: WalletSpec.note(context)),
             ),
           ),
         ],
@@ -471,10 +491,13 @@ class PaidCheck extends StatelessWidget {
               decoration: BoxDecoration(
                 color: checked
                     ? HomeSpec.blue
-                    : const Color(0x211C2434), // rgba(28,36,52,.13)
+                    : context.pick(
+                        const Color(0x211C2434),
+                        const Color(0x1FFFFFFF),
+                      ), // rgba(28,36,52,.13)
                 borderRadius: BorderRadius.circular(5),
                 border: Border.all(
-                  color: checked ? HomeSpec.blue : const Color(0x61000000),
+                  color: checked ? HomeSpec.blue : context.fade(0x61),
                 ),
               ),
               child: AnimatedScale(
@@ -485,7 +508,7 @@ class PaidCheck extends StatelessWidget {
                 curve: Motion.spring,
                 child: CustomPaint(
                   painter: CheckPainter(
-                    checked ? Colors.white : const Color(0x99000000),
+                    checked ? Colors.white : context.fade(0x99),
                   ),
                 ),
               ),
@@ -533,7 +556,7 @@ class WalletGoalRow extends StatelessWidget {
                 child: GestureDetector(
                   onTap: onTap,
                   child: DecoratedBox(
-                    decoration: WalletSpec.rowCard,
+                    decoration: WalletSpec.rowCard(context),
                     child: Stack(
                       children: [
                         Positioned(
@@ -545,9 +568,10 @@ class WalletGoalRow extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: HomeSpec.text(
+                              context,
                               12,
                               weight: FontWeight.w800,
-                              color: WalletSpec.rowName,
+                              color: WalletSpec.rowName(context),
                             ),
                           ),
                         ),
@@ -563,8 +587,9 @@ class WalletGoalRow extends StatelessWidget {
                                       '${goal.current.format(c)}/'
                                       '${goal.goal.target.format(c)}',
                                   style: HomeSpec.text(
+                                    context,
                                     10,
-                                    color: WalletSpec.rowSub,
+                                    color: WalletSpec.rowSub(context),
                                   ),
                                 ),
                               ],
@@ -577,11 +602,12 @@ class WalletGoalRow extends StatelessWidget {
                           child: Text(
                             WalletSpec.spaced(latest, c),
                             style: HomeSpec.text(
+                              context,
                               12,
                               weight: FontWeight.w800,
                               color: goal.completed
-                                  ? HomeSpec.green
-                                  : WalletSpec.rowAmount,
+                                  ? HomeSpec.green(context)
+                                  : WalletSpec.rowAmount(context),
                             ),
                           ),
                         ),
@@ -597,7 +623,7 @@ class WalletGoalRow extends StatelessWidget {
             top: 59,
             child: Text(
               AppStrings.goalNote,
-              style: HomeSpec.text(8, color: WalletSpec.note),
+              style: HomeSpec.text(context, 8, color: WalletSpec.note(context)),
             ),
           ),
         ],
@@ -630,7 +656,7 @@ class WalletRecentHeader extends StatelessWidget {
             top: 0,
             child: Text(
               AppStrings.recentTransactions,
-              style: HomeSpec.text(16, weight: FontWeight.w700),
+              style: HomeSpec.text(context, 16, weight: FontWeight.w700),
             ),
           ),
           Positioned(
@@ -655,7 +681,7 @@ class WalletRecentHeader extends StatelessWidget {
                         top: 11,
                         child: Text(
                           AppStrings.sortedByDate,
-                          style: HomeSpec.text(10),
+                          style: HomeSpec.text(context, 10),
                         ),
                       ),
                       Positioned(
@@ -664,9 +690,9 @@ class WalletRecentHeader extends StatelessWidget {
                         child: AnimatedRotation(
                           turns: newestFirst ? 0 : 0.5,
                           duration: const Duration(milliseconds: 220),
-                          child: const CustomPaint(
-                            size: Size(7, 7),
-                            painter: _DownArrowPainter(),
+                          child: CustomPaint(
+                            size: const Size(7, 7),
+                            painter: _DownArrowPainter(HomeSpec.ink(context)),
                           ),
                         ),
                       ),
@@ -684,12 +710,14 @@ class WalletRecentHeader extends StatelessWidget {
 
 /// Figma's "Arrow 1": a 6 px line pointing down with an open head.
 class _DownArrowPainter extends CustomPainter {
-  const _DownArrowPainter();
+  const _DownArrowPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
-      ..color = HomeSpec.ink
+      ..color = color
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -706,7 +734,8 @@ class _DownArrowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DownArrowPainter oldDelegate) => false;
+  bool shouldRepaint(_DownArrowPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// A transaction: red for expenses, green for income (350 x 54).
@@ -734,7 +763,9 @@ class WalletTransactionRow extends StatelessWidget {
       width: 350,
       height: 54,
       decoration: BoxDecoration(
-        color: out ? WalletSpec.expenseBg : WalletSpec.incomeBg,
+        color: out
+            ? WalletSpec.expenseBg(context)
+            : WalletSpec.incomeBg(context),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Stack(
@@ -748,9 +779,10 @@ class WalletTransactionRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: HomeSpec.text(
+                context,
                 12,
                 weight: FontWeight.w800,
-                color: Colors.black,
+                color: context.fade(0xFF),
               ),
             ),
           ),
@@ -765,7 +797,11 @@ class WalletTransactionRow extends StatelessWidget {
               ].join('  ·  '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: HomeSpec.text(10, color: WalletSpec.txDate),
+              style: HomeSpec.text(
+                context,
+                10,
+                color: WalletSpec.txDate(context),
+              ),
             ),
           ),
           Positioned(
@@ -774,9 +810,12 @@ class WalletTransactionRow extends StatelessWidget {
             child: Text(
               '${out ? '-' : '+'} ${e.amount.format(currency)}',
               style: HomeSpec.text(
+                context,
                 12,
                 weight: FontWeight.w800,
-                color: out ? WalletSpec.expenseText : WalletSpec.incomeText,
+                color: out
+                    ? WalletSpec.expenseText(context)
+                    : WalletSpec.incomeText(context),
               ),
             ),
           ),
@@ -823,14 +862,12 @@ class WalletMemberFilter extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               gradient: on
-                  ? const LinearGradient(
-                      colors: [HomeSpec.blue, HomeSpec.headerEnd],
-                    )
+                  ? LinearGradient(colors: HomeSpec.header(context))
                   : null,
-              color: on ? null : Colors.white,
+              color: on ? null : HomeSpec.card(context),
               borderRadius: BorderRadius.circular(13),
               border: Border.all(
-                color: on ? Colors.transparent : HomeSpec.cardBorder,
+                color: on ? Colors.transparent : HomeSpec.cardBorder(context),
               ),
             ),
             child: Text(
@@ -838,9 +875,10 @@ class WalletMemberFilter extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: HomeSpec.text(
+                context,
                 11,
                 weight: FontWeight.w700,
-                color: on ? Colors.white : HomeSpec.ink,
+                color: on ? Colors.white : HomeSpec.ink(context),
               ),
             ),
           ),
@@ -875,13 +913,16 @@ class WalletEmptyLine extends StatelessWidget {
       width: 350,
       height: 54,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.6),
+        color: HomeSpec.card(context).withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: HomeSpec.cardBorder),
+        border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       alignment: Alignment.centerLeft,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(text, style: HomeSpec.text(10, color: HomeSpec.muted)),
+      child: Text(
+        text,
+        style: HomeSpec.text(context, 10, color: HomeSpec.muted(context)),
+      ),
     );
   }
 }

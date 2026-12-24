@@ -1,3 +1,5 @@
+import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/core/theme/app_colors.dart';
 import 'dart:math' as math;
 
 import 'package:athena/core/athena/athena_avatar.dart';
@@ -69,12 +71,14 @@ AthenaNotice _noticeForText(String text) => switch (text) {
 /// Values from the Add sheets.
 abstract final class SheetSpec {
   static const double frameWidth = 390;
-  static const Color handle = Color(0xFF2E4399);
+  static Color handle(BuildContext c) =>
+      c.pick(const Color(0xFF2E4399), const Color(0xFF9DB4E8));
   static const Color title = Color(0xFFE2EBF4);
-  static const Color fieldLabel = Color(0x75000000); // black 46%
-  static const Color fieldValue = Color(0xCC1A1D20);
-  static const Color keyInk = HomeSpec.blue;
-  static const Color opInk = Color(0xFF2E4399);
+  static Color fieldLabel(BuildContext c) => c.fade(0x75); // black 46%
+  static Color fieldValue(BuildContext c) =>
+      c.pick(const Color(0xCC1A1D20), AppColors.darkText);
+  static Color opInk(BuildContext c) =>
+      c.pick(const Color(0xFF2E4399), AppColors.darkAccent);
 
   /// Three columns of 112 x 42 keys, 7 px apart, rows 50 px apart.
   static const List<double> keyX = [18, 137, 256];
@@ -159,7 +163,7 @@ class SheetPanel extends StatelessWidget {
                 gradient: cssLinearGradient(
                   degrees: 114.54,
                   size: Size(397, total),
-                  colors: const [HomeSpec.blue, HomeSpec.headerEnd],
+                  colors: HomeSpec.header(context),
                   stops: const [0.2309, 0.6934],
                 ),
               ),
@@ -186,7 +190,7 @@ class SheetPanel extends StatelessWidget {
                       width: 58,
                       height: 6,
                       decoration: BoxDecoration(
-                        color: SheetSpec.handle,
+                        color: SheetSpec.handle(context),
                         borderRadius: BorderRadius.circular(28),
                       ),
                     ),
@@ -219,7 +223,12 @@ class SheetTitle extends StatelessWidget {
         textAlign: TextAlign.center,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: HomeSpec.text(15, weight: FontWeight.w800, color: Colors.white),
+        style: HomeSpec.text(
+          context,
+          15,
+          weight: FontWeight.w800,
+          color: Colors.white,
+        ),
       ),
     );
   }
@@ -250,7 +259,12 @@ class SheetSectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: HomeSpec.text(14, weight: FontWeight.w500, color: SheetSpec.title),
+    style: HomeSpec.text(
+      context,
+      14,
+      weight: FontWeight.w500,
+      color: SheetSpec.title,
+    ),
   );
 }
 
@@ -286,6 +300,7 @@ class SheetShareToggle extends StatelessWidget {
                 child: Text(
                   AppStrings.shareWithPartner,
                   style: HomeSpec.text(
+                    context,
                     8,
                     weight: FontWeight.w300,
                     color: SheetSpec.title,
@@ -343,10 +358,12 @@ class _FieldBox extends StatelessWidget {
       width: 317,
       height: height,
       decoration: BoxDecoration(
-        color: const Color(0xE6FFFFFF),
+        color: context.pick(const Color(0xE6FFFFFF), const Color(0xE61C2542)),
         borderRadius: BorderRadius.circular(15),
         border: Border.all(
-          color: active ? const Color(0x995B7ABB) : Colors.transparent,
+          color: active
+              ? context.pick(const Color(0x995B7ABB), AppColors.darkAccent)
+              : Colors.transparent,
         ),
       ),
       child: Stack(
@@ -358,9 +375,10 @@ class _FieldBox extends StatelessWidget {
             child: Text(
               label,
               style: HomeSpec.text(
+                context,
                 8,
                 weight: FontWeight.w500,
-                color: SheetSpec.fieldLabel,
+                color: SheetSpec.fieldLabel(context),
               ),
             ),
           ),
@@ -414,9 +432,10 @@ class SheetAmountField extends StatelessWidget {
                   child: Text(
                     result!,
                     style: HomeSpec.text(
+                      context,
                       10,
                       weight: FontWeight.w700,
-                      color: HomeSpec.blue,
+                      color: HomeSpec.accent(context),
                     ),
                   ),
                 ),
@@ -430,7 +449,11 @@ class SheetAmountField extends StatelessWidget {
               child: Text(
                 text,
                 maxLines: 1,
-                style: HomeSpec.text(18, color: SheetSpec.fieldValue),
+                style: HomeSpec.text(
+                  context,
+                  18,
+                  color: SheetSpec.fieldValue(context),
+                ),
               ),
             ),
           ),
@@ -465,7 +488,7 @@ class SheetChoiceField<T> extends StatelessWidget {
     return PopupMenuButton<T>(
       tooltip: label,
       position: PopupMenuPosition.under,
-      color: Colors.white,
+      color: HomeSpec.card(context),
       elevation: 6,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       constraints: const BoxConstraints(minWidth: 200),
@@ -478,6 +501,7 @@ class SheetChoiceField<T> extends StatelessWidget {
             child: Text(
               e.value,
               style: HomeSpec.text(
+                context,
                 13,
                 weight: e.key == value ? FontWeight.w700 : FontWeight.w400,
               ),
@@ -487,10 +511,13 @@ class SheetChoiceField<T> extends StatelessWidget {
       child: _FieldBox(
         height: 56,
         label: label,
-        trailing: const Positioned(
+        trailing: Positioned(
           left: 296,
           top: 25,
-          child: CustomPaint(size: Size(8, 6), painter: _TrianglePainter()),
+          child: CustomPaint(
+            size: const Size(8, 6),
+            painter: _TrianglePainter(SheetSpec.fieldValue(context)),
+          ),
         ),
         child: Positioned(
           left: 15.5,
@@ -501,11 +528,16 @@ class SheetChoiceField<T> extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: chosen == null
-                ? HomeSpec.text(10, color: SheetSpec.fieldLabel)
+                ? HomeSpec.text(
+                    context,
+                    10,
+                    color: SheetSpec.fieldLabel(context),
+                  )
                 : HomeSpec.text(
+                    context,
                     12,
                     weight: FontWeight.w600,
-                    color: SheetSpec.fieldValue,
+                    color: SheetSpec.fieldValue(context),
                   ),
           ),
         ),
@@ -542,10 +574,13 @@ class SheetTapField extends StatelessWidget {
         child: _FieldBox(
           height: 56,
           label: label,
-          trailing: const Positioned(
+          trailing: Positioned(
             left: 296,
             top: 25,
-            child: CustomPaint(size: Size(8, 6), painter: _TrianglePainter()),
+            child: CustomPaint(
+              size: const Size(8, 6),
+              painter: _TrianglePainter(SheetSpec.fieldValue(context)),
+            ),
           ),
           child: Positioned(
             left: 15.5,
@@ -555,11 +590,16 @@ class SheetTapField extends StatelessWidget {
               value ?? hint,
               maxLines: 1,
               style: value == null
-                  ? HomeSpec.text(10, color: SheetSpec.fieldLabel)
+                  ? HomeSpec.text(
+                      context,
+                      10,
+                      color: SheetSpec.fieldLabel(context),
+                    )
                   : HomeSpec.text(
+                      context,
                       12,
                       weight: FontWeight.w600,
-                      color: SheetSpec.fieldValue,
+                      color: SheetSpec.fieldValue(context),
                     ),
             ),
           ),
@@ -591,11 +631,12 @@ class SheetNameField extends StatelessWidget {
           maxLength: 60,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
-          cursorColor: HomeSpec.blue,
+          cursorColor: HomeSpec.accent(context),
           style: HomeSpec.text(
+            context,
             12,
             weight: FontWeight.w600,
-            color: SheetSpec.fieldValue,
+            color: SheetSpec.fieldValue(context),
           ),
           decoration: InputDecoration(
             isDense: true,
@@ -603,7 +644,11 @@ class SheetNameField extends StatelessWidget {
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(vertical: 4),
             hintText: AppStrings.nameHint,
-            hintStyle: HomeSpec.text(10, color: SheetSpec.fieldLabel),
+            hintStyle: HomeSpec.text(
+              context,
+              10,
+              color: SheetSpec.fieldLabel(context),
+            ),
           ),
         ),
       ),
@@ -640,7 +685,9 @@ class CheckPainter extends CustomPainter {
 }
 
 class _TrianglePainter extends CustomPainter {
-  const _TrianglePainter();
+  const _TrianglePainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -650,12 +697,13 @@ class _TrianglePainter extends CustomPainter {
         ..lineTo(size.width, 0)
         ..lineTo(size.width / 2, size.height)
         ..close(),
-      Paint()..color = SheetSpec.fieldValue,
+      Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(_TrianglePainter oldDelegate) => false;
+  bool shouldRepaint(_TrianglePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// The calculator: a soft white panel with + − × ÷ on top, twelve keys
@@ -694,14 +742,22 @@ class SheetKeypad extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: const Color(0xCCFFFFFF)),
-                gradient: const LinearGradient(
+                border: Border.all(
+                  color: context.pick(
+                    const Color(0xCCFFFFFF),
+                    AppColors.darkBorder,
+                  ),
+                ),
+                gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xFFFFFFFF),
-                    HomeSpec.pageTop,
-                    Color(0xFFD5E3F3),
+                    HomeSpec.card(context),
+                    context.pick(
+                      const Color(0xFFEFF6FC),
+                      const Color(0xFF162040),
+                    ),
+                    context.pick(const Color(0xFFD5E3F3), AppColors.darkBottom),
                   ],
                   stops: [0, 0.55, 1],
                 ),
@@ -749,7 +805,10 @@ class SheetKeypad extends StatelessWidget {
                         AthenaAvatar(
                           notice: _noticeForText(error!),
                           size: 22,
-                          ring: const Color(0xFFD64545),
+                          ring: context.pick(
+                            const Color(0xFFD64545),
+                            AppColors.darkDanger,
+                          ),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -758,9 +817,13 @@ class SheetKeypad extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: HomeSpec.text(
+                              context,
                               11,
                               weight: FontWeight.w600,
-                              color: const Color(0xFFD64545),
+                              color: context.pick(
+                                const Color(0xFFD64545),
+                                AppColors.darkDanger,
+                              ),
                             ),
                           ),
                         ),
@@ -809,7 +872,7 @@ class _OpKey extends StatelessWidget {
                 height: 30,
                 decoration: BoxDecoration(
                   color: pending
-                      ? HomeSpec.blue.withValues(alpha: 0.14)
+                      ? HomeSpec.accent(context).withValues(alpha: 0.14)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(15),
                 ),
@@ -817,11 +880,12 @@ class _OpKey extends StatelessWidget {
                 child: Text(
                   op,
                   style: HomeSpec.text(
+                    context,
                     24,
                     weight: pending ? FontWeight.w600 : FontWeight.w400,
                     color: pending
-                        ? HomeSpec.blue
-                        : SheetSpec.opInk.withValues(alpha: 0.7),
+                        ? HomeSpec.accent(context)
+                        : SheetSpec.opInk(context).withValues(alpha: 0.7),
                     height: 1,
                   ),
                 ),
@@ -863,27 +927,38 @@ class _Key extends StatelessWidget {
             width: 112,
             height: 42,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: context.pick(
+                Colors.white.withValues(alpha: 0.92),
+                AppColors.darkTrack,
+              ),
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white),
+              border: Border.all(
+                color: context.pick(Colors.white, const Color(0xFF38456F)),
+              ),
               boxShadow: [
                 cssShadow(0, 3, 10, const Color(0x245B7ABB)),
-                cssShadow(0, -1, 2, const Color(0xCCFFFFFF)),
+                cssShadow(
+                  0,
+                  -1,
+                  2,
+                  context.pick(const Color(0xCCFFFFFF), Colors.transparent),
+                ),
               ],
             ),
             alignment: Alignment.center,
             child: back
-                ? const Icon(
+                ? Icon(
                     Icons.backspace_outlined,
                     size: 21,
-                    color: SheetSpec.keyInk,
+                    color: HomeSpec.accent(context),
                   )
                 : Text(
                     label,
                     style: HomeSpec.text(
+                      context,
                       22,
                       weight: FontWeight.w500,
-                      color: SheetSpec.keyInk,
+                      color: HomeSpec.accent(context),
                       height: 1,
                     ),
                   ),
@@ -929,7 +1004,9 @@ class _ActionButton extends StatelessWidget {
                 gradient: cssLinearGradient(
                   degrees: 66.28,
                   size: size,
-                  colors: const [Color(0xC75B7ABB), Color(0xC79CE4BE)],
+                  colors: context.isDark
+                      ? const [AppColors.darkCtaStart, AppColors.darkCtaEnd]
+                      : const [Color(0xC75B7ABB), Color(0xC79CE4BE)],
                   stops: const [0, 1],
                 ),
                 boxShadow: [cssShadow(0, 4, 10.8, const Color(0x40000000))],
@@ -947,6 +1024,7 @@ class _ActionButton extends StatelessWidget {
                   : Text(
                       label,
                       style: HomeSpec.text(
+                        context,
                         14,
                         weight: FontWeight.w600,
                         color: Colors.white,
@@ -1288,6 +1366,7 @@ class _TabLabel extends StatelessWidget {
           child: AnimatedDefaultTextStyle(
             duration: _anim(context, 180),
             style: HomeSpec.text(
+              context,
               15,
               weight: selected ? FontWeight.w800 : FontWeight.w300,
               color: Colors.white,
@@ -1601,6 +1680,7 @@ class _GoalSavingsSheetState extends ConsumerState<GoalSavingsSheet>
                 child: Text(
                   AppStrings.deleteGoal,
                   style: HomeSpec.text(
+                    context,
                     10,
                     weight: FontWeight.w600,
                     color: const Color(0xFFFFD2CF),
@@ -1627,6 +1707,7 @@ class _GoalSavingsSheetState extends ConsumerState<GoalSavingsSheet>
           child: Text(
             AppStrings.savedOf(saved.format(c), widget.goal.target.format(c)),
             style: HomeSpec.text(
+              context,
               10,
               weight: FontWeight.w500,
               color: SheetSpec.title,

@@ -2,7 +2,10 @@ import 'package:athena/app.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/assistant/application/chat_controller.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
+import 'package:athena/features/assistant/presentation/about_athena_dialog.dart';
 import 'package:athena/features/assistant/presentation/athena_chat_screen.dart';
+import 'package:athena/features/assistant/presentation/chat_parts.dart';
+import 'package:athena/features/assistant/presentation/offline_athena_sheet.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/home/presentation/home_screen.dart';
 import 'package:athena/l10n/app_strings.dart';
@@ -203,6 +206,104 @@ void main() {
     expect(copied, 'Answer 1 to ${AppStrings.chatSavePrompt}');
     expect(find.text(AppStrings.chatCopied), findsOneWidget);
   });
+
+  testWidgets('the menu lines up under its button, icons and labels in two '
+      'columns', (tester) async {
+    await _pumpApp(tester);
+    await _openChat(tester);
+    await _openMenu(tester);
+    final button = tester.getRect(
+      find.widgetWithIcon(ChatCircleButton, Icons.more_vert_rounded),
+    );
+    final items = find.byType(PopupMenuItem<String>);
+    expect(items, findsNWidgets(3));
+    final first = tester.getRect(items.first);
+    expect(first.right, closeTo(button.right, 0.5));
+    expect(first.top, greaterThan(button.bottom));
+
+    final icons = <double>{};
+    final labels = <double>{};
+    for (var i = 0; i < 3; i++) {
+      final item = items.at(i);
+      expect(tester.getSize(item).height, greaterThanOrEqualTo(48));
+      final icon = find.descendant(of: item, matching: find.byType(Icon));
+      final label = find.descendant(of: item, matching: find.byType(Text));
+      icons.add(tester.getRect(icon).left);
+      labels.add(tester.getRect(label).left);
+      expect(tester.getCenter(icon).dy, closeTo(tester.getCenter(label).dy, 1));
+    }
+    expect(icons, hasLength(1));
+    expect(labels, hasLength(1));
+  });
+
+  testWidgets('About Athena AI: one text column, a full-width OK that closes '
+      'it', (tester) async {
+    await _pumpApp(tester);
+    await _openChat(tester);
+    await _openMenu(tester);
+    await tester.tap(find.text(AppStrings.chatAbout));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AboutAthenaDialog);
+    final lefts = {
+      for (final s in [
+        AppStrings.chatAbout,
+        AppStrings.chatAboutNumbers,
+        AppStrings.chatAboutNumbersBody,
+        AppStrings.chatAboutPrivate,
+        AppStrings.chatAboutPrivateBody,
+        AppStrings.chatAboutTips,
+        AppStrings.chatAboutTipsBody,
+      ])
+        tester
+            .getRect(find.descendant(of: dialog, matching: find.text(s)))
+            .left,
+    };
+    expect(lefts, hasLength(1));
+
+    final ok = find.descendant(
+      of: dialog,
+      matching: find.byType(ChatWideButton),
+    );
+    final button = tester.getRect(ok);
+    final card = tester.getRect(
+      find.descendant(of: dialog, matching: find.byType(Material)).first,
+    );
+    expect(button.left - card.left, closeTo(20, 0.5));
+    expect(card.right - button.right, closeTo(20, 0.5));
+    expect(card.bottom - button.bottom, closeTo(20, 0.5));
+    expect(button.height, greaterThanOrEqualTo(44));
+    await tester.tap(ok);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+  });
+
+  testWidgets('the menu and About fit a small phone with large text', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _openChat(tester);
+    await _openMenu(tester);
+    tester.view.physicalSize = const Size(320, 568);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.tap(find.text(AppStrings.chatAbout));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AboutAthenaDialog);
+    final ok = find.descendant(
+      of: dialog,
+      matching: find.byType(ChatWideButton),
+    );
+    await tester.ensureVisible(ok);
+    await tester.pumpAndSettle();
+    await tester.tap(ok);
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+  });
+}
+
+Future<void> _openMenu(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.more_vert_rounded));
+  await tester.pumpAndSettle();
 }
 
 class _Failing implements AthenaChatRepository {
