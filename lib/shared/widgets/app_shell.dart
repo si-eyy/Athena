@@ -1,4 +1,5 @@
 import 'package:athena/core/router/app_router.dart';
+import 'package:athena/features/transactions/presentation/load_failed_card.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_ai_button.dart';
 import 'package:athena/shared/widgets/athena_scaffold.dart';
@@ -31,21 +32,28 @@ class AppShell extends StatelessWidget {
     return AthenaScaffold(
       body: navigationShell,
       // The pill and Athena's button, centred together and the same height.
-      floatingBottom: Row(
+      floatingBottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: FloatingNavPill(
-              items: items,
-              selectedIndex: navigationShell.currentIndex,
-              onChanged: (i) => navigationShell.goBranch(
-                i,
-                initialLocation: i == navigationShell.currentIndex,
+          // Profile works without the money figures.
+          LoadFailedCard(enabled: navigationShell.currentIndex != 3),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: FloatingNavPill(
+                  items: items,
+                  selectedIndex: navigationShell.currentIndex,
+                  onChanged: (i) => navigationShell.goBranch(
+                    i,
+                    initialLocation: i == navigationShell.currentIndex,
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: AthenaAiButton.gap),
+              AthenaAiButton(onPressed: () => context.push(AppRoutes.athena)),
+            ],
           ),
-          const SizedBox(width: AthenaAiButton.gap),
-          AthenaAiButton(onPressed: () => context.push(AppRoutes.athena)),
         ],
       ),
     );

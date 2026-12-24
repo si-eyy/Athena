@@ -8,6 +8,7 @@ import 'package:athena/features/household/application/household_controller.dart'
 import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
+import 'package:athena/features/transactions/application/page_status.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
@@ -41,6 +42,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final status = ref.watch(pageStatusProvider);
     final profile = ref.watch(myProfileProvider).value;
     final currency = currencyFor(profile?.currencyCode ?? kPhp.code);
     final hasPartner = ref.watch(householdProvider).value?.hasPartner ?? false;
@@ -61,167 +63,172 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     void openWallet() => context.go(AppRoutes.wallet);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            HomeSpec.pageTop(context),
-            HomeSpec.pageTop(context),
-            HomeSpec.pageBottom(context),
-          ],
-          stops: [0, 0.88, 1],
+    return SkeletonScope(
+      show: status != PageStatus.ready,
+      animate: status == PageStatus.loading,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              HomeSpec.pageTop(context),
+              HomeSpec.pageTop(context),
+              HomeSpec.pageBottom(context),
+            ],
+            stops: [0, 0.88, 1],
+          ),
         ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final scale = math.min(box.maxWidth / HomeScreen.frameWidth, 1.25);
-          final insets = MediaQuery.paddingOf(context);
-          // Figma's frame includes a 44 px status bar; the real one varies.
-          // Figma's button would sit 4 px under it; 10 more gives the same
-          // 14 px above the button as between it and the balance card.
-          final top = insets.top / scale + 10;
-          return TopBarTint(
-            page: HomeSpec.pageTop(context),
-            header: TopBarHeader(
-              left:
-                  (box.maxWidth - HomeScreen.frameWidth * scale) / 2 +
-                  -4 * scale,
-              width: 397 * scale,
-              bottom: (288 - 44 + top) * scale,
-              colors: HomeSpec.header(context),
-            ),
-            child: SingleChildScrollView(
-              child: Center(
-                child: SizedBox(
-                  width: HomeScreen.frameWidth * scale,
-                  child: FittedBox(
-                    fit: BoxFit.fitWidth,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: HomeScreen.frameWidth,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Header(
-                            top: top,
-                            greeting: greeting,
-                            total: summary.totalBalance,
-                            currency: currency,
-                            onPartner: () => showPartnerSheet(context),
-                            onAdd: () => showAddEntrySheet(context),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _Stagger(
-                                  index: 0,
-                                  child: Row(
-                                    children: [
-                                      HomeStatCard(
-                                        label: AppStrings.incomeLabel,
-                                        amount: summary.income,
-                                        currency: currency,
-                                        color: HomeSpec.green(context),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      HomeStatCard(
-                                        label: AppStrings.expensesLabel,
-                                        amount: summary.expenses,
-                                        currency: currency,
-                                        color: HomeSpec.red(context),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      HomeStatCard(
-                                        label: AppStrings.balanceLabel,
-                                        amount: summary.balance,
-                                        currency: currency,
-                                        color: summary.balance.isNegative
-                                            ? HomeSpec.red(context)
-                                            : HomeSpec.green(context),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (hasPartner) ...[
-                                  const SizedBox(height: 8),
-                                  SizedBox(
-                                    width: 349,
-                                    child: SegmentedTabs(
-                                      labels: const [
-                                        AppStrings.mySpending,
-                                        AppStrings.ourSpending,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final scale = math.min(box.maxWidth / HomeScreen.frameWidth, 1.25);
+            final insets = MediaQuery.paddingOf(context);
+            // Figma's frame includes a 44 px status bar; the real one varies.
+            // Figma's button would sit 4 px under it; 10 more gives the same
+            // 14 px above the button as between it and the balance card.
+            final top = insets.top / scale + 10;
+            return TopBarTint(
+              page: HomeSpec.pageTop(context),
+              header: TopBarHeader(
+                left:
+                    (box.maxWidth - HomeScreen.frameWidth * scale) / 2 +
+                    -4 * scale,
+                width: 397 * scale,
+                bottom: (288 - 44 + top) * scale,
+                colors: HomeSpec.header(context),
+              ),
+              child: SingleChildScrollView(
+                child: Center(
+                  child: SizedBox(
+                    width: HomeScreen.frameWidth * scale,
+                    child: FittedBox(
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: HomeScreen.frameWidth,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Header(
+                              top: top,
+                              greeting: greeting,
+                              total: summary.totalBalance,
+                              currency: currency,
+                              onPartner: () => showPartnerSheet(context),
+                              onAdd: () => showAddEntrySheet(context),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _Stagger(
+                                    index: 0,
+                                    child: Row(
+                                      children: [
+                                        HomeStatCard(
+                                          label: AppStrings.incomeLabel,
+                                          amount: summary.income,
+                                          currency: currency,
+                                          color: HomeSpec.green(context),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        HomeStatCard(
+                                          label: AppStrings.expensesLabel,
+                                          amount: summary.expenses,
+                                          currency: currency,
+                                          color: HomeSpec.red(context),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        HomeStatCard(
+                                          label: AppStrings.balanceLabel,
+                                          amount: summary.balance,
+                                          currency: currency,
+                                          color: summary.balance.isNegative
+                                              ? HomeSpec.red(context)
+                                              : HomeSpec.green(context),
+                                        ),
                                       ],
-                                      selectedIndex: scope == Scope.mine
-                                          ? 0
-                                          : 1,
-                                      onChanged: (i) => ref
-                                          .read(scopeProvider.notifier)
-                                          .select(
-                                            i == 0 ? Scope.mine : Scope.ours,
-                                          ),
                                     ),
                                   ),
-                                ],
-                                const SizedBox(height: 8),
-                                _Stagger(
-                                  index: 1,
-                                  child: Row(
-                                    children: [
-                                      HomeSavingsCard(onPressed: openWallet),
-                                      const SizedBox(width: 8),
-                                      HomePaymentDueCard(
-                                        due: summary.paymentDue,
-                                        // Pay Now opens the bills; with none
-                                        // due, Add Bill opens To Pay.
-                                        onPressed: summary.paymentDue == null
-                                            ? () => showAddToPaySheet(context)
-                                            : openWallet,
+                                  if (hasPartner) ...[
+                                    const SizedBox(height: 8),
+                                    SizedBox(
+                                      width: 349,
+                                      child: SegmentedTabs(
+                                        labels: const [
+                                          AppStrings.mySpending,
+                                          AppStrings.ourSpending,
+                                        ],
+                                        selectedIndex: scope == Scope.mine
+                                            ? 0
+                                            : 1,
+                                        onChanged: (i) => ref
+                                            .read(scopeProvider.notifier)
+                                            .select(
+                                              i == 0 ? Scope.mine : Scope.ours,
+                                            ),
                                       ),
-                                    ],
+                                    ),
+                                  ],
+                                  const SizedBox(height: 8),
+                                  _Stagger(
+                                    index: 1,
+                                    child: Row(
+                                      children: [
+                                        HomeSavingsCard(onPressed: openWallet),
+                                        const SizedBox(width: 8),
+                                        HomePaymentDueCard(
+                                          due: summary.paymentDue,
+                                          // Pay Now opens the bills; with none
+                                          // due, Add Bill opens To Pay.
+                                          onPressed: summary.paymentDue == null
+                                              ? () => showAddToPaySheet(context)
+                                              : openWallet,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 9),
-                                _Stagger(
-                                  index: 2,
-                                  child: HomeSpendingCard(
-                                    summary: summary,
-                                    currency: currency,
-                                    categoryNames: names,
+                                  const SizedBox(height: 9),
+                                  _Stagger(
+                                    index: 2,
+                                    child: HomeSpendingCard(
+                                      summary: summary,
+                                      currency: currency,
+                                      categoryNames: names,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                _Stagger(
-                                  index: 3,
-                                  child: HomeRecentCard(
-                                    rows: recent,
-                                    currency: currency,
-                                    categoryNames: names,
-                                    expanded: _expanded,
-                                    canExpand: summary.recent.length > 1,
-                                    onToggle: () =>
-                                        setState(() => _expanded = !_expanded),
+                                  const SizedBox(height: 10),
+                                  _Stagger(
+                                    index: 3,
+                                    child: HomeRecentCard(
+                                      rows: recent,
+                                      currency: currency,
+                                      categoryNames: names,
+                                      expanded: _expanded,
+                                      canExpand: summary.recent.length > 1,
+                                      onToggle: () => setState(
+                                        () => _expanded = !_expanded,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                // Figma leaves 97 px under the last card for
-                                // the floating nav bar.
-                                SizedBox(height: 97 + insets.bottom / scale),
-                              ],
+                                  // Figma leaves 97 px under the last card for
+                                  // the floating nav bar.
+                                  SizedBox(height: 97 + insets.bottom / scale),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -294,14 +301,19 @@ class _Header extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  greeting,
-                  maxLines: 1,
-                  style: HomeSpec.text(
-                    context,
-                    26,
-                    weight: FontWeight.w800,
-                    color: Colors.white,
+                child: Bone(
+                  width: 178,
+                  radius: 8,
+                  onHeader: true,
+                  child: Text(
+                    greeting,
+                    maxLines: 1,
+                    style: HomeSpec.text(
+                      context,
+                      26,
+                      weight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),

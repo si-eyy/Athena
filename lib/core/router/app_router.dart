@@ -11,6 +11,7 @@ import 'package:athena/features/profile/presentation/profile_screen.dart';
 import 'package:athena/features/statistics/presentation/statistics_screen.dart';
 import 'package:athena/features/wallet/presentation/wallet_screen.dart';
 import 'package:athena/shared/widgets/app_shell.dart';
+import 'package:athena/shared/widgets/tab_transition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,6 +74,21 @@ class _SessionRefresh extends ChangeNotifier {
   }
 }
 
+/// Cross-fades in, for the moments that are not a step deeper: the opening
+/// giving way to the first screen, and arriving in the app.
+CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) =>
+    CustomTransitionPage(
+      key: state.pageKey,
+      transitionDuration: const Duration(milliseconds: 420),
+      reverseTransitionDuration: const Duration(milliseconds: 260),
+      child: child,
+      transitionsBuilder: (context, animation, secondary, child) =>
+          FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
+          ),
+    );
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionRefresh(ref);
   ref.onDispose(refresh.dispose);
@@ -91,7 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.signUp,
-        builder: (context, state) => const SignUpScreen(),
+        pageBuilder: (context, state) => _fadePage(state, const SignUpScreen()),
       ),
       GoRoute(
         path: AppRoutes.signIn,
@@ -111,7 +127,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingScreen(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const OnboardingScreen()),
       ),
       GoRoute(
         path: AppRoutes.athena,
@@ -139,8 +156,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           },
         ),
       ),
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(navigationShell: shell),
+      StatefulShellRoute(
+        pageBuilder: (context, state, shell) =>
+            _fadePage(state, AppShell(navigationShell: shell)),
+        navigatorContainerBuilder: (context, shell, children) =>
+            TabTransition(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             routes: [

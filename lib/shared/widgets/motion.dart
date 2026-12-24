@@ -256,3 +256,23 @@ class _PressMotionState extends State<PressMotion> {
     );
   }
 }
+
+/// Eases to its child's new height when rows come or go. With "reduce
+/// motion" on it takes the new height at once (AnimatedSize itself fails
+/// when given no duration).
+class GrowMotion extends StatelessWidget {
+  const GrowMotion({required this.duration, required this.child, super.key});
+
+  final Duration duration;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Motion.reduced(context)
+      ? child
+      : AnimatedSize(
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}

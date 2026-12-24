@@ -2,6 +2,7 @@ import 'package:athena/app.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/auth/data/supabase_auth_repository.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
+import 'package:athena/features/auth/presentation/splash_screen.dart';
 import 'package:athena/features/auth/domain/auth_validation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -276,7 +277,7 @@ void main() {
         profiles: profiles,
         initial: AppSession.launching,
       );
-      await tester.pump(const Duration(milliseconds: 1600));
+      await tester.pump(SplashScreen.startLimit);
       await tester.pumpAndSettle();
       expect(find.text('Hello!'), findsOneWidget);
     });

@@ -92,13 +92,11 @@ void main() {
   });
 
   group('app flow', () {
-    testWidgets('splash leads to sign up after about 1.5 seconds', (
-      tester,
-    ) async {
+    testWidgets('splash leads to sign up', (tester) async {
       setScreen(tester, 390);
       await tester.pumpWidget(app(AppSession.launching));
       expect(find.byType(SplashScreen), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1600));
+      await tester.pump(SplashScreen.startLimit);
       await tester.pumpAndSettle();
       expect(find.text('Create an account'), findsOneWidget);
     });

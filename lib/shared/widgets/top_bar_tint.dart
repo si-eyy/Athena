@@ -50,14 +50,16 @@ class TopBarTint extends StatefulWidget {
     statusBarBrightness: Brightness.dark, // iOS: the bar behind is dark
   );
 
+  /// Dark clock and battery, for light pages.
+  static const SystemUiOverlayStyle onLight = SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  );
+
   /// Dark clock and battery on light pages, white ones in dark mode.
-  static SystemUiOverlayStyle onPage(BuildContext context) => context.isDark
-      ? onHeader
-      : const SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        );
+  static SystemUiOverlayStyle onPage(BuildContext context) =>
+      context.isDark ? onHeader : onLight;
 
   @override
   State<TopBarTint> createState() => _TopBarTintState();

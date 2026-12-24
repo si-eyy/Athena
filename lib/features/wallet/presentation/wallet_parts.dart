@@ -8,6 +8,7 @@ import 'package:athena/features/wallet/presentation/money_sheets.dart'
     show CheckPainter;
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
+import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 
 /// Values from the Figma frame "Wallet/Landing Page Private" (144:3297).
@@ -171,16 +172,21 @@ class _Glass extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: CountUpMoney(
-                    value: total,
-                    currency: currency,
-                    style: HomeSpec.text(
-                      context,
-                      32,
-                      weight: FontWeight.w800,
-                      color: total.isNegative
-                          ? const Color(0xFFFFD2CF)
-                          : Colors.white,
+                  child: Bone(
+                    width: 168,
+                    radius: 8,
+                    onHeader: true,
+                    child: CountUpMoney(
+                      value: total,
+                      currency: currency,
+                      style: HomeSpec.text(
+                        context,
+                        32,
+                        weight: FontWeight.w800,
+                        color: total.isNegative
+                            ? const Color(0xFFFFD2CF)
+                            : Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -188,13 +194,16 @@ class _Glass extends StatelessWidget {
               Positioned(
                 left: 16,
                 top: 76,
-                child: Text(
-                  currency.name,
-                  style: HomeSpec.text(
-                    context,
-                    12,
-                    weight: FontWeight.w600,
-                    color: HomeSpec.balanceLabel,
+                child: Bone(
+                  onHeader: true,
+                  child: Text(
+                    currency.name,
+                    style: HomeSpec.text(
+                      context,
+                      12,
+                      weight: FontWeight.w600,
+                      color: HomeSpec.balanceLabel,
+                    ),
                   ),
                 ),
               ),
@@ -899,6 +908,44 @@ class WalletMemberFilter extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row that has not loaded, on the same 350 x 54 card. Bills and goals
+/// keep room for the [note] under theirs.
+class WalletRowBone extends StatelessWidget {
+  const WalletRowBone({super.key, this.note = false});
+
+  final bool note;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 350,
+    height: note ? 70 : 54,
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: Container(
+        height: 54,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: WalletSpec.rowCard(context),
+        child: const Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Bone(solid: true, child: SizedBox(width: 104, height: 10)),
+                  SizedBox(height: 8),
+                  Bone(solid: true, child: SizedBox(width: 142, height: 7)),
+                ],
+              ),
+            ),
+            Bone(solid: true, child: SizedBox(width: 58, height: 10)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// The grey line shown when a section has no rows yet.

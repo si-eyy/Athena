@@ -8,6 +8,7 @@ import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
 import 'package:athena/shared/widgets/motion.dart';
+import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 
 /// Values from the Figma frame "Home/Landing Page Private" (node 144:3110).
@@ -216,28 +217,36 @@ class HomeBalanceCard extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: CountUpMoney(
-                    value: total,
-                    currency: currency,
-                    style: HomeSpec.text(
-                      context,
-                      32,
-                      weight: FontWeight.w800,
-                      color: total.isNegative
-                          ? const Color(0xFFFFD2CF)
-                          : Colors.white,
+                  child: Bone(
+                    width: 168,
+                    radius: 8,
+                    onHeader: true,
+                    child: CountUpMoney(
+                      value: total,
+                      currency: currency,
+                      style: HomeSpec.text(
+                        context,
+                        32,
+                        weight: FontWeight.w800,
+                        color: total.isNegative
+                            ? const Color(0xFFFFD2CF)
+                            : Colors.white,
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 8.3),
-              Text(
-                currency.name,
-                style: HomeSpec.text(
-                  context,
-                  12,
-                  weight: FontWeight.w600,
-                  color: HomeSpec.balanceLabel,
+              Bone(
+                onHeader: true,
+                child: Text(
+                  currency.name,
+                  style: HomeSpec.text(
+                    context,
+                    12,
+                    weight: FontWeight.w600,
+                    color: HomeSpec.balanceLabel,
+                  ),
                 ),
               ),
             ],
@@ -348,14 +357,17 @@ class HomeStatCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: CountUpMoney(
-              value: amount,
-              currency: currency,
-              style: HomeSpec.text(
-                context,
-                18,
-                weight: FontWeight.w600,
-                color: color,
+            child: Bone(
+              width: 68,
+              child: CountUpMoney(
+                value: amount,
+                currency: currency,
+                style: HomeSpec.text(
+                  context,
+                  18,
+                  weight: FontWeight.w600,
+                  color: color,
+                ),
               ),
             ),
           ),
@@ -469,6 +481,8 @@ class HomePaymentDueCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = due?.item;
+    // Until the bills load, whether this pays or adds one is not known.
+    final loading = SkeletonScope.showing(context);
     final dateColor = due?.isOverdue ?? false
         ? HomeSpec.red(context)
         : context.fade(0xDB);
@@ -523,16 +537,19 @@ class HomePaymentDueCard extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                item == null
-                    ? AppStrings.nothingDue
-                    : AppStrings.dayMonth(item.dueDate),
-                maxLines: 1,
-                style: HomeSpec.text(
-                  context,
-                  20,
-                  weight: FontWeight.w800,
-                  color: dateColor,
+              child: Bone(
+                width: 86,
+                child: Text(
+                  item == null
+                      ? AppStrings.nothingDue
+                      : AppStrings.dayMonth(item.dueDate),
+                  maxLines: 1,
+                  style: HomeSpec.text(
+                    context,
+                    20,
+                    weight: FontWeight.w800,
+                    color: dateColor,
+                  ),
                 ),
               ),
             ),
@@ -546,7 +563,7 @@ class HomePaymentDueCard extends StatelessWidget {
               child: Semantics(
                 button: true,
                 child: GestureDetector(
-                  onTap: onPressed,
+                  onTap: loading ? null : onPressed,
                   child: Container(
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -566,14 +583,17 @@ class HomePaymentDueCard extends StatelessWidget {
                         cssShadow(0, 1, 1.8, const Color(0x40000000)),
                       ],
                     ),
-                    child: Text(
-                      item == null ? AppStrings.addBill : AppStrings.payNow,
-                      style: HomeSpec.text(
-                        context,
-                        12,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                        height: 22 / 12,
+                    child: Bone(
+                      onHeader: true,
+                      child: Text(
+                        item == null ? AppStrings.addBill : AppStrings.payNow,
+                        style: HomeSpec.text(
+                          context,
+                          12,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 22 / 12,
+                        ),
                       ),
                     ),
                   ),
@@ -604,6 +624,7 @@ class HomeSpendingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cats = summary.categories;
     final progress = summary.progress;
+    final loading = SkeletonScope.showing(context);
     return Container(
       width: 348,
       decoration: BoxDecoration(
@@ -676,21 +697,27 @@ class HomeSpendingCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    for (var i = 0; i < cats.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 7),
-                      EntranceMotion(
-                        delay: Duration(milliseconds: 200 + 50 * i),
-                        offsetY: 0,
-                        child: _LegendLine(
-                          color: AppColors
-                              .categories[i % AppColors.categories.length],
-                          label:
-                              categoryNames[cats[i].categoryId] ??
-                              cats[i].categoryId,
-                          percent: displayPercent(cats[i].shareBps),
+                    if (loading)
+                      for (var i = 0; i < AppColors.categories.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 7),
+                        LegendBone(index: i, height: 12),
+                      ]
+                    else
+                      for (var i = 0; i < cats.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 7),
+                        EntranceMotion(
+                          delay: Duration(milliseconds: 200 + 50 * i),
+                          offsetY: 0,
+                          child: _LegendLine(
+                            color: AppColors
+                                .categories[i % AppColors.categories.length],
+                            label:
+                                categoryNames[cats[i].categoryId] ??
+                                cats[i].categoryId,
+                            percent: displayPercent(cats[i].shareBps),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
                   ],
                 ),
               ),
@@ -702,20 +729,30 @@ class HomeSpendingCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  progress.spent.format(currency, showFraction: false),
-                  style: HomeSpec.text(
-                    context,
-                    9,
-                    color: HomeSpec.muted(context),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Bone(
+                    width: 38,
+                    child: Text(
+                      progress.spent.format(currency, showFraction: false),
+                      style: HomeSpec.text(
+                        context,
+                        9,
+                        color: HomeSpec.muted(context),
+                      ),
+                    ),
                   ),
                 ),
               ),
-              Text(
-                AppStrings.totalOf(
-                  progress.total.format(currency, showFraction: false),
+              Bone(
+                width: 58,
+                align: Alignment.centerRight,
+                child: Text(
+                  AppStrings.totalOf(
+                    progress.total.format(currency, showFraction: false),
+                  ),
+                  style: HomeSpec.text(context, 9, weight: FontWeight.w700),
                 ),
-                style: HomeSpec.text(context, 9, weight: FontWeight.w700),
               ),
             ],
           ),
@@ -723,6 +760,38 @@ class HomeSpendingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A chart legend line that has not loaded: dot, name and percent.
+class LegendBone extends StatelessWidget {
+  const LegendBone({required this.index, required this.height, super.key});
+
+  final int index;
+  final double height;
+
+  /// Names of uneven length, so it reads as a list and not a block.
+  static const _widths = [74.0, 58.0, 84.0, 52.0, 66.0, 78.0, 48.0];
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Row(
+      children: [
+        const Bone(
+          solid: true,
+          radius: 4,
+          child: SizedBox(width: 8, height: 8),
+        ),
+        const SizedBox(width: 6),
+        Bone(
+          solid: true,
+          child: SizedBox(width: _widths[index % _widths.length], height: 7),
+        ),
+        const Spacer(),
+        const Bone(solid: true, child: SizedBox(width: 20, height: 7)),
+      ],
+    ),
+  );
 }
 
 class _LegendLine extends StatelessWidget {
@@ -807,10 +876,13 @@ class HomeDonut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shares = [for (final c in categories) c.shareBps];
+    final loading = SkeletonScope.showing(context);
     return SizedBox(
       width: 140,
       height: 140,
       child: TweenAnimationBuilder<double>(
+        // Sweeps in again once there are slices to show.
+        key: ValueKey(loading),
         tween: Tween(begin: 0, end: 1),
         duration: Motion.reduced(context)
             ? Duration.zero
@@ -824,37 +896,52 @@ class HomeDonut extends StatelessWidget {
           ),
           child: child,
         ),
-        // Figma sits the label 2.5 px above the ring's center.
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: Center(
-            child: SizedBox(
-              width: 84,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      center,
-                      maxLines: 1,
-                      style: HomeSpec.text(
-                        context,
-                        13,
-                        weight: FontWeight.w800,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // The ring's 21 px, inside its outline.
+            const Bone.ring(inset: 0.5, thickness: 20),
+            // Figma sits the label 2.5 px above the ring's center.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 5),
+              child: Center(
+                child: SizedBox(
+                  width: 84,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Bone(
+                          width: 48,
+                          align: Alignment.center,
+                          child: Text(
+                            center,
+                            maxLines: 1,
+                            style: HomeSpec.text(
+                              context,
+                              13,
+                              weight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 2),
+                      Text(
+                        AppStrings.totalSpentThisMonth,
+                        textAlign: TextAlign.center,
+                        style: HomeSpec.text(
+                          context,
+                          7.5,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    AppStrings.totalSpentThisMonth,
-                    textAlign: TextAlign.center,
-                    style: HomeSpec.text(context, 7.5, weight: FontWeight.w500),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -935,6 +1022,7 @@ class HomeRecentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loading = SkeletonScope.showing(context);
     return Container(
       width: 348,
       decoration: BoxDecoration(
@@ -943,12 +1031,8 @@ class HomeRecentCard extends StatelessWidget {
         border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
       padding: const EdgeInsets.fromLTRB(19, 19, 19, 30),
-      child: AnimatedSize(
-        duration: Motion.reduced(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 280),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topCenter,
+      child: GrowMotion(
+        duration: const Duration(milliseconds: 280),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -964,7 +1048,9 @@ class HomeRecentCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            if (rows.isEmpty)
+            if (loading)
+              const _TransactionBone()
+            else if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(left: 2),
                 child: Text(
@@ -1068,6 +1154,34 @@ class _ArrowPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ArrowPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// A transaction that has not loaded, the height of a real one.
+class _TransactionBone extends StatelessWidget {
+  const _TransactionBone();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(
+    height: 29,
+    child: Padding(
+      padding: EdgeInsets.only(left: 2, right: 15),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Bone(solid: true, child: SizedBox(width: 96, height: 9)),
+                Bone(solid: true, child: SizedBox(width: 128, height: 7)),
+              ],
+            ),
+          ),
+          Bone(solid: true, child: SizedBox(width: 52, height: 9)),
+        ],
+      ),
+    ),
+  );
 }
 
 class _TransactionLine extends StatelessWidget {

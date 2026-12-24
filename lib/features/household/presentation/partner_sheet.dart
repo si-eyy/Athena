@@ -9,6 +9,7 @@ import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/app_bottom_sheet.dart';
 import 'package:athena/shared/widgets/app_text_field.dart';
 import 'package:athena/shared/widgets/glass_card.dart';
+import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,7 +96,9 @@ class _PartnerSheetState extends ConsumerState<PartnerSheet> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final household = ref.watch(householdProvider).value;
+    final loaded = ref.watch(householdProvider);
+    final household = loaded.value;
+    final loading = loaded.isLoading && !loaded.hasError && household == null;
     final hasPartner = household?.hasPartner ?? false;
     final isOwner =
         household?.members.any(
@@ -133,7 +136,29 @@ class _PartnerSheetState extends ConsumerState<PartnerSheet> {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              if (household == null) ...[
+              if (loading)
+                const SkeletonScope(
+                  show: true,
+                  child: Column(
+                    children: [
+                      Bone(
+                        solid: true,
+                        onHeader: true,
+                        radius: AppRadius.input,
+                        child: SizedBox(width: double.infinity, height: 44),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                      Bone(
+                        solid: true,
+                        onHeader: true,
+                        radius: AppRadius.input,
+                        child: SizedBox(width: double.infinity, height: 44),
+                      ),
+                      SizedBox(height: AppSpacing.md),
+                    ],
+                  ),
+                ),
+              if (household == null && !loading) ...[
                 _GlassButton(
                   label: AppStrings.createHousehold,
                   onPressed: _busy
@@ -142,7 +167,7 @@ class _PartnerSheetState extends ConsumerState<PartnerSheet> {
                 ),
                 const SizedBox(height: AppSpacing.sm),
               ],
-              if (!hasPartner) ...[
+              if (!hasPartner && !loading) ...[
                 if (!_joining)
                   _GlassButton(
                     label: AppStrings.joinWithCode,

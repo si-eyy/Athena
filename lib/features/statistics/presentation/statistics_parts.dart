@@ -10,6 +10,7 @@ import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_banner.dart';
 import 'package:athena/shared/widgets/motion.dart';
+import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
 
 /// Values from the Figma frames "Statistics Daily Solo" (155:577) and
@@ -245,16 +246,20 @@ class StatsModeChip extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       children: [...previous, ?current],
                     ),
-                    child: Text(
-                      text,
+                    child: Bone(
                       key: ValueKey(text),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StatsSpec.text(
-                        context,
-                        12,
-                        weight: FontWeight.w700,
-                        color: Colors.white,
+                      width: 148,
+                      onHeader: true,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StatsSpec.text(
+                          context,
+                          12,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
@@ -290,6 +295,7 @@ class StatsSpendingCard extends StatelessWidget {
     final snap = stats.snapshot;
     final hasBudget = snap.planned.isPositive;
     final (statusInk, _) = StatsSpec.status(context, snap.status);
+    final loading = SkeletonScope.showing(context);
     return Container(
       width: 358,
       decoration: StatsSpec.card(context),
@@ -353,16 +359,22 @@ class StatsSpendingCard extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    for (var i = 0; i < stats.categories.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 5),
-                      _LegendRow(
-                        color: StatsSpec.category(i),
-                        name:
-                            categoryNames[stats.categories[i].categoryId] ??
-                            stats.categories[i].categoryId,
-                        percent: displayPercent(stats.categories[i].shareBps),
-                      ),
-                    ],
+                    if (loading)
+                      for (var i = 0; i < StatsSpec.categories.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 5),
+                        LegendBone(index: i, height: 12),
+                      ]
+                    else
+                      for (var i = 0; i < stats.categories.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 5),
+                        _LegendRow(
+                          color: StatsSpec.category(i),
+                          name:
+                              categoryNames[stats.categories[i].categoryId] ??
+                              stats.categories[i].categoryId,
+                          percent: displayPercent(stats.categories[i].shareBps),
+                        ),
+                      ],
                   ],
                 ),
               ),
@@ -372,24 +384,31 @@ class StatsSpendingCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  hasBudget
-                      ? AppStrings.ofPeriodBudget(displayPercent(snap.pctBps))
-                      : AppStrings.noPeriodBudget,
-                  style: StatsSpec.text(
-                    context,
-                    9,
-                    weight: FontWeight.w700,
-                    color: StatsSpec.slate(context),
+                child: Bone(
+                  width: 92,
+                  child: Text(
+                    hasBudget
+                        ? AppStrings.ofPeriodBudget(displayPercent(snap.pctBps))
+                        : AppStrings.noPeriodBudget,
+                    style: StatsSpec.text(
+                      context,
+                      9,
+                      weight: FontWeight.w700,
+                      color: StatsSpec.slate(context),
+                    ),
                   ),
                 ),
               ),
-              Text(
-                hasBudget
-                    ? '${StatsSpec.whole(snap.spent, currency)} / '
-                          '${StatsSpec.whole(snap.planned, currency)}'
-                    : StatsSpec.whole(snap.spent, currency),
-                style: StatsSpec.text(context, 9, weight: FontWeight.w800),
+              Bone(
+                width: 64,
+                align: Alignment.centerRight,
+                child: Text(
+                  hasBudget
+                      ? '${StatsSpec.whole(snap.spent, currency)} / '
+                            '${StatsSpec.whole(snap.planned, currency)}'
+                      : StatsSpec.whole(snap.spent, currency),
+                  style: StatsSpec.text(context, 9, weight: FontWeight.w800),
+                ),
               ),
             ],
           ),
@@ -481,6 +500,7 @@ class StatsDonut extends StatelessWidget {
               ),
             ),
           ),
+          const Bone.ring(thickness: _RingPainter.stroke),
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -498,9 +518,17 @@ class StatsDonut extends StatelessWidget {
                 width: 64,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    StatsSpec.whole(total, currency),
-                    style: StatsSpec.text(context, 13, weight: FontWeight.w800),
+                  child: Bone(
+                    width: 44,
+                    align: Alignment.center,
+                    child: Text(
+                      StatsSpec.whole(total, currency),
+                      style: StatsSpec.text(
+                        context,
+                        13,
+                        weight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -637,21 +665,25 @@ class StatsMemberCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: StatsSpec.avatar(context),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: StatsSpec.text(
-                    context,
-                    11,
-                    weight: FontWeight.w800,
-                    color: StatsSpec.steel(context),
+              Bone(
+                solid: true,
+                radius: 15,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: StatsSpec.avatar(context),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    initial,
+                    style: StatsSpec.text(
+                      context,
+                      11,
+                      weight: FontWeight.w800,
+                      color: StatsSpec.steel(context),
+                    ),
                   ),
                 ),
               ),
@@ -660,28 +692,33 @@ class StatsMemberCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StatsSpec.text(
-                        context,
-                        14,
-                        weight: FontWeight.w800,
+                    Bone(
+                      width: 84,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StatsSpec.text(
+                          context,
+                          14,
+                          weight: FontWeight.w800,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      hasBudget
-                          ? AppStrings.budgetOf(StatsSpec.whole(r.budget, c))
-                          : AppStrings.noBudgetCaps,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StatsSpec.text(
-                        context,
-                        9,
-                        weight: FontWeight.w700,
-                        color: StatsSpec.slate(context),
+                    Bone(
+                      child: Text(
+                        hasBudget
+                            ? AppStrings.budgetOf(StatsSpec.whole(r.budget, c))
+                            : AppStrings.noBudgetCaps,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StatsSpec.text(
+                          context,
+                          9,
+                          weight: FontWeight.w700,
+                          color: StatsSpec.slate(context),
+                        ),
                       ),
                     ),
                   ],
@@ -703,17 +740,20 @@ class StatsMemberCard extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: CountUpMoney(
-              value: r.spent,
-              currency: c,
-              showFraction: false,
-              style: StatsSpec.text(
-                context,
-                21,
-                weight: FontWeight.w800,
-                color: r.status == BudgetStatus.overspending
-                    ? StatsSpec.red(context)
-                    : StatsSpec.navy(context),
+            child: Bone(
+              width: 92,
+              child: CountUpMoney(
+                value: r.spent,
+                currency: c,
+                showFraction: false,
+                style: StatsSpec.text(
+                  context,
+                  21,
+                  weight: FontWeight.w800,
+                  color: r.status == BudgetStatus.overspending
+                      ? StatsSpec.red(context)
+                      : StatsSpec.navy(context),
+                ),
               ),
             ),
           ),
@@ -721,13 +761,16 @@ class StatsMemberCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  hasBudget
-                      ? AppStrings.usedPct(displayPercent(r.pctBps))
-                      : AppStrings.status(BudgetStatus.noBudget),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: StatsSpec.text(context, 10, weight: FontWeight.w800),
+                child: Bone(
+                  width: 56,
+                  child: Text(
+                    hasBudget
+                        ? AppStrings.usedPct(displayPercent(r.pctBps))
+                        : AppStrings.status(BudgetStatus.noBudget),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: StatsSpec.text(context, 10, weight: FontWeight.w800),
+                  ),
                 ),
               ),
               if (hasBudget)
@@ -746,42 +789,51 @@ class StatsMemberCard extends StatelessWidget {
           const SizedBox(height: 6),
           StatsBar(fillBps: fill, color: ink),
           const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: soft,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    AppStrings.status(r.status),
-                    style: StatsSpec.text(
-                      context,
-                      9,
-                      weight: FontWeight.w800,
+          Bone(
+            solid: true,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: soft,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
                       color: ink,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      AppStrings.status(r.status),
+                      style: StatsSpec.text(
+                        context,
+                        9,
+                        weight: FontWeight.w800,
+                        color: ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              Icon(
-                top == null ? Icons.category_rounded : categoryIcon(top),
-                size: 13,
-                color: const Color(0xFFF47B45),
+              Bone(
+                solid: true,
+                child: Icon(
+                  top == null ? Icons.category_rounded : categoryIcon(top),
+                  size: 13,
+                  color: const Color(0xFFF47B45),
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -798,14 +850,17 @@ class StatsMemberCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 1),
-                    Text(
-                      top ?? AppStrings.nothingSpent,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: StatsSpec.text(
-                        context,
-                        10,
-                        weight: FontWeight.w700,
+                    Bone(
+                      width: 78,
+                      child: Text(
+                        top ?? AppStrings.nothingSpent,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: StatsSpec.text(
+                          context,
+                          10,
+                          weight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -849,13 +904,21 @@ class StatsSnapshotCard extends StatelessWidget {
           style: StatsSpec.text(context, 9, color: StatsSpec.slate(context)),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          style: StatsSpec.text(
-            context,
-            14,
-            weight: FontWeight.w800,
-            color: color,
+        Bone(
+          width: 58,
+          align: switch (a) {
+            CrossAxisAlignment.start => Alignment.centerLeft,
+            CrossAxisAlignment.end => Alignment.centerRight,
+            _ => Alignment.center,
+          },
+          child: Text(
+            value,
+            style: StatsSpec.text(
+              context,
+              14,
+              weight: FontWeight.w800,
+              color: color,
+            ),
           ),
         ),
       ],
@@ -877,15 +940,18 @@ class StatsSnapshotCard extends StatelessWidget {
                   style: StatsSpec.text(context, 12, weight: FontWeight.w800),
                 ),
               ),
-              Text(
-                s.planned.isPositive
-                    ? AppStrings.usedPct(displayPercent(s.pctBps))
-                    : AppStrings.status(BudgetStatus.noBudget),
-                style: StatsSpec.text(
-                  context,
-                  10,
-                  weight: FontWeight.w800,
-                  color: StatsSpec.steel(context),
+              Bone(
+                align: Alignment.centerRight,
+                child: Text(
+                  s.planned.isPositive
+                      ? AppStrings.usedPct(displayPercent(s.pctBps))
+                      : AppStrings.status(BudgetStatus.noBudget),
+                  style: StatsSpec.text(
+                    context,
+                    10,
+                    weight: FontWeight.w800,
+                    color: StatsSpec.steel(context),
+                  ),
                 ),
               ),
             ],

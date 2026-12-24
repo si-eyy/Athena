@@ -28,6 +28,7 @@ abstract final class AppStrings {
   static const String keypadTimes = 'Times';
   static const String keypadDivide = 'Divided by';
   static const String loading = 'Loading';
+  static const String loadFailedTitle = "Your budget didn't load";
 
   static const String distribution = 'Distribution';
   static const String thisMonth = 'This Month';
@@ -111,6 +112,7 @@ abstract final class AppStrings {
 
   // Auth (Phase 4)
   static const String appLogo = 'Athena BT';
+  static const String skipOpening = 'skip';
   static const String passwordHint = 'Password';
   static const String newPasswordHint = 'New password';
   static const String createPasswordSubtitle =

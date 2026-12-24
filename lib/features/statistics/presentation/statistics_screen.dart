@@ -10,8 +10,10 @@ import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/statistics/presentation/statistics_notice.dart';
 import 'package:athena/features/statistics/presentation/statistics_parts.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
+import 'package:athena/features/transactions/application/page_status.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
+import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:athena/shared/widgets/top_bar_tint.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,9 +109,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
 
     // Wait for the real figures, or she would announce "No budget" while
     // they load.
+    final status = ref.watch(pageStatusProvider);
     final loaded =
-        ref.watch(moneyProvider).hasValue &&
-        !ref.watch(myProfileProvider).isLoading;
+        status == PageStatus.ready && !ref.watch(myProfileProvider).isLoading;
     final news = StatsNoticeData(
       status: athena.status,
       title: AppStrings.statusTitle(focusName, athena.status),
@@ -120,153 +122,157 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
     final members = stats.members;
     final pair = members.length > 1;
 
-    return ColoredBox(
-      color: StatsSpec.page(context),
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final scale = math.min(
-            box.maxWidth / StatisticsScreen.frameWidth,
-            1.25,
-          );
-          final insets = MediaQuery.paddingOf(context);
-          // Figma's button would start 3 px above the status bar's end; 17
-          // more puts it 14 px under, where Home has it.
-          final top = insets.top / scale + 17;
-          return TopBarTint(
-            page: StatsSpec.page(context),
-            header: TopBarHeader(
-              left:
-                  (box.maxWidth - StatisticsScreen.frameWidth * scale) / 2 +
-                  6 * scale,
-              width: 378 * scale,
-              bottom: (_Header.bottom - 44 + top) * scale,
-              colors: HomeSpec.header(context),
-            ),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: SingleChildScrollView(
-                    child: Center(
-                      child: SizedBox(
-                        width: StatisticsScreen.frameWidth * scale,
-                        child: FittedBox(
-                          fit: BoxFit.fitWidth,
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            width: StatisticsScreen.frameWidth,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _Header(
-                                  top: top,
-                                  mode: mode,
-                                  index: _index,
-                                  onTab: (i) => setState(() => _index = i),
-                                  onPartner: () => showPartnerSheet(context),
-                                  onMode: hasPartner
-                                      ? () => ref
-                                            .read(scopeProvider.notifier)
-                                            .select(
-                                              scope == Scope.mine
-                                                  ? Scope.ours
-                                                  : Scope.mine,
-                                            )
-                                      : () => showPartnerSheet(context),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      _Rise(
-                                        index: 0,
-                                        child: StatsSpendingCard(
-                                          title: _titles[_index],
-                                          badge: scope == Scope.mine
-                                              ? AppStrings.personal
-                                              : AppStrings.sharedBadge,
-                                          stats: stats,
-                                          categoryNames: names,
-                                          currency: currency,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      _Rise(
-                                        index: 1,
-                                        child: Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            for (
-                                              var i = 0;
-                                              i < members.length;
-                                              i++
-                                            ) ...[
-                                              if (i > 0)
-                                                const SizedBox(width: 10),
-                                              StatsMemberCard(
-                                                result: members[i],
-                                                name: nameOf(
-                                                  members[i].memberId,
-                                                  members[i].name,
-                                                ),
-                                                currency: currency,
-                                                categoryNames: names,
-                                                width: pair ? 174 : 358,
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 14),
-                                      _Rise(
-                                        index: 2,
-                                        child: StatsSnapshotCard(
-                                          title: AppStrings.combinedSnapshot,
-                                          snapshot: stats.snapshot,
-                                          currency: currency,
-                                        ),
-                                      ),
-                                      // Room for the floating nav bar, and for
-                                      // the notice while it is up.
-                                      SizedBox(
-                                        height:
-                                            97 +
-                                            (insets.bottom + _noticeHeight) /
-                                                scale,
-                                      ),
-                                    ],
+    return SkeletonScope(
+      show: status != PageStatus.ready,
+      animate: status == PageStatus.loading,
+      child: ColoredBox(
+        color: StatsSpec.page(context),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final scale = math.min(
+              box.maxWidth / StatisticsScreen.frameWidth,
+              1.25,
+            );
+            final insets = MediaQuery.paddingOf(context);
+            // Figma's button would start 3 px above the status bar's end; 17
+            // more puts it 14 px under, where Home has it.
+            final top = insets.top / scale + 17;
+            return TopBarTint(
+              page: StatsSpec.page(context),
+              header: TopBarHeader(
+                left:
+                    (box.maxWidth - StatisticsScreen.frameWidth * scale) / 2 +
+                    6 * scale,
+                width: 378 * scale,
+                bottom: (_Header.bottom - 44 + top) * scale,
+                colors: HomeSpec.header(context),
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: SingleChildScrollView(
+                      child: Center(
+                        child: SizedBox(
+                          width: StatisticsScreen.frameWidth * scale,
+                          child: FittedBox(
+                            fit: BoxFit.fitWidth,
+                            alignment: Alignment.topCenter,
+                            child: SizedBox(
+                              width: StatisticsScreen.frameWidth,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _Header(
+                                    top: top,
+                                    mode: mode,
+                                    index: _index,
+                                    onTab: (i) => setState(() => _index = i),
+                                    onPartner: () => showPartnerSheet(context),
+                                    onMode: hasPartner
+                                        ? () => ref
+                                              .read(scopeProvider.notifier)
+                                              .select(
+                                                scope == Scope.mine
+                                                    ? Scope.ours
+                                                    : Scope.mine,
+                                              )
+                                        : () => showPartnerSheet(context),
                                   ),
-                                ),
-                              ],
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _Rise(
+                                          index: 0,
+                                          child: StatsSpendingCard(
+                                            title: _titles[_index],
+                                            badge: scope == Scope.mine
+                                                ? AppStrings.personal
+                                                : AppStrings.sharedBadge,
+                                            stats: stats,
+                                            categoryNames: names,
+                                            currency: currency,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _Rise(
+                                          index: 1,
+                                          child: Row(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              for (
+                                                var i = 0;
+                                                i < members.length;
+                                                i++
+                                              ) ...[
+                                                if (i > 0)
+                                                  const SizedBox(width: 10),
+                                                StatsMemberCard(
+                                                  result: members[i],
+                                                  name: nameOf(
+                                                    members[i].memberId,
+                                                    members[i].name,
+                                                  ),
+                                                  currency: currency,
+                                                  categoryNames: names,
+                                                  width: pair ? 174 : 358,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 14),
+                                        _Rise(
+                                          index: 2,
+                                          child: StatsSnapshotCard(
+                                            title: AppStrings.combinedSnapshot,
+                                            snapshot: stats.snapshot,
+                                            currency: currency,
+                                          ),
+                                        ),
+                                        // Room for the floating nav bar, and for
+                                        // the notice while it is up.
+                                        SizedBox(
+                                          height:
+                                              97 +
+                                              (insets.bottom + _noticeHeight) /
+                                                  scale,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: _aboveNav + insets.bottom,
-                  child: Center(
-                    child: StatsPinnedNotice(
-                      notice: notice,
-                      scale: scale,
-                      onClose: () => setState(() => _closed[_index] = news),
-                      onHeight: (h) {
-                        if (mounted) setState(() => _noticeHeight = h);
-                      },
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: _aboveNav + insets.bottom,
+                    child: Center(
+                      child: StatsPinnedNotice(
+                        notice: notice,
+                        scale: scale,
+                        onClose: () => setState(() => _closed[_index] = news),
+                        onHeight: (h) {
+                          if (mounted) setState(() => _noticeHeight = h);
+                        },
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          );
-        },
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
