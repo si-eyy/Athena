@@ -5,6 +5,7 @@ import 'package:athena/core/athena/athena_art.dart';
 import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
+import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_image.dart';
 import 'package:athena/shared/widgets/athena_sprite.dart';
@@ -29,6 +30,10 @@ abstract final class ChatSpec {
   static Color card(BuildContext c) =>
       c.pick(const Color(0xBFFFFFFF), const Color(0xE61C2542));
   static Color blueInk(BuildContext c) => c.pick(blue, AppColors.darkAccent);
+
+  /// Red text: deeper than the app's red, to read well on the page.
+  static Color dangerInk(BuildContext c) =>
+      c.pick(const Color(0xFFC4251D), AppColors.darkDanger);
 
   // The accent: the header gradient, light top left to brand blue.
   static const Color blueLight = AppColors.headerEnd;
@@ -62,6 +67,9 @@ abstract final class ChatSpec {
     AppColors.ctaStart,
     AppColors.headerEnd,
   ];
+
+  /// Widest the content gets; wider screens centre it.
+  static const double maxWidth = 390 * 1.25;
 
   /// Side margin of the cards and composer.
   static const double margin = 16;
@@ -227,12 +235,20 @@ class ChatCircleButton extends StatelessWidget {
   }
 }
 
-/// Back, the title, and the menu.
+/// Back, the title, and what the page offers on the right.
 class ChatTopBar extends StatelessWidget {
-  const ChatTopBar({required this.onBack, required this.menu, super.key});
+  const ChatTopBar({
+    required this.onBack,
+    super.key,
+    this.title = AppStrings.chatTitle,
+    this.actions = const [],
+  });
 
+  final String title;
   final VoidCallback onBack;
-  final Widget menu;
+  final List<Widget> actions;
+
+  static const double _gap = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -242,9 +258,21 @@ class ChatTopBar extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Text(
-            AppStrings.chatTitle,
-            style: ChatSpec.text(context, 17, weight: FontWeight.w600),
+          // Centred between the buttons; large text shrinks to fit there.
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  ChatSpec.barSide +
+                  (ChatSpec.barButton + _gap) *
+                      (actions.length > 1 ? actions.length : 1),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                title,
+                style: ChatSpec.text(context, 17, weight: FontWeight.w600),
+              ),
+            ),
           ),
           Positioned(
             left: ChatSpec.barSide,
@@ -255,7 +283,10 @@ class ChatTopBar extends StatelessWidget {
               onPressed: onBack,
             ),
           ),
-          Positioned(right: ChatSpec.barSide, child: menu),
+          Positioned(
+            right: ChatSpec.barSide,
+            child: Row(spacing: _gap, children: actions),
+          ),
         ],
       ),
     );
@@ -267,9 +298,12 @@ class ChatTopBar extends StatelessWidget {
 /// then idles ([AthenaSprite]); until then the waving art stands in.
 /// Still when the user asks for reduced motion.
 class ChatMascot extends StatefulWidget {
-  const ChatMascot({super.key, this.size = 188});
+  const ChatMascot({super.key, this.size = 188, this.rest = AthenaAction.idle});
 
   final double size;
+
+  /// Her mood. She waves first only when all is well.
+  final AthenaAction rest;
 
   /// Her height as a share of the orb: small enough to leave sky above.
   static const double artShare = 0.74;
@@ -327,9 +361,10 @@ class _ChatMascotState extends State<ChatMascot>
         builder: (context, _) {
           final t = _c.value;
           // Waves hello once, then idles; still art until frames exist.
+          final fine = widget.rest == AthenaAction.idle;
           final figure = AthenaSprite(
-            action: AthenaAction.wave,
-            then: AthenaAction.idle,
+            action: fine ? AthenaAction.wave : widget.rest,
+            then: fine ? AthenaAction.idle : null,
             height: art,
             fallback: AthenaImage(
               art: AthenaArt.wave,
@@ -855,11 +890,12 @@ class ChatAthenaAvatar extends StatelessWidget {
   }
 }
 
-/// The user's initial in a blue circle.
+/// The user's picture, or their initial in a blue circle.
 class ChatUserAvatar extends StatelessWidget {
-  const ChatUserAvatar({required this.name, super.key});
+  const ChatUserAvatar({required this.name, this.userId, super.key});
 
   final String name;
+  final String? userId;
 
   @override
   Widget build(BuildContext context) {
@@ -869,19 +905,23 @@ class ChatUserAvatar extends StatelessWidget {
     return Container(
       width: 43,
       height: 43,
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: ChatSpec.accent,
         border: Border.all(color: Colors.white, width: 2),
       ),
-      child: Text(
-        initial,
-        style: ChatSpec.text(
-          context,
-          16,
-          weight: FontWeight.w700,
-          color: Colors.white,
+      child: UserPhoto(
+        userId: userId,
+        fallback: Center(
+          child: Text(
+            initial,
+            style: ChatSpec.text(
+              context,
+              16,
+              weight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );
@@ -899,16 +939,29 @@ class ChatAthenaMessage extends StatelessWidget {
     required this.onRetry,
     super.key,
     this.talking = false,
+    this.rest = AthenaAction.idle,
+    this.failed = false,
+    this.onDetails,
   });
 
   final String text;
   final bool? feedback;
   final VoidCallback onCopy;
   final ValueChanged<bool?> onRate;
+
+  /// Null for all but the last answer: asking again replaces it.
   final VoidCallback? onRetry;
 
-  /// Her newest answer: she talks for a moment, then idles.
+  /// She couldn't answer: there is nothing to copy or rate, only the reason
+  /// to look at and trying again.
+  final bool failed;
+  final VoidCallback? onDetails;
+
+  /// Her newest answer: she talks for a moment, then goes to [rest].
   final bool talking;
+
+  /// Her mood after talking.
+  final AthenaAction rest;
 
   /// Times the talk frames play when an answer arrives.
   static const int talkTimes = 4;
@@ -934,9 +987,9 @@ class ChatAthenaMessage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
           child: talking
-              ? const ChatAthenaAvatar(
+              ? ChatAthenaAvatar(
                   action: AthenaAction.talk,
-                  then: AthenaAction.idle,
+                  then: rest,
                   times: talkTimes,
                 )
               : const ChatAthenaAvatar(),
@@ -951,25 +1004,35 @@ class ChatAthenaMessage extends StatelessWidget {
               const SizedBox(height: 9),
               Row(
                 children: [
-                  action(Icons.copy_rounded, AppStrings.chatCopy, onCopy),
-                  const SizedBox(width: 8),
-                  action(
-                    feedback == true
-                        ? Icons.thumb_up_alt_rounded
-                        : Icons.thumb_up_alt_outlined,
-                    AppStrings.chatLike,
-                    () => onRate(feedback == true ? null : true),
-                  ),
-                  const SizedBox(width: 8),
-                  action(
-                    feedback == false
-                        ? Icons.thumb_down_alt_rounded
-                        : Icons.thumb_down_alt_outlined,
-                    AppStrings.chatDislike,
-                    () => onRate(feedback == false ? null : false),
-                  ),
+                  if (failed) ...[
+                    if (onDetails != null)
+                      action(
+                        Icons.info_outline_rounded,
+                        AppStrings.chatDetails,
+                        onDetails,
+                      ),
+                  ] else ...[
+                    action(Icons.copy_rounded, AppStrings.chatCopy, onCopy),
+                    const SizedBox(width: 8),
+                    action(
+                      feedback == true
+                          ? Icons.thumb_up_alt_rounded
+                          : Icons.thumb_up_alt_outlined,
+                      AppStrings.chatLike,
+                      () => onRate(feedback == true ? null : true),
+                    ),
+                    const SizedBox(width: 8),
+                    action(
+                      feedback == false
+                          ? Icons.thumb_down_alt_rounded
+                          : Icons.thumb_down_alt_outlined,
+                      AppStrings.chatDislike,
+                      () => onRate(feedback == false ? null : false),
+                    ),
+                  ],
                   const Spacer(),
-                  action(Icons.cached_rounded, AppStrings.chatRetry, onRetry),
+                  if (onRetry != null)
+                    action(Icons.cached_rounded, AppStrings.chatRetry, onRetry),
                 ],
               ),
             ],
@@ -1013,14 +1076,26 @@ class ChatBubble extends StatelessWidget {
 
 /// The user's blue bubble with their avatar on the right.
 class ChatUserMessage extends StatelessWidget {
-  const ChatUserMessage({required this.text, required this.name, super.key});
+  const ChatUserMessage({
+    required this.text,
+    required this.name,
+    this.userId,
+    this.onRemembered,
+    super.key,
+  });
 
   final String text;
+
+  /// Athena keeps something from this message: opens what she knows.
+  final VoidCallback? onRemembered;
+
+  /// Its first letter shows until there is a picture.
   final String name;
+  final String? userId;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
         const SizedBox(width: 60),
@@ -1053,8 +1128,50 @@ class ChatUserMessage extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 13),
-        ChatUserAvatar(name: name),
+        ChatUserAvatar(name: name, userId: userId),
         const SizedBox(width: 14),
+      ],
+    );
+    final remembered = onRemembered;
+    if (remembered == null) return row;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        row,
+        // Under the bubble, ending where it ends.
+        Padding(
+          padding: const EdgeInsets.only(right: 70),
+          child: Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: remembered,
+              child: SizedBox(
+                height: 36,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.bookmark_added_outlined,
+                      size: 15,
+                      color: ChatSpec.blueInk(context),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      AppStrings.chatRemembersThis,
+                      style: ChatSpec.text(
+                        context,
+                        12,
+                        weight: FontWeight.w500,
+                        color: ChatSpec.blueInk(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

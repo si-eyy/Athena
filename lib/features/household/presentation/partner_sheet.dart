@@ -5,6 +5,7 @@ import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/household/domain/household.dart';
+import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/app_bottom_sheet.dart';
 import 'package:athena/shared/widgets/app_text_field.dart';
@@ -412,13 +413,22 @@ class _MemberRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 15,
-            backgroundColor: t.onGradient,
-            child: Text(
-              member.initial,
-              style: AppTextStyles.bodyStrong.copyWith(
-                color: AppColors.primary,
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: t.onGradient,
+              shape: BoxShape.circle,
+            ),
+            child: UserPhoto(
+              userId: member.userId,
+              fallback: Center(
+                child: Text(
+                  member.initial,
+                  style: AppTextStyles.bodyStrong.copyWith(
+                    color: AppColors.primary,
+                  ),
+                ),
               ),
             ),
           ),

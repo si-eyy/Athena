@@ -18,13 +18,22 @@ class AppShell extends StatelessWidget {
   /// Order matches the router branches: Home, Wallet, Statistics, Profile.
   /// TODO(design): swap the icons for the SVG outline set.
   static const List<NavPillItem> items = [
-    NavPillItem(icon: Icons.home_outlined, label: AppStrings.navHome),
+    NavPillItem(
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home,
+      label: AppStrings.navHome,
+    ),
     NavPillItem(
       icon: Icons.account_balance_wallet_outlined,
+      selectedIcon: Icons.account_balance_wallet,
       label: AppStrings.navWallet,
     ),
     NavPillItem(icon: Icons.bar_chart_rounded, label: AppStrings.navStatistics),
-    NavPillItem(icon: Icons.person_outline, label: AppStrings.navProfile),
+    NavPillItem(
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+      label: AppStrings.navProfile,
+    ),
   ];
 
   @override

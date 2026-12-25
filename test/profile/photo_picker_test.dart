@@ -40,9 +40,9 @@ void main() {
     final picker = _Picker(XFile.fromData(bytes, path: '/tmp/picked/me.jpg'));
     final photo = await ImagePickerPhotoPicker(picker).pick();
     expect(picker.source, ImageSource.gallery);
-    expect(picker.maxWidth, 512);
-    expect(picker.maxHeight, 512);
-    expect(picker.imageQuality, 85);
+    expect(picker.maxWidth, ImagePickerPhotoPicker.maxSide);
+    expect(picker.maxHeight, ImagePickerPhotoPicker.maxSide);
+    expect(picker.imageQuality, ImagePickerPhotoPicker.quality);
     expect(picker.fullMetadata, isFalse);
     expect(photo!.contentType, 'image/jpeg');
     expect(photo.bytes, bytes);

@@ -5,11 +5,15 @@ import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/features/assistant/application/chat_controller.dart';
 import 'package:athena/features/assistant/application/offline_model_controller.dart';
+import 'package:athena/features/assistant/domain/athena_store.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
 import 'package:athena/features/assistant/domain/offline_model.dart';
 import 'package:athena/features/assistant/presentation/about_athena_dialog.dart';
+import 'package:athena/features/assistant/presentation/chat_page.dart';
 import 'package:athena/features/assistant/presentation/chat_parts.dart';
 import 'package:athena/features/assistant/presentation/offline_athena_sheet.dart';
+import 'package:athena/features/home/application/money_mood.dart';
+import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
@@ -24,9 +28,6 @@ import 'package:go_router/go_router.dart';
 /// conversation, with the composer pinned at the bottom.
 class AthenaChatScreen extends ConsumerStatefulWidget {
   const AthenaChatScreen({super.key});
-
-  /// Content width; wider screens centre it.
-  static const double frameWidth = 390;
 
   @override
   ConsumerState<AthenaChatScreen> createState() => _AthenaChatScreenState();
@@ -92,6 +93,8 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
     }
   }
 
+  void _history() => context.push(AppRoutes.athenaHistory);
+
   void _snack(String text) =>
       showAthenaSnack(context, notice: AthenaNotice.hello, text: text);
 
@@ -128,19 +131,33 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
       body: ChatBackground(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AthenaChatScreen.frameWidth * 1.25,
-            ),
+            constraints: const BoxConstraints(maxWidth: ChatSpec.maxWidth),
             child: Column(
               children: [
                 SizedBox(height: insets.top + ChatSpec.barTop),
-                ChatTopBar(onBack: _back, menu: _menu(chat)),
+                ChatTopBar(
+                  onBack: _back,
+                  actions: [
+                    ChatCircleButton(
+                      icon: Icons.history_rounded,
+                      iconSize: 22,
+                      label: AppStrings.chatHistory,
+                      onPressed: chat.typing ? null : _history,
+                    ),
+                    _menu(chat),
+                  ],
+                ),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: Motion.reduced(context)
                         ? Duration.zero
                         : const Duration(milliseconds: 320),
-                    child: empty
+                    child: chat.opening
+                        ? const ChatPageLoading(
+                            key: ValueKey('opening'),
+                            label: AppStrings.chatOpening,
+                          )
+                        : empty
                         ? _Welcome(
                             key: const ValueKey('welcome'),
                             name: name,
@@ -252,6 +269,8 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
       onSelected: (v) {
         if (v == 'new') {
           ref.read(chatProvider.notifier).clear();
+        } else if (v == 'knows') {
+          context.push(AppRoutes.athenaKnows);
         } else if (v == 'offline') {
           showOfflineAthenaSheet(context);
         } else {
@@ -265,6 +284,7 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
           AppStrings.chatNewChat,
           enabled: chat.messages.isNotEmpty && !chat.typing,
         ),
+        item('knows', Icons.bookmark_border_rounded, AppStrings.knowsTitle),
         item('offline', Icons.phone_android_rounded, AppStrings.offlineMenu),
         item('about', Icons.info_outline_rounded, AppStrings.chatAbout),
       ],
@@ -279,14 +299,28 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
 
 /// Athena, the greeting and two suggestions. In the 844 px sample the orb
 /// starts 55 px under the bar and the cards end 25 px above the composer.
-class _Welcome extends StatelessWidget {
+class _Welcome extends ConsumerWidget {
   const _Welcome({required this.name, required this.onAsk, super.key});
 
   final String name;
   final ValueChanged<String> onAsk;
 
+  /// Height it takes to show the last chat too. With less (the keyboard is
+  /// open, or a small phone with large text) it waits in the history.
+  static const double _roomForLast = 340;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(chatListProvider).value?.firstOrNull;
+    final mood = ref.watch(moneyMoodProvider);
+    final room = MediaQuery.textScalerOf(context).scale(_roomForLast);
+    return LayoutBuilder(
+      builder: (context, box) =>
+          _content(context, mood, box.maxHeight < room ? null : last),
+    );
+  }
+
+  Widget _content(BuildContext context, MoneyMood mood, ChatSummary? last) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: ChatSpec.margin),
       child: Column(
@@ -299,11 +333,11 @@ class _Welcome extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const EntranceMotion(
+                    EntranceMotion(
                       fromScale: 0.85,
                       curve: Motion.spring,
                       offsetY: 0,
-                      child: ChatMascot(),
+                      child: ChatMascot(rest: mood.rest),
                     ),
                     const SizedBox(height: 28),
                     EntranceMotion(
@@ -337,6 +371,11 @@ class _Welcome extends StatelessWidget {
               ),
             ),
           ),
+          if (last != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ContinueCard(chat: last),
+            ),
           EntranceMotion(
             delay: const Duration(milliseconds: 240),
             offsetY: 12,
@@ -373,6 +412,88 @@ class _Welcome extends StatelessWidget {
   }
 }
 
+/// The newest chat in the history, one tap away after "New chat".
+class _ContinueCard extends ConsumerStatefulWidget {
+  const _ContinueCard({required this.chat});
+
+  final ChatSummary chat;
+
+  @override
+  ConsumerState<_ContinueCard> createState() => _ContinueCardState();
+}
+
+class _ContinueCardState extends ConsumerState<_ContinueCard> {
+  var _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    try {
+      await ref.read(chatProvider.notifier).open(widget.chat.id);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _opening = false);
+      showAthenaSnack(
+        context,
+        notice: AthenaNotice.offline,
+        text: AppStrings.chatHistoryFailed,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return EntranceMotion(
+      offsetY: 12,
+      child: Semantics(
+        button: true,
+        child: ChatGroupCard(
+          children: [
+            ChatGroupRow(
+              title: widget.chat.title,
+              detail: AppStrings.chatContinue,
+              onTap: _open,
+              trailing: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: _opening
+                      ? const ChatSpinner(size: 18)
+                      : Icon(
+                          Icons.chevron_right_rounded,
+                          color: ChatSpec.soft(context),
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The phone's own error, to read or copy to whoever can fix it.
+Future<void> _showDetails(BuildContext context, ChatMessage message) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(AppStrings.chatDetailsTitle),
+        content: SingleChildScrollView(child: SelectableText(message.detail!)),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Clipboard.setData(ClipboardData(text: message.detail!)),
+            child: const Text(AppStrings.chatCopy),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(AppStrings.close),
+          ),
+        ],
+      ),
+    );
+
 /// The messages, newest at the bottom, then Athena typing.
 class _Conversation extends ConsumerWidget {
   const _Conversation({
@@ -391,6 +512,12 @@ class _Conversation extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.read(chatProvider.notifier);
+    final me = ref.watch(currentUserIdProvider);
+    // Without a display name, the letter comes from the email address.
+    final label = name.isNotEmpty || me == null
+        ? name
+        : ref.watch(householdProvider).value?.memberFor(me)?.label ?? '';
+    final mood = ref.watch(moneyMoodProvider);
     final items = <Widget>[];
     for (var i = 0; i < chat.messages.length; i++) {
       final m = chat.messages[i];
@@ -409,10 +536,24 @@ class _Conversation extends ConsumerWidget {
                   feedback: m.feedback,
                   onCopy: () => onCopy(m),
                   onRate: (v) => controller.rate(m.id, v),
-                  onRetry: chat.typing ? null : () => controller.retry(m.id),
+                  onRetry: chat.typing || i < chat.messages.length - 1
+                      ? null
+                      : () => controller.retry(m.id),
+                  failed: m.failed,
+                  onDetails: m.detail == null
+                      ? null
+                      : () => _showDetails(context, m),
                   talking: i == chat.messages.length - 1 && !chat.typing,
+                  rest: mood.rest,
                 )
-              : ChatUserMessage(text: m.text, name: name),
+              : ChatUserMessage(
+                  text: m.text,
+                  name: label,
+                  userId: me,
+                  onRemembered: m.remembered
+                      ? () => context.push(AppRoutes.athenaKnows)
+                      : null,
+                ),
         ),
       );
     }

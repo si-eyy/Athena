@@ -212,8 +212,8 @@ class HomeBalanceCard extends StatelessWidget {
               ),
               const SizedBox(height: 7.8),
               SizedBox(
-                // Room for Athena's waving hand on the right.
-                width: 210,
+                // Up to Athena's hair; longer amounts shrink to fit.
+                width: 176,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -255,6 +255,75 @@ class HomeBalanceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Athena's words on the balance card, with a tail toward her on the right.
+class HomeAthenaBubble extends StatelessWidget {
+  const HomeAthenaBubble(this.text, {super.key});
+
+  final String text;
+
+  static const double _tail = 7;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _BubblePainter(
+        context.pick(Colors.white, const Color(0xFFE8EEFB)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 5, 8 + _tail, 5),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          // There is room for two lines only, so the size stays put and
+          // anything longer shrinks to fit.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 178 - 18 - _tail,
+              child: Text(
+                text,
+                textScaler: TextScaler.noScaling,
+                style: HomeSpec.text(
+                  context,
+                  11.5,
+                  weight: FontWeight.w600,
+                  color: AppColors.navy,
+                ).copyWith(height: 1.32),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BubblePainter extends CustomPainter {
+  const _BubblePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final right = size.width - HomeAthenaBubble._tail;
+    final middle = size.height / 2;
+    canvas.drawPath(
+      Path()
+        ..addRRect(
+          RRect.fromLTRBR(0, 0, right, size.height, const Radius.circular(13)),
+        )
+        ..moveTo(right - 1, middle - 7)
+        ..lineTo(size.width, middle)
+        ..lineTo(right - 1, middle + 7)
+        ..close(),
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BubblePainter old) => old.color != color;
 }
 
 /// The round + button that opens Add (56 x 56).

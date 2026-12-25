@@ -1,7 +1,7 @@
 -- =====================================================================
 -- Row Level Security check (Roadmap Phase 10).
 --
--- Paste into the Supabase SQL editor AFTER both migrations and run.
+-- Paste into the Supabase SQL editor AFTER all the migrations and run.
 -- It creates three throwaway users (Alex, Bea and an outsider, Cy), acts
 -- as each one, and raises an error at the first leak. Everything is rolled
 -- back at the end, so it leaves no data behind.
@@ -46,6 +46,7 @@ declare
   food uuid;
   shared_exp uuid;
   shared_budget uuid;
+  chat uuid;
   n bigint;
   failed boolean;
 begin
@@ -120,6 +121,44 @@ begin
   perform pg_temp.check(
     not exists (select 1 from public.expenses where amount_minor = 777),
     'Alex cannot see Bea''s private expense');
+
+  -- What Alex tells Athena is his alone: chats, messages and memories.
+  insert into public.athena_chats (title) values ('Can I buy shoes?')
+  returning id into chat;
+  insert into public.athena_messages (chat_id, from_athena, body, created_at)
+  values (chat, false, 'Can I buy shoes?', now() + interval '1 hour');
+  insert into public.athena_memories (about, body)
+  values ('partner', 'Bea''s birthday is in May');
+  perform pg_temp.check(
+    (select updated_at > now() from public.athena_chats where id = chat),
+    'a new message moves its chat up');
+  -- The app saves with upserts, so saving the same row again must work.
+  insert into public.athena_chats (id, title) values (chat, 'Shoes')
+  on conflict (id) do update set title = excluded.title;
+  perform pg_temp.check(
+    (select title from public.athena_chats where id = chat) = 'Shoes',
+    'Alex can save his chat again');
+
+  perform pg_temp.act_as(bea);
+  perform pg_temp.check((select count(*) from public.athena_chats) = 0, 'Bea sees none of Alex''s chats');
+  perform pg_temp.check((select count(*) from public.athena_messages) = 0, 'Bea sees none of Alex''s messages');
+  perform pg_temp.check((select count(*) from public.athena_memories) = 0, 'Bea sees nothing Alex told Athena');
+  delete from public.athena_chats where id = chat;
+  get diagnostics n = row_count;
+  perform pg_temp.check(n = 0, 'Bea cannot delete Alex''s chat');
+  failed := false;
+  begin
+    insert into public.athena_messages (chat_id, from_athena, body)
+    values (chat, true, 'not yours');
+  exception when insufficient_privilege or check_violation then failed := true;
+  end;
+  perform pg_temp.check(failed, 'Bea cannot write into Alex''s chat');
+
+  perform pg_temp.act_as(alex);
+  delete from public.athena_chats where id = chat;
+  perform pg_temp.check(
+    (select count(*) from public.athena_messages) = 0,
+    'deleting a chat deletes its messages');
 
   -- The outsider sees nothing and cannot guess a code.
   perform pg_temp.act_as(cy);

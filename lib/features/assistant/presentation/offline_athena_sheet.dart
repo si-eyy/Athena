@@ -147,7 +147,11 @@ class ChatWideButton extends StatelessWidget {
         context,
         14,
         weight: FontWeight.w600,
-        color: outlined ? ChatSpec.blueInk(context) : Colors.white,
+        color: outlined
+            ? ChatSpec.blueInk(context)
+            : onPressed == null
+            ? ChatSpec.muted(context)
+            : Colors.white,
       ),
     );
     return outlined
@@ -166,6 +170,7 @@ class ChatWideButton extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: ChatSpec.blue,
               foregroundColor: Colors.white,
+              disabledBackgroundColor: ChatSpec.chip(context),
               shape: shape,
               padding: padding,
             ),

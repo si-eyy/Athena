@@ -16,6 +16,9 @@ abstract final class Motion {
   static const Duration enter = Duration(milliseconds: 520);
   static const Curve spring = Curves.easeOutBack;
   static const Curve settle = Curves.easeOutCubic;
+
+  /// Goes a touch past the end and comes back.
+  static const Curve pop = Cubic(0.34, 1.4, 0.64, 1);
 }
 
 /// Fades a child in while it rises [offsetY] px and grows from [fromScale],

@@ -259,6 +259,10 @@ abstract final class AppStrings {
   static const String password = 'Password';
   static const String save = 'Save';
   static const String changePhoto = 'Change profile picture';
+  static const String cropTitle = 'Move and zoom';
+  static const String cropHint = 'Fit your photo inside the circle.';
+  static const String cropUse = 'Use photo';
+  static String cropZoom(int percent) => 'Zoom $percent%';
   static const String photoSaved = 'Profile picture updated.';
   static const String photoFailed =
       "Couldn't upload the picture. Check your connection and try again.";
@@ -277,6 +281,9 @@ abstract final class AppStrings {
       "Couldn't save. Check your connection and try again.";
   static const String saveSignInExpired =
       "Couldn't save. Your sign-in has expired, so please sign in again.";
+  static const String loadFailed = 'Check your connection and try again.';
+  static String loadRefused(String code) =>
+      'The server turned it down (code $code). Try again.';
   static String saveRefused(String code) =>
       "Couldn't save. The server turned it down (code $code). Try again.";
 
@@ -442,11 +449,12 @@ abstract final class AppStrings {
   static const String chatAbout = 'About Athena AI';
   static const String chatAboutNumbers = 'Uses your own numbers';
   static const String chatAboutNumbersBody =
-      "This month's totals for income, spending, bills and goals. Never "
-      'single transactions or notes.';
-  static const String chatAboutPrivate = 'Stays on your phone';
+      "This month's totals for income, spending, bills and goals, and what "
+      'you tell me about you or your partner.';
+  static const String chatAboutPrivate = 'Only for you';
   static const String chatAboutPrivateBody =
-      'Athena runs right here, so nothing you type leaves it.';
+      'I think on your phone. Your chats and what I know are saved in your '
+      "Athena BT account, where your partner can't see them.";
   static const String chatAboutTips = 'General tips only';
   static const String chatAboutTipsBody =
       'Her advice is not professional financial advice.';
@@ -464,6 +472,58 @@ abstract final class AppStrings {
   static const String chatBack = 'Back';
   static const String chatMore = 'More';
   static const String chatTyping = 'Athena is typing';
+  static String moodWorried(String left) =>
+      "Only $left left. Let's skip the extras for now.";
+  static const String moodEmpty =
+      "We're out of money. Let's plan the next few days.";
+  static String moodShort(String amount) =>
+      "We're $amount short. Let's plan the next few days.";
+  static String goalReached(String goal) => 'You did it! $goal is complete.';
+  static const String chatRemembered = "Got it! I'll remember that.";
+  static const String chatRemembersThis = 'Athena will remember this';
+  static const String chatUnanswered =
+      "I didn't get to answer this one. Tap try again and I will.";
+  static const String chatOpening = 'Opening your last chat';
+  static const String chatContinue = 'Continue your last chat';
+  static const String chatHistory = 'Chat history';
+  static const String chatHistoryEmpty = 'No chats yet';
+  static const String chatHistoryEmptyBody =
+      'Ask Athena something and it will be saved here.';
+  static const String chatHistoryStart = 'Start a chat';
+  static const String chatHistoryFailed = "Couldn't load your chats";
+  static const String chatHistoryOpen = 'Open now';
+  static const String chatHistoryDelete = 'Delete chat';
+  static const String chatHistoryDeleteBody =
+      "This deletes the whole chat for good. It can't be undone.";
+  static const String chatHistoryDeleteAll = 'Delete all chats';
+  static const String chatHistoryDeleteAllBody =
+      'This deletes every chat for good. What Athena knows about you stays. '
+      "It can't be undone.";
+  static const String today = 'Today';
+  static const String yesterday = 'Yesterday';
+  static const String earlier = 'Earlier';
+  static const String knowsTitle = 'What Athena knows';
+  static const String knowsIntro =
+      "I use these notes to give you advice that fits. Your partner can't see "
+      'them.';
+  static const String knowsYou = 'About you';
+  static String knowsPartner(String name) =>
+      name.isEmpty ? 'About your partner' : 'About $name';
+  static const String knowsYouEmpty =
+      'Nothing yet. Try "Remember that my payday is the 15th" in the chat.';
+  static const String knowsPartnerEmpty =
+      'Nothing yet. Try "Remember that my partner loves coffee" in the chat.';
+  static const String knowsAdd = 'Add a note';
+  static const String knowsEdit = 'Edit note';
+  static const String knowsForget = 'Forget this';
+  static const String knowsHint = 'My payday is the 15th';
+  static const String knowsPartnerHint = 'My partner loves coffee';
+  static const String knowsSave = 'Save note';
+  static const String knowsFailed = "Couldn't load my notes";
+  static const String tryAgain = 'Try again';
+  static const String chatDetails = 'Details';
+  static const String chatDetailsTitle = "Why Athena couldn't answer";
+  static const String close = 'Close';
   static const String chatFailed =
       "I couldn't answer just now. Please try again.";
   static const String chatNotDownloaded =
@@ -471,7 +531,7 @@ abstract final class AppStrings {
       "It's a one-time download, then I'm free to chat, even offline.";
 
   // The note above the input box.
-  static const String chatOnPhone = 'Free and private: runs on this phone';
+  static const String chatOnPhone = 'Free: Athena runs on this phone';
   static String chatGetAthena(int mb) => 'Download Athena to chat ($mb MB)';
   static String chatDownloading(int percent) =>
       'Downloading Athena... $percent%';
@@ -481,8 +541,9 @@ abstract final class AppStrings {
   static const String offlineTitle = 'Athena on this phone';
   static const String offlineMenu = 'Athena on this phone';
   static String offlineIntro(int mb) =>
-      'Athena runs entirely on your phone, so chatting is free and private: '
-      'nothing you type leaves the phone, and she works without internet. '
+      'Athena thinks on your phone, so chatting is free and works without '
+      'internet. Your chats are saved in your own account, and your partner '
+      "can't see them. "
       'She needs a one-time download of about $mb MB. Wi-Fi recommended.';
   static String offlineDownload(int mb) => 'Download Athena ($mb MB)';
   static const String offlineDownloading =

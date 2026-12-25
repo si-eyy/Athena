@@ -1,3 +1,5 @@
+import 'package:athena/features/assistant/data/supabase_athena_store.dart';
+import 'package:athena/features/assistant/domain/athena_store.dart';
 import 'package:athena/features/auth/data/supabase_auth_repository.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/household/data/supabase_household_repository.dart';
@@ -25,3 +27,9 @@ final householdRepositoryProvider = Provider<HouseholdRepository>(
 final moneyRepositoryProvider = Provider<MoneyRepository>(
   (ref) => SupabaseMoneyRepository(Supabase.instance.client),
 );
+
+final athenaStoreProvider = Provider<AthenaStore>(
+  (ref) => SupabaseAthenaStore(Supabase.instance.client),
+);
+
+final phoneNotesProvider = Provider<PhoneNotes>((ref) => SettingsPhoneNotes());

@@ -217,6 +217,13 @@ void main() {
     await _tapText(tester, AppStrings.addSavingsButton);
     expect(money.contributions.single.amount, const Money(25000));
     expect(find.text('₱ 250.00'), findsOneWidget);
+    expect(find.text(AppStrings.goalReached('Trip')), findsNothing);
+
+    // The rest of it: Athena cheers.
+    await _tapText(tester, 'Trip');
+    await _type(tester, '1750');
+    await _tapText(tester, AppStrings.addSavingsButton);
+    expect(find.text(AppStrings.goalReached('Trip')), findsOneWidget);
   });
 
   testWidgets('a failed save keeps the sheet open with a message', (

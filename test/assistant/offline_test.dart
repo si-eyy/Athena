@@ -56,6 +56,32 @@ void main() {
         expect(m.content.length, lessThanOrEqualTo(1500));
       }
     });
+
+    test('a long chat keeps to the room there is, newest first', () {
+      final long = 'x' * 1500;
+      final history = [
+        for (var i = 0; i < 8; i++)
+          i.isEven ? _user('q$i $long') : _athena('a$i $long'),
+        _user('the question'),
+      ];
+      for (final chars in [
+        LlamaOfflineModel.graphicsChars,
+        LlamaOfflineModel.processorChars,
+      ]) {
+        final turns = LlamaOfflineModel.messagesFor(
+          history,
+          '',
+          chars: chars,
+        ).skip(1);
+        final total = turns.fold(0, (n, m) => n + m.content.length);
+        expect(total, lessThanOrEqualTo(chars));
+        expect(turns.first.role, LlamaChatRole.user);
+        expect(turns.last.content, endsWith('the question'));
+      }
+      // The question itself always goes along.
+      final only = LlamaOfflineModel.messagesFor(history, '', chars: 1);
+      expect(only.last.content, 'the question');
+    });
   });
 
   group('answers come from the phone', () {
@@ -220,6 +246,44 @@ void main() {
       await tester.tap(find.bySemanticsLabel(AppStrings.chatSend));
       await tester.pumpAndSettle();
       expect(find.text('Offline tip'), findsOneWidget);
+    });
+  });
+
+  group('when the graphics chip fails', () {
+    test('the processor settings are ones the engine accepts', () {
+      expect(LlamaOfflineModel.processor.validate, returnsNormally);
+      expect(LlamaOfflineModel.graphics.validate, returnsNormally);
+    });
+
+    test('Athena answers on the processor, and stays there', () async {
+      final tries = <bool>[];
+      final model = LlamaOfflineModel(
+        run: ({required cpuOnly}) async {
+          tries.add(cpuOnly);
+          if (!cpuOnly) throw StateError('no Metal');
+          return 'Hello!';
+        },
+      );
+      expect(await model.reply([], ''), 'Hello!');
+      expect(await model.reply([], ''), 'Hello!');
+      expect(tries, [false, true, true]);
+    });
+
+    test('and the processor too, the reasons of both are kept', () {
+      final model = LlamaOfflineModel(
+        run: ({required cpuOnly}) async =>
+            throw StateError(cpuOnly ? 'out of memory' : 'no Metal'),
+      );
+      expect(
+        model.reply([], ''),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'message',
+            allOf(contains('no Metal'), contains('out of memory')),
+          ),
+        ),
+      );
     });
   });
 }

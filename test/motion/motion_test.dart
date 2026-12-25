@@ -39,22 +39,36 @@ Widget _tabs(int index, {bool reduced = false}) => MaterialApp(
 
 void main() {
   group('tabs', () {
-    testWidgets('slide in from the side they sit on', (tester) async {
+    double seen(WidgetTester tester, String text) => tester
+        .widget<Opacity>(
+          find
+              .ancestor(of: find.text(text), matching: find.byType(Opacity))
+              .first,
+        )
+        .opacity;
+
+    testWidgets('fade out, and pop in to their full size', (tester) async {
       await tester.pumpWidget(_tabs(0));
       expect(find.text('tab 1 row 0'), findsNothing);
+      final full = tester.getSize(find.byType(TabTransition)).width;
 
       await tester.pumpWidget(_tabs(1));
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(tester.getTopLeft(find.text('tab 1 row 0')).dx, greaterThan(0));
-      expect(tester.getTopLeft(find.text('tab 0 row 0')).dx, lessThan(0));
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.text('tab 1 row 0')).dx, 0);
-      expect(find.text('tab 0 row 0'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(seen(tester, 'tab 0 row 0'), inExclusiveRange(0, 0.5));
+      expect(seen(tester, 'tab 1 row 0'), inExclusiveRange(0, 0.5));
+      final page = find.ancestor(
+        of: find.text('tab 1 row 0'),
+        matching: find.byType(ListView),
+      );
+      expect(tester.getRect(page).width, lessThan(full));
+      expect(tester.getRect(page).center.dx, moreOrLessEquals(full / 2));
 
-      await tester.pumpWidget(_tabs(0));
-      await tester.pump(const Duration(milliseconds: 60));
-      expect(tester.getTopLeft(find.text('tab 0 row 0')).dx, lessThan(0));
+      // The old page has gone before the new one has settled.
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(find.text('tab 0 row 0'), findsNothing);
       await tester.pumpAndSettle();
+      expect(tester.getRect(page).width, full);
+      expect(seen(tester, 'tab 1 row 0'), 1);
     });
 
     testWidgets('keep their scroll position', (tester) async {
@@ -173,14 +187,20 @@ void main() {
         final codec = await instantiateImageCodec(data.buffer.asUint8List());
         expect(codec.frameCount, SplashScreen.lastFrame + 1);
         expect(codec.repetitionCount, 0, reason: 'plays once');
-        var start = Duration.zero;
-        for (var i = 0; i < SplashScreen.logoFrame; i++) {
+        const refresh = 1000 / 60;
+        var saved = 0;
+        var shown = 0.0;
+        for (var i = 0; i < codec.frameCount; i++) {
+          // Frame 32 of the video, where the ribbon starts.
+          if (i == SplashScreen.logoFrame) expect(saved, 32 * 28);
           final frame = await codec.getNextFrame();
-          start += frame.duration;
+          final ms = frame.duration.inMilliseconds;
+          saved += ms;
+          shown += (ms / refresh).ceil() * refresh;
           frame.image.dispose();
         }
-        // Frame 32 of the 24 fps video.
-        expect(start.inMilliseconds, closeTo(1333, 2));
+        // On a 60 Hz phone, with the logo's last moment.
+        expect(shown + SplashScreen.endHold.inMilliseconds, closeTo(5000, 40));
         codec.dispose();
       });
     });

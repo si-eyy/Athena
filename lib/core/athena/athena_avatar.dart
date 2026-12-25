@@ -53,7 +53,7 @@ enum AthenaNotice {
   };
 }
 
-/// Athena's moving actions in the chat. Each is a set of frames,
+/// Athena's moving actions in the chat and on Home. Each is a set of frames,
 /// `assets/athena/chat_<action>_<n>.png`, played in order at [fps].
 enum AthenaAction {
   /// Standing, breathing, blinking: loops while nothing happens. Slow, so
@@ -68,7 +68,13 @@ enum AthenaAction {
 
   /// Pondering: loops while she works on an answer; the dots appear one
   /// by one, then the lightbulb.
-  think(4);
+  think(4),
+
+  /// Little money left: a hand on her chin and a drop of sweat.
+  worried(3),
+
+  /// No money left: her head low, and a tear.
+  sad(2);
 
   const AthenaAction(this.fps);
 
@@ -83,7 +89,7 @@ abstract final class AthenaAvatars {
   static Future<void>? _loading;
 
   static final _actionFrame = RegExp(
-    r'^assets/athena/chat_(idle|wave|talk|think)_(\d+)\.png$',
+    r'^assets/athena/chat_(idle|wave|talk|think|worried|sad)_(\d+)\.png$',
   );
 
   static Map<AthenaAction, List<String>> _frames = const {};

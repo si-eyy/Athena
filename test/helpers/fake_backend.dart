@@ -13,6 +13,7 @@ import 'package:athena/features/assistant/domain/chat_message.dart';
 import 'package:athena/features/assistant/domain/offline_model.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
+import 'fake_athena.dart';
 import 'fake_money.dart';
 
 /// In-memory Supabase Auth stand-in. Accounts are keyed by email.
@@ -393,7 +394,11 @@ List<Override> fakeBackend({
   AppSession initial = AppSession.launching,
   OfflineModelService? offline,
   PhotoPicker? photos,
+  FakeAthenaStore? athena,
+  FakePhoneNotes? notes,
 }) => [
+  athenaStoreProvider.overrideWithValue(athena ?? FakeAthenaStore()),
+  phoneNotesProvider.overrideWithValue(notes ?? FakePhoneNotes()),
   photoPickerProvider.overrideWithValue(photos ?? FakePhotoPicker()),
   offlineModelServiceProvider.overrideWithValue(offline ?? FakeOfflineModel()),
   moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository(auth)),

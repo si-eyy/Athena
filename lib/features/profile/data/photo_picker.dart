@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-/// A picture the user chose for their profile, already made small.
+/// A picture the user chose for their profile, before it is cropped.
 class PickedPhoto {
   const PickedPhoto(this.bytes, this.contentType);
 

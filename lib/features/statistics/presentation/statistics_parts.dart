@@ -7,6 +7,7 @@ import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/theme/app_shadows.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
+import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_banner.dart';
 import 'package:athena/shared/widgets/motion.dart';
@@ -675,14 +676,18 @@ class StatsMemberCard extends StatelessWidget {
                     color: StatsSpec.avatar(context),
                     shape: BoxShape.circle,
                   ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    initial,
-                    style: StatsSpec.text(
-                      context,
-                      11,
-                      weight: FontWeight.w800,
-                      color: StatsSpec.steel(context),
+                  child: UserPhoto(
+                    userId: r.memberId,
+                    fallback: Center(
+                      child: Text(
+                        initial,
+                        style: StatsSpec.text(
+                          context,
+                          11,
+                          weight: FontWeight.w800,
+                          color: StatsSpec.steel(context),
+                        ),
+                      ),
                     ),
                   ),
                 ),

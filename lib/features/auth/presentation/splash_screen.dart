@@ -29,7 +29,12 @@ class SplashScreen extends ConsumerStatefulWidget {
 
   /// The frame of [art] where Athena has left and the ribbon starts.
   static const int logoFrame = 28;
-  static const int lastFrame = 166;
+  static const int lastFrame = 137;
+
+  /// The finished logo stays this long. With the 4.7 seconds before it, the
+  /// opening takes 5. (Its frames are saved as 28 ms, so that each one is
+  /// ready for every second refresh of a 60 Hz screen: 30 a second.)
+  static const Duration endHold = Duration(milliseconds: 270);
 
   /// The art's part of the screen's short side, and its largest size. The
   /// logo and Athena fill about three quarters of the art.
@@ -39,8 +44,8 @@ class SplashScreen extends ConsumerStatefulWidget {
   /// The app opens anyway when the art has not appeared by then...
   static const Duration startLimit = Duration(seconds: 2);
 
-  /// ...or when a slow phone needs much longer than its 7.7 seconds.
-  static const Duration playLimit = Duration(seconds: 11);
+  /// ...or when a slow phone needs much longer than its 5 seconds.
+  static const Duration playLimit = Duration(milliseconds: 6500);
   static const Duration stillTime = Duration(milliseconds: 1500);
 
   @override
@@ -93,7 +98,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         _finish,
       );
     }
-    if (!_still && _frame == SplashScreen.lastFrame) _finish();
+    if (!_still && _frame == SplashScreen.lastFrame && !_finished) {
+      _limit?.cancel();
+      _limit = Timer(SplashScreen.endHold, _finish);
+    }
   }
 
   void _finish() {

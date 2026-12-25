@@ -12,15 +12,23 @@ import 'package:athena/shared/widgets/tab_transition.dart';
 import 'package:flutter/material.dart';
 
 class NavPillItem {
-  const NavPillItem({required this.icon, required this.label});
+  const NavPillItem({
+    required this.icon,
+    required this.label,
+    this.selectedIcon,
+  });
 
   /// TODO(design): swap for the SVG outline icon set (flutter_svg).
   final IconData icon;
+
+  /// The filled version, shown while the tab is open.
+  final IconData? selectedIcon;
   final String label;
 }
 
 /// Floating bottom navigation pill. The selected item opens to show its
-/// label while the last one closes, in step with the page above.
+/// label while the last one closes, in step with the page above, and its
+/// icon pops as it fills in.
 class FloatingNavPill extends StatelessWidget {
   const FloatingNavPill({
     required this.items,
@@ -144,7 +152,7 @@ class _NavItem extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(item.icon, size: _icon, color: color),
+                  _NavIcon(item: item, selected: selected, color: color),
                   if (open > 0)
                     ClipRect(
                       child: Align(
@@ -171,6 +179,91 @@ class _NavItem extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+/// The outline icon, and the filled one over it while the tab is open. It
+/// dips and springs back when the tab opens.
+class _NavIcon extends StatefulWidget {
+  const _NavIcon({
+    required this.item,
+    required this.selected,
+    required this.color,
+  });
+
+  final NavPillItem item;
+  final bool selected;
+  final Color? color;
+
+  @override
+  State<_NavIcon> createState() => _NavIconState();
+}
+
+class _NavIconState extends State<_NavIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+    value: 1,
+  );
+  late final Animation<double> _scale = TweenSequence([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1,
+        end: 0.72,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 22,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0.72,
+        end: 1.18,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 38,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1.18,
+        end: 1,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 40,
+    ),
+  ]).animate(_c);
+
+  @override
+  void didUpdateWidget(_NavIcon old) {
+    super.didUpdateWidget(old);
+    if (widget.selected && !old.selected && !Motion.reduced(context)) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final filled = item.selectedIcon;
+    return ScaleTransition(
+      scale: _scale,
+      child: Stack(
+        children: [
+          Icon(item.icon, size: _NavItem._icon, color: widget.color),
+          if (filled != null)
+            AnimatedOpacity(
+              opacity: widget.selected ? 1 : 0,
+              duration: Motion.reduced(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 160),
+              child: Icon(filled, size: _NavItem._icon, color: widget.color),
+            ),
+        ],
       ),
     );
   }

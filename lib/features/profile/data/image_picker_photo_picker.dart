@@ -9,10 +9,10 @@ class ImagePickerPhotoPicker implements PhotoPicker {
 
   final ImagePicker _picker;
 
-  /// The longest side of the stored picture. The profile shows it at
-  /// 75 px, so this stays sharp on 3x screens with room to spare.
-  static const double maxSide = 512;
-  static const int quality = 85;
+  /// The longest side handed to the crop page: enough to zoom in on a face
+  /// and still save it sharp.
+  static const double maxSide = 1600;
+  static const int quality = 90;
 
   @override
   bool get available => true;

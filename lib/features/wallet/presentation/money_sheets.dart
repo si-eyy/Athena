@@ -11,6 +11,7 @@ import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_avatar.dart';
+import 'package:athena/shared/widgets/athena_snack.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:flutter/material.dart';
@@ -1641,6 +1642,25 @@ class _GoalSavingsSheetState extends ConsumerState<GoalSavingsSheet>
     await save(() => money.deleteGoal(widget.goal.id));
   }
 
+  /// Saves, and cheers when this reaches the target.
+  Future<void> _add(Money saved, Money amount) async {
+    final goal = widget.goal;
+    final reached = saved < goal.target && saved + amount >= goal.target;
+    // The sheet is gone by then: the cheer shows on the page under it.
+    final page = Navigator.of(context).context;
+    var done = false;
+    await save(() async {
+      await money.addToGoal(goal.id, amount);
+      done = true;
+    });
+    if (!reached || !done || !page.mounted) return;
+    showAthenaSnack(
+      page,
+      notice: AthenaNotice.goalReached,
+      text: AppStrings.goalReached(goal.name),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(moneyProvider).value ?? const MoneySnapshot();
@@ -1721,9 +1741,7 @@ class _GoalSavingsSheetState extends ConsumerState<GoalSavingsSheet>
             onKey: press,
             pendingOp: pendingOp,
             buttonLabel: AppStrings.addSavingsButton,
-            onSubmit: amount.isPositive
-                ? () => save(() => money.addToGoal(widget.goal.id, amount))
-                : null,
+            onSubmit: amount.isPositive ? () => _add(saved, amount) : null,
             busy: busy,
             error: error,
           ),

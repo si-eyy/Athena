@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/router/app_router.dart';
+import 'package:athena/features/home/application/money_mood.dart';
 import 'package:athena/features/home/domain/empty_engine_data.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
@@ -114,6 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               top: top,
                               greeting: greeting,
                               total: summary.totalBalance,
+                              mood: MoneyMood.of(summary),
                               currency: currency,
                               onPartner: () => showPartnerSheet(context),
                               onAdd: () => showAddEntrySheet(context),
@@ -256,6 +259,7 @@ class _Header extends StatelessWidget {
     required this.top,
     required this.greeting,
     required this.total,
+    required this.mood,
     required this.currency,
     required this.onPartner,
     required this.onAdd,
@@ -264,6 +268,7 @@ class _Header extends StatelessWidget {
   final double top;
   final String greeting;
   final Money total;
+  final MoneyMood mood;
   final Currency currency;
   final VoidCallback onPartner;
   final VoidCallback onAdd;
@@ -273,6 +278,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fine = mood == MoneyMood.fine;
+    final message = mood.message(total, currency);
     return SizedBox(
       // The stat cards start at Figma y 302.
       height: _y(302),
@@ -341,7 +348,24 @@ class _Header extends StatelessWidget {
               child: HomeBalanceCard(total: total, currency: currency),
             ),
           ),
-          // BTWAVE: Athena waving over the card's right side.
+          // Under the balance, beside Athena: what she says about it.
+          if (message != null)
+            Positioned(
+              left: 34,
+              top: _y(221),
+              width: 178,
+              height: 42,
+              child: EntranceMotion(
+                key: ValueKey(mood),
+                delay: const Duration(milliseconds: 420),
+                fromScale: 0.8,
+                offsetY: 0,
+                curve: Motion.spring,
+                child: HomeAthenaBubble(message),
+              ),
+            ),
+          // Athena over the card's right side. She waves, then stands by;
+          // with little or no money left she looks worried or sad.
           Positioned(
             left: 180,
             top: _y(88),
@@ -355,9 +379,14 @@ class _Header extends StatelessWidget {
                 child: FloatMotion.float(
                   amplitude: 3,
                   period: const Duration(milliseconds: 3200),
-                  child: Image.asset(
-                    'assets/home/bt_wave.png',
-                    excludeFromSemantics: true,
+                  child: AthenaSprite(
+                    action: fine ? AthenaAction.wave : mood.rest,
+                    then: fine ? AthenaAction.idle : null,
+                    height: 179,
+                    fallback: Image.asset(
+                      'assets/home/bt_wave.png',
+                      excludeFromSemantics: true,
+                    ),
                   ),
                 ),
               ),

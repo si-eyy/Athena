@@ -29,7 +29,10 @@ class _Echo implements AthenaChatRepository {
       'Answer ${++calls} to ${history.last.text}';
 }
 
-Future<_Echo> _pumpApp(WidgetTester tester) async {
+Future<_Echo> _pumpApp(
+  WidgetTester tester, {
+  AthenaChatRepository? chat,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(390, 844);
   addTearDown(tester.view.reset);
@@ -47,7 +50,7 @@ Future<_Echo> _pumpApp(WidgetTester tester) async {
           initial: AppSession.ready,
           offline: FakeOfflineModel(isInstalled: true),
         ),
-        athenaChatRepositoryProvider.overrideWithValue(echo),
+        athenaChatRepositoryProvider.overrideWithValue(chat ?? echo),
       ],
       child: const AthenaApp(),
     ),
@@ -183,7 +186,29 @@ void main() {
       expect(state.typing, isFalse);
       expect(state.messages.last.text, AppStrings.chatFailed);
       expect(state.messages.last.failed, isTrue);
+      expect(state.messages.last.detail, isNotEmpty);
     });
+  });
+
+  testWidgets('when Athena cannot answer, Details says why', (tester) async {
+    await _pumpApp(tester, chat: _Failing());
+    await _openChat(tester);
+    await tester.enterText(find.byType(TextField), 'hello');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    if (find.text(AppStrings.chatFailed).evaluate().isEmpty) {
+      await tester.tap(find.bySemanticsLabel(AppStrings.chatSend));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text(AppStrings.chatFailed), findsOneWidget);
+    expect(find.bySemanticsLabel(AppStrings.chatCopy), findsNothing);
+    expect(find.bySemanticsLabel(AppStrings.chatRetry), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(AppStrings.chatDetails));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chatDetailsTitle), findsOneWidget);
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.chatDetailsTitle), findsNothing);
   });
 
   testWidgets('copy puts the answer on the clipboard', (tester) async {
@@ -216,7 +241,7 @@ void main() {
       find.widgetWithIcon(ChatCircleButton, Icons.more_vert_rounded),
     );
     final items = find.byType(PopupMenuItem<String>);
-    expect(items, findsNWidgets(3));
+    expect(items, findsNWidgets(4));
     final first = tester.getRect(items.first);
     expect(first.right, closeTo(button.right, 0.5));
     expect(first.top, greaterThan(button.bottom));

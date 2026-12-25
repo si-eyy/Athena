@@ -16,7 +16,9 @@ import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/profile/application/profile_actions.dart';
 import 'package:athena/features/profile/data/image_picker_photo_picker.dart';
+import 'package:athena/features/profile/presentation/crop_photo_screen.dart';
 import 'package:athena/features/profile/presentation/profile_sheets.dart';
+import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -56,27 +58,38 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   /// The switch's position while its save is on the way.
   bool? _notifyPending;
-  bool _uploading = false;
+
+  /// The new picture while it uploads: shown straight away.
+  Uint8List? _newPhoto;
+  bool _choosing = false;
 
   void _snack(String text, {AthenaNotice notice = AthenaNotice.hello}) =>
       showAthenaSnack(context, notice: notice, text: text);
 
   Future<void> _changePhoto() async {
-    if (_uploading) return;
+    if (_choosing || _newPhoto != null) return;
     if (!ref.read(photoPickerProvider).available) {
       _snack(AppStrings.photoNotInBuild);
       return;
     }
-    setState(() => _uploading = true);
+    _choosing = true;
+    // An earlier message would cover the crop page's buttons.
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     try {
-      final changed = await ref.read(profileActionsProvider).changePhoto();
-      if (changed && mounted) _snack(AppStrings.photoSaved);
+      final picked = await ref.read(photoPickerProvider).pick();
+      if (picked == null || !mounted) return;
+      final photo = await cropPhoto(context, picked.bytes);
+      if (photo == null || !mounted) return;
+      setState(() => _newPhoto = photo);
+      await ref.read(profileActionsProvider).savePhoto(photo);
+      if (mounted) _snack(AppStrings.photoSaved);
     } on UnsupportedPhoto {
       if (mounted) _snack(AppStrings.photoWrongType);
     } on Object catch (_) {
       if (mounted) _snack(AppStrings.photoFailed);
     } finally {
-      if (mounted) setState(() => _uploading = false);
+      _choosing = false;
+      if (mounted) setState(() => _newPhoto = null);
     }
   }
 
@@ -131,7 +144,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (m.userId != me) partner = m;
     }
     final picture = me == null ? null : ref.watch(avatarProvider(me));
-    final photo = picture?.value;
+    final photo = _newPhoto ?? picture?.value;
     final notify = _notifyPending ?? profile?.notificationsOn ?? true;
 
     return SkeletonScope(
@@ -276,7 +289,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 name: name,
                                 email: email,
                                 photo: photo,
-                                uploading: _uploading,
+                                uploading: _newPhoto != null,
                                 partner: partner,
                                 onPhoto: _changePhoto,
                                 onPartner: () => showPartnerSheet(context),
@@ -633,7 +646,6 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = photo;
     return Container(
       width: 75,
       height: 75,
@@ -646,24 +658,12 @@ class _Avatar extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: image == null
-                  ? Image.asset(
-                      'assets/profile/avatar.jpg',
-                      key: const ValueKey('default'),
-                      fit: BoxFit.cover,
-                    )
-                  : Image.memory(
-                      image,
-                      key: ValueKey(image.hashCode),
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) => Image.asset(
-                        'assets/profile/avatar.jpg',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+            CirclePhoto(
+              photo: photo,
+              fallback: Image.asset(
+                'assets/profile/avatar.jpg',
+                fit: BoxFit.cover,
+              ),
             ),
             if (uploading)
               const ColoredBox(
@@ -761,15 +761,14 @@ class _PlusPainter extends CustomPainter {
 }
 
 /// Your partner's 40 px picture, or their initial until they add one.
-class _PartnerAvatar extends ConsumerWidget {
+class _PartnerAvatar extends StatelessWidget {
   const _PartnerAvatar({required this.member, required this.onTap});
 
   final HouseholdMember member;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final photo = ref.watch(avatarProvider(member.userId)).value;
+  Widget build(BuildContext context) {
     final initial = member.label.isEmpty
         ? '?'
         : member.label.characters.first.toUpperCase();
@@ -788,25 +787,19 @@ class _PartnerAvatar extends ConsumerWidget {
             gradient: LinearGradient(colors: HomeSpec.header(context)),
             border: Border.all(color: HomeSpec.blue, width: 2),
           ),
-          child: ClipOval(
-            child: photo != null
-                ? Image.memory(
-                    photo,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  )
-                : Center(
-                    child: Text(
-                      initial,
-                      style: HomeSpec.text(
-                        context,
-                        16,
-                        weight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
+          child: UserPhoto(
+            userId: member.userId,
+            fallback: Center(
+              child: Text(
+                initial,
+                style: HomeSpec.text(
+                  context,
+                  16,
+                  weight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           ),
         ),
       ),

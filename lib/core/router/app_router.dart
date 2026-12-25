@@ -1,13 +1,17 @@
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/assistant/presentation/athena_chat_screen.dart';
+import 'package:athena/features/assistant/presentation/athena_knows_screen.dart';
+import 'package:athena/features/assistant/presentation/chat_history_screen.dart';
 import 'package:athena/features/auth/presentation/forgot_password_screen.dart';
 import 'package:athena/features/auth/presentation/sign_in_screen.dart';
 import 'package:athena/features/auth/presentation/sign_up_screen.dart';
 import 'package:athena/features/auth/presentation/splash_screen.dart';
 import 'package:athena/features/auth/presentation/verify_email_screen.dart';
+import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/home/presentation/home_screen.dart';
 import 'package:athena/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:athena/features/profile/presentation/profile_screen.dart';
+import 'package:athena/features/statistics/presentation/statistics_parts.dart';
 import 'package:athena/features/statistics/presentation/statistics_screen.dart';
 import 'package:athena/features/wallet/presentation/wallet_screen.dart';
 import 'package:athena/shared/widgets/app_shell.dart';
@@ -40,6 +44,10 @@ abstract final class AppRoutes {
 
   /// Athena's chat, over the tabs.
   static const athena = '/athena';
+
+  /// Beside the chat: earlier chats, and what Athena has been told.
+  static const athenaHistory = '/athena/history';
+  static const athenaKnows = '/athena/knows';
 }
 
 /// Pure redirect rules, so they can be tested without a widget tree.
@@ -89,6 +97,31 @@ CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) =>
           ),
     );
 
+/// Fades in while moving into place from [from], a share of the screen.
+CustomTransitionPage<void> _risePage(
+  GoRouterState state,
+  Widget child,
+  Offset from,
+) => CustomTransitionPage(
+  key: state.pageKey,
+  transitionDuration: const Duration(milliseconds: 380),
+  reverseTransitionDuration: const Duration(milliseconds: 260),
+  child: child,
+  transitionsBuilder: (context, animation, secondary, child) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween(begin: from, end: Offset.zero).animate(curved),
+        child: child,
+      ),
+    );
+  },
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionRefresh(ref);
   ref.onDispose(refresh.dispose);
@@ -130,37 +163,30 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) =>
             _fadePage(state, const OnboardingScreen()),
       ),
-      GoRoute(
-        path: AppRoutes.athena,
-        // Rises and fades in over the tabs.
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          transitionDuration: const Duration(milliseconds: 380),
-          reverseTransitionDuration: const Duration(milliseconds: 260),
-          child: const AthenaChatScreen(),
-          transitionsBuilder: (context, animation, secondary, child) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutCubic,
-            );
-            return FadeTransition(
-              opacity: curved,
-              child: SlideTransition(
-                position: Tween(
-                  begin: const Offset(0, 0.06),
-                  end: Offset.zero,
-                ).animate(curved),
-                child: child,
-              ),
-            );
-          },
+      // The chat rises and fades in over the tabs; its two pages come in
+      // from the right.
+      for (final (path, page, from) in const [
+        (AppRoutes.athena, AthenaChatScreen(), Offset(0, 0.06)),
+        (AppRoutes.athenaHistory, ChatHistoryScreen(), Offset(0.12, 0)),
+        (AppRoutes.athenaKnows, AthenaKnowsScreen(), Offset(0.12, 0)),
+      ])
+        GoRoute(
+          path: path,
+          pageBuilder: (context, state) => _risePage(state, page, from),
         ),
-      ),
       StatefulShellRoute(
         pageBuilder: (context, state, shell) =>
             _fadePage(state, AppShell(navigationShell: shell)),
-        navigatorContainerBuilder: (context, shell, children) =>
-            TabTransition(index: shell.currentIndex, children: children),
+        navigatorContainerBuilder: (context, shell, children) => TabTransition(
+          index: shell.currentIndex,
+          backdrop: [
+            HomeSpec.pageTop,
+            HomeSpec.pageTop,
+            StatsSpec.page,
+            ProfileSpec.page,
+          ][shell.currentIndex](context),
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

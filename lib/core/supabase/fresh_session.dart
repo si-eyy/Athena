@@ -28,6 +28,11 @@ bool _signInExpired(PostgrestException e) =>
     e.code == 'PGRST301' ||
     e.message.toLowerCase().contains('jwt expired');
 
+/// What to tell the user when something could not be loaded.
+String loadErrorText(Object error) => error is PostgrestException
+    ? AppStrings.loadRefused(error.code ?? '?')
+    : AppStrings.loadFailed;
+
 /// What to tell the user when saving failed with [error]. Blames the
 /// connection only when nothing reached the server.
 String saveErrorText(Object error) {

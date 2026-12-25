@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:athena/core/supabase/backend_providers.dart';
@@ -26,16 +27,26 @@ final avatarPathProvider = FutureProvider.autoDispose.family<String?, String>((
   return p?.avatarPath;
 });
 
+/// Pictures uploaded from this phone, by path: shown at once, without
+/// downloading them back.
+final _uploadedProvider = Provider<Map<String, Uint8List>>((ref) => {});
+
 /// The picture at a storage path. A path never changes its picture, so
 /// this is kept for the whole session.
 final _avatarBytesProvider = FutureProvider.family<Uint8List?, String>((
   ref,
   path,
 ) async {
+  final mine = ref.read(_uploadedProvider)[path];
+  if (mine != null) return mine;
   try {
     return await ref.read(profileRepositoryProvider).avatarBytes(path);
   } on Object catch (_) {
-    return null; // Show the fallback rather than an error.
+    // Show the fallback rather than an error, and try again in a while: the
+    // phone may only have been offline for a moment.
+    final again = Timer(const Duration(seconds: 15), ref.invalidateSelf);
+    ref.onDispose(again.cancel);
+    return null;
   }
 });
 
@@ -77,13 +88,16 @@ class ProfileActions {
     _ref.invalidate(myProfileProvider);
   }
 
-  /// Opens the photo picker and uploads the choice. False when the user
-  /// backed out.
-  Future<bool> changePhoto() async {
-    final photo = await _ref.read(photoPickerProvider).pick();
-    if (photo == null) return false;
-    await _repo.uploadAvatar(_me, photo.bytes, contentType: photo.contentType);
+  /// Stores [png] as your profile picture. Every screen that shows you
+  /// changes with it.
+  Future<void> savePhoto(Uint8List png) async {
+    final path = await _repo.uploadAvatar(_me, png, contentType: 'image/png');
+    _ref.read(_uploadedProvider)[path] = png;
     _ref.invalidate(myProfileProvider);
-    return true;
+    try {
+      await _ref.read(avatarProvider(_me).future);
+    } on Object catch (_) {
+      // It is saved; the screens catch up when the profile loads again.
+    }
   }
 }

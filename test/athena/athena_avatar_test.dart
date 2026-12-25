@@ -82,7 +82,10 @@ void main() {
       AthenaAction.idle: 8,
       AthenaAction.think: 6,
       AthenaAction.talk: 4,
+      AthenaAction.worried: 6,
+      AthenaAction.sad: 6,
     };
+    expect(counts.keys, containsAll(AthenaAction.values));
     for (final MapEntry(key: action, value: n) in counts.entries) {
       final frames = AthenaAvatars.framesFor(action);
       expect(frames, [
