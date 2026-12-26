@@ -20,6 +20,19 @@ const int kCalcMaxLength = 40;
 /// Keypad text such as `0`, `120`, `120+30.5` or `120×`.
 class CalcState {
   const CalcState([this.text = '0']);
+
+  /// [amount] as if it had been typed: `120`, or `120.50`.
+  factory CalcState.of(Money amount, Currency currency) {
+    final unit = BigInt.from(10).pow(currency.exponent).toInt();
+    final whole = amount.minor ~/ unit;
+    final rest = amount.minor % unit;
+    return CalcState(
+      rest == 0
+          ? '$whole'
+          : '$whole.${rest.toString().padLeft(currency.exponent, '0')}',
+    );
+  }
+
   final String text;
 
   static bool isOp(String c) => kCalcOps.contains(c);

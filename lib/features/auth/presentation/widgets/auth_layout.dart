@@ -28,7 +28,7 @@ abstract final class AuthSpec {
   static const double sectionGap = 24;
   static const double fieldGap = 16;
   static const double socialGap = 8;
-  static const double controlHeight = 40;
+  static const double controlHeight = 44;
   static const double radius = 8;
 
   static Color text(BuildContext c) =>
@@ -248,15 +248,15 @@ class AuthField extends StatelessWidget {
         filled: true,
         fillColor: AuthSpec.page(context),
         hoverColor: AuthSpec.page(context),
-        // (40 - 14 * 1.4) / 2 top and bottom makes the 40 px field.
+        // (44 - 14 * 1.4) / 2 top and bottom makes the 44 px field.
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 10.2,
+          vertical: 12.2,
         ),
         suffixIcon: suffix,
         suffixIconConstraints: const BoxConstraints.tightFor(
           width: AuthSpec.controlHeight,
-          height: AuthSpec.controlHeight - 2,
+          height: AuthSpec.controlHeight,
         ),
         border: _fieldBorder(AuthSpec.fieldBorder(context)),
         enabledBorder: _fieldBorder(AuthSpec.fieldBorder(context)),
@@ -269,7 +269,7 @@ class AuthField extends StatelessWidget {
   }
 }
 
-/// The Figma black "Button": 40 px, radius 8, white 14 px medium label.
+/// The Figma black "Button": 44 px, radius 8, white 14 px medium label.
 class AuthButton extends StatelessWidget {
   const AuthButton({
     required this.label,
@@ -327,7 +327,7 @@ class AuthOrDivider extends StatelessWidget {
 }
 
 /// "or", then Continue with Google and Continue with Apple (Figma nodes
-/// 155:348 to 155:364).
+/// 155:348 to 155:364). Not on a screen until they work.
 class AuthSocialButtons extends StatelessWidget {
   const AuthSocialButtons({
     required this.onGoogle,
@@ -518,7 +518,8 @@ class AuthLink extends StatelessWidget {
   }
 }
 
-/// The Figma terms line under the buttons (node 155:365).
+/// The Figma terms line under the buttons (node 155:365). Not on a screen
+/// until its words open something.
 class TermsNote extends StatelessWidget {
   const TermsNote({super.key});
 

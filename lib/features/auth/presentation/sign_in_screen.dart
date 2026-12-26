@@ -25,7 +25,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
   String? _emailError;
-  String? _socialNotice;
 
   @override
   void dispose() {
@@ -60,8 +59,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
 
   @override
   Widget build(BuildContext context) {
-    void social(String provider) =>
-        setState(() => _socialNotice = AppStrings.socialNotReady(provider));
     return AuthLayout(
       title: AppStrings.welcomeBack,
       subtitle: AppStrings.logInSubtitle,
@@ -92,16 +89,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
         ),
         if (error != null) AuthMessage(error!),
         AuthButton(label: AppStrings.logIn, loading: busy, onPressed: _logIn),
-        const SizedBox(height: AuthSpec.sectionGap),
-        AuthSocialButtons(
-          onGoogle: busy ? null : () => social('Google'),
-          onApple: busy ? null : () => social('Apple'),
-        ),
-        if (_socialNotice != null) ...[
-          const SizedBox(height: AuthSpec.socialGap),
-          AuthMessage(_socialNotice!),
-        ] else
-          const SizedBox(height: AuthSpec.socialGap),
+        const SizedBox(height: AuthSpec.socialGap),
         AuthLink(
           prefix: AppStrings.newHere,
           label: AppStrings.signUpLink,

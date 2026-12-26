@@ -49,7 +49,7 @@ abstract final class AppTextStyles {
   static const TextStyle label = TextStyle(
     fontFamily: kFontFamily,
     fontFamilyFallback: kFontFallback,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.8,
     height: 1.2,

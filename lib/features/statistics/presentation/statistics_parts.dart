@@ -22,9 +22,9 @@ abstract final class StatsSpec {
   static Color navy(BuildContext c) =>
       c.pick(const Color(0xFF1D3557), AppColors.darkText);
   static Color slate(BuildContext c) =>
-      c.pick(const Color(0xFF6D7A96), AppColors.darkMuted);
+      c.pick(const Color(0xFF5A6785), AppColors.darkMuted);
   static Color steel(BuildContext c) =>
-      c.pick(const Color(0xFF457B9D), const Color(0xFF8FC1E3));
+      c.pick(const Color(0xFF35678A), const Color(0xFF8FC1E3));
   static Color cardBorder(BuildContext c) =>
       c.pick(const Color(0xFFE1E7F0), AppColors.darkBorder);
   static Color track(BuildContext c) =>
@@ -34,31 +34,24 @@ abstract final class StatsSpec {
   static Color badge(BuildContext c) =>
       c.pick(const Color(0xFFE7F1F7), const Color(0xFF2A3B66));
   static Color tabText(BuildContext c) =>
-      c.pick(const Color(0xFF6D91C5), AppColors.darkAccent);
+      c.pick(HomeSpec.blue, AppColors.darkAccent);
   static Color red(BuildContext c) =>
-      c.pick(const Color(0xFFF04444), AppColors.darkDanger);
+      c.pick(const Color(0xFFC8271F), AppColors.darkDanger);
   static Color green(BuildContext c) =>
-      c.pick(const Color(0xFF22A86A), AppColors.darkSuccess);
+      c.pick(const Color(0xFF1A7540), AppColors.darkSuccess);
   static Color amber(BuildContext c) =>
-      c.pick(const Color(0xFFE08A00), AppColors.warning);
+      c.pick(const Color(0xFF9A5B00), AppColors.warning);
 
-  /// The legend markers, in category order (Food & Dining first).
-  static const List<Color> categories = [
-    Color(0xFFF47B45),
-    Color(0xFF3A86FF),
-    Color(0xFF28A8A1),
-    Color(0xFF8B5CF6),
-    Color(0xFFE34A9A),
-    Color(0xFF9A6B4A),
-    Color(0xFF6B7280),
-  ];
+  /// A status as a bar: amber can stay bright there, it is not text.
+  static Color bar(BuildContext c, BudgetStatus s) =>
+      s == BudgetStatus.gettingClose
+      ? c.pick(const Color(0xFFE08A00), AppColors.warning)
+      : status(c, s).$1;
 
   /// The header's title, button, chip and tabs share one column: 14 px in
   /// from the header's edges on both sides.
   static const double headerLeft = 20;
   static const double headerInner = 350;
-
-  static Color category(int i) => categories[i % categories.length];
 
   static BoxDecoration card(BuildContext c) => BoxDecoration(
     color: HomeSpec.card(c),
@@ -143,68 +136,77 @@ class StatsPeriodTabs extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-        child: Container(
-          width: StatsSpec.headerInner,
-          height: 44,
-          padding: const EdgeInsets.all(3),
+        child: DecoratedBox(
           decoration: BoxDecoration(
             color: const Color(0x26FFFFFF),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0x40FFFFFF)),
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedAlign(
-                duration: Motion.reduced(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                alignment: Alignment(index - 1, 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / _labels.length,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    key: const ValueKey('period-pill'),
-                    decoration: BoxDecoration(
-                      color: HomeSpec.card(context),
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: AppShadows.selected,
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < _labels.length; i++)
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        selected: i == index,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => onChanged(i),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 200),
-                              style: StatsSpec.text(
-                                context,
-                                13,
-                                weight: FontWeight.w700,
-                                color: i == index
-                                    ? StatsSpec.tabText(context)
-                                    : Colors.white,
-                              ),
-                              child: Text(_labels[i]),
-                            ),
-                          ),
+          // The pill keeps its gap of 4; the tabs take taps right up to the
+          // edge, 44 high.
+          child: SizedBox(
+            width: StatsSpec.headerInner,
+            height: 44,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: AnimatedAlign(
+                    duration: Motion.reduced(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment(index - 1, 0),
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / _labels.length,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        key: const ValueKey('period-pill'),
+                        decoration: BoxDecoration(
+                          color: HomeSpec.card(context),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: AppShadows.selected,
                         ),
                       ),
                     ),
-                ],
-              ),
-            ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var i = 0; i < _labels.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: i == index,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => onChanged(i),
+                              child: Center(
+                                child: AnimatedDefaultTextStyle(
+                                  duration: const Duration(milliseconds: 200),
+                                  style: StatsSpec.text(
+                                    context,
+                                    13,
+                                    weight: FontWeight.w700,
+                                    color: i == index
+                                        ? StatsSpec.tabText(context)
+                                        : Colors.white,
+                                  ),
+                                  child: Text(_labels[i]),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -216,6 +218,11 @@ class StatsPeriodTabs extends StatelessWidget {
 class StatsModeChip extends StatelessWidget {
   const StatsModeChip({required this.text, required this.onTap, super.key});
 
+  static double height(BuildContext c) => 32 + TextRoom.extra(c, 12);
+
+  /// Room above and under the chip that takes taps too, for 44 in all.
+  static const double margin = 6;
+
   final String text;
   final VoidCallback onTap;
 
@@ -226,10 +233,13 @@ class StatsModeChip extends StatelessWidget {
       hint: AppStrings.switchBudgetView,
       child: PressMotion(
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: Container(
+            key: const ValueKey('mode-chip'),
             width: StatsSpec.headerInner,
-            height: 32,
+            height: height(context),
+            margin: const EdgeInsets.symmetric(vertical: margin),
             padding: const EdgeInsets.symmetric(horizontal: 11),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
@@ -295,7 +305,6 @@ class StatsSpendingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final snap = stats.snapshot;
     final hasBudget = snap.planned.isPositive;
-    final (statusInk, _) = StatsSpec.status(context, snap.status);
     final loading = SkeletonScope.showing(context);
     return Container(
       width: 358,
@@ -314,7 +323,7 @@ class StatsSpendingCard extends StatelessWidget {
                       title,
                       style: StatsSpec.text(
                         context,
-                        13,
+                        14,
                         weight: FontWeight.w800,
                       ),
                     ),
@@ -323,7 +332,7 @@ class StatsSpendingCard extends StatelessWidget {
                       AppStrings.distribution,
                       style: StatsSpec.text(
                         context,
-                        9,
+                        12,
                         color: StatsSpec.slate(context),
                       ),
                     ),
@@ -340,7 +349,7 @@ class StatsSpendingCard extends StatelessWidget {
                   badge,
                   style: StatsSpec.text(
                     context,
-                    8,
+                    11,
                     weight: FontWeight.w700,
                     color: StatsSpec.steel(context),
                   ),
@@ -349,36 +358,28 @@ class StatsSpendingCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              StatsDonut(
-                categories: stats.categories,
-                total: stats.totalSpent,
-                currency: currency,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  children: [
-                    if (loading)
-                      for (var i = 0; i < StatsSpec.categories.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 5),
-                        LegendBone(index: i, height: 12),
-                      ]
-                    else
-                      for (var i = 0; i < stats.categories.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 5),
-                        _LegendRow(
-                          color: StatsSpec.category(i),
-                          name:
-                              categoryNames[stats.categories[i].categoryId] ??
-                              stats.categories[i].categoryId,
-                          percent: displayPercent(stats.categories[i].shareBps),
-                        ),
-                      ],
-                  ],
-                ),
-              ),
+          ChartAndLegend(
+            chart: StatsDonut(
+              categories: stats.categories,
+              total: stats.totalSpent,
+              currency: currency,
+            ),
+            legend: [
+              if (loading)
+                for (var i = 0; i < AppColors.categories.length; i++)
+                  LegendBone(index: i, height: 16)
+              else if (!stats.totalSpent.isPositive)
+                const NothingSpent()
+              else
+                for (var i = 0; i < stats.categories.length; i++)
+                  if (stats.categories[i].shareBps > 0)
+                    _LegendRow(
+                      color: HomeSpec.category(i),
+                      name:
+                          categoryNames[stats.categories[i].categoryId] ??
+                          stats.categories[i].categoryId,
+                      percent: displayPercent(stats.categories[i].shareBps),
+                    ),
             ],
           ),
           const SizedBox(height: 10),
@@ -393,13 +394,14 @@ class StatsSpendingCard extends StatelessWidget {
                         : AppStrings.noPeriodBudget,
                     style: StatsSpec.text(
                       context,
-                      9,
+                      11,
                       weight: FontWeight.w700,
                       color: StatsSpec.slate(context),
                     ),
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               Bone(
                 width: 64,
                 align: Alignment.centerRight,
@@ -408,13 +410,16 @@ class StatsSpendingCard extends StatelessWidget {
                       ? '${StatsSpec.whole(snap.spent, currency)} / '
                             '${StatsSpec.whole(snap.planned, currency)}'
                       : StatsSpec.whole(snap.spent, currency),
-                  style: StatsSpec.text(context, 9, weight: FontWeight.w800),
+                  style: StatsSpec.text(context, 12, weight: FontWeight.w800),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 5),
-          StatsBar(fillBps: snap.fillBps, color: statusInk),
+          StatsBar(
+            fillBps: snap.fillBps,
+            color: StatsSpec.bar(context, snap.status),
+          ),
         ],
       ),
     );
@@ -434,31 +439,28 @@ class _LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 12,
-      child: Row(
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: StatsSpec.text(context, 12, weight: FontWeight.w600),
           ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: StatsSpec.text(context, 9, weight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            percent,
-            style: StatsSpec.text(context, 9, weight: FontWeight.w800),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          percent,
+          style: StatsSpec.text(context, 12, weight: FontWeight.w800),
+        ),
+      ],
     );
   }
 }
@@ -502,38 +504,40 @@ class StatsDonut extends StatelessWidget {
             ),
           ),
           const Bone.ring(thickness: _RingPainter.stroke),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                AppStrings.total,
-                style: StatsSpec.text(
-                  context,
-                  8,
-                  weight: FontWeight.w700,
-                  color: StatsSpec.slate(context),
+          // Its own size, like the ring on Home: the ring grows as a whole.
+          MediaQuery.withNoTextScaling(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  AppStrings.total,
+                  style: StatsSpec.text(
+                    context,
+                    11,
+                    weight: FontWeight.w700,
+                    color: StatsSpec.slate(context),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 1),
-              SizedBox(
-                width: 64,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Bone(
-                    width: 44,
-                    align: Alignment.center,
-                    child: Text(
-                      StatsSpec.whole(total, currency),
-                      style: StatsSpec.text(
-                        context,
-                        13,
-                        weight: FontWeight.w800,
+                SizedBox(
+                  width: 64,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Bone(
+                      width: 44,
+                      align: Alignment.center,
+                      child: Text(
+                        StatsSpec.whole(total, currency),
+                        style: StatsSpec.text(
+                          context,
+                          15,
+                          weight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -577,7 +581,7 @@ class _RingPainter extends CustomPainter {
         start,
         sweep,
         false,
-        paint..color = StatsSpec.category(i),
+        paint..color = HomeSpec.category(i),
       );
       start += sweep;
     }
@@ -638,7 +642,11 @@ class StatsMemberCard extends StatelessWidget {
     required this.categoryNames,
     required this.width,
     super.key,
+    this.categoryOrder = const [],
   });
+
+  /// The categories as the chart lists them, for the same colours.
+  final List<String> categoryOrder;
 
   final MemberResult result;
   final String name;
@@ -655,6 +663,7 @@ class StatsMemberCard extends StatelessWidget {
     final top = r.topCategoryId == null
         ? null
         : categoryNames[r.topCategoryId] ?? r.topCategoryId;
+    final topIndex = categoryOrder.indexOf(r.topCategoryId ?? '');
     final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
     final fill = r.pctBps > kBpsFull ? kBpsFull : r.pctBps;
     return Container(
@@ -720,7 +729,7 @@ class StatsMemberCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: StatsSpec.text(
                           context,
-                          9,
+                          11,
                           weight: FontWeight.w700,
                           color: StatsSpec.slate(context),
                         ),
@@ -736,7 +745,7 @@ class StatsMemberCard extends StatelessWidget {
             AppStrings.spentCaps,
             style: StatsSpec.text(
               context,
-              9,
+              11,
               weight: FontWeight.w700,
               color: StatsSpec.slate(context),
             ),
@@ -763,36 +772,39 @@ class StatsMemberCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Bone(
+          SizedBox(
+            width: double.infinity,
+            // On one line, or two when the amount needs the room.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Bone(
                   width: 56,
                   child: Text(
                     hasBudget
                         ? AppStrings.usedPct(displayPercent(r.pctBps))
                         : AppStrings.status(BudgetStatus.noBudget),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: StatsSpec.text(context, 10, weight: FontWeight.w800),
+                    style: StatsSpec.text(context, 12, weight: FontWeight.w800),
                   ),
                 ),
-              ),
-              if (hasBudget)
-                Text(
-                  r.over.isPositive
-                      ? AppStrings.overBy(StatsSpec.whole(r.over, c))
-                      : AppStrings.leftToSpend(StatsSpec.whole(r.left, c)),
-                  style: StatsSpec.text(
-                    context,
-                    9,
-                    color: StatsSpec.slate(context),
+                if (hasBudget)
+                  Text(
+                    r.over.isPositive
+                        ? AppStrings.overBy(StatsSpec.whole(r.over, c))
+                        : AppStrings.leftToSpend(StatsSpec.whole(r.left, c)),
+                    style: StatsSpec.text(
+                      context,
+                      11,
+                      color: StatsSpec.slate(context),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
-          StatsBar(fillBps: fill, color: ink),
+          StatsBar(fillBps: fill, color: StatsSpec.bar(context, r.status)),
           const SizedBox(height: 10),
           Bone(
             solid: true,
@@ -819,7 +831,7 @@ class StatsMemberCard extends StatelessWidget {
                       AppStrings.status(r.status),
                       style: StatsSpec.text(
                         context,
-                        9,
+                        11,
                         weight: FontWeight.w800,
                         color: ink,
                       ),
@@ -836,8 +848,10 @@ class StatsMemberCard extends StatelessWidget {
                 solid: true,
                 child: Icon(
                   top == null ? Icons.category_rounded : categoryIcon(top),
-                  size: 13,
-                  color: const Color(0xFFF47B45),
+                  size: 17,
+                  color: topIndex < 0
+                      ? StatsSpec.slate(context)
+                      : HomeSpec.category(topIndex),
                 ),
               ),
               const SizedBox(width: 6),
@@ -849,7 +863,7 @@ class StatsMemberCard extends StatelessWidget {
                       AppStrings.topSpending,
                       style: StatsSpec.text(
                         context,
-                        8,
+                        11,
                         weight: FontWeight.w700,
                         color: StatsSpec.slate(context),
                       ),
@@ -863,7 +877,7 @@ class StatsMemberCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: StatsSpec.text(
                           context,
-                          10,
+                          13,
                           weight: FontWeight.w700,
                         ),
                       ),
@@ -906,7 +920,7 @@ class StatsSnapshotCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: StatsSpec.text(context, 9, color: StatsSpec.slate(context)),
+          style: StatsSpec.text(context, 11, color: StatsSpec.slate(context)),
         ),
         const SizedBox(height: 2),
         Bone(
@@ -916,13 +930,16 @@ class StatsSnapshotCard extends StatelessWidget {
             CrossAxisAlignment.end => Alignment.centerRight,
             _ => Alignment.center,
           },
-          child: Text(
-            value,
-            style: StatsSpec.text(
-              context,
-              14,
-              weight: FontWeight.w800,
-              color: color,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: StatsSpec.text(
+                context,
+                14,
+                weight: FontWeight.w800,
+                color: color,
+              ),
             ),
           ),
         ),
@@ -942,7 +959,7 @@ class StatsSnapshotCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: StatsSpec.text(context, 12, weight: FontWeight.w800),
+                  style: StatsSpec.text(context, 14, weight: FontWeight.w800),
                 ),
               ),
               Bone(
@@ -953,7 +970,7 @@ class StatsSnapshotCard extends StatelessWidget {
                       : AppStrings.status(BudgetStatus.noBudget),
                   style: StatsSpec.text(
                     context,
-                    10,
+                    12,
                     weight: FontWeight.w800,
                     color: StatsSpec.steel(context),
                   ),
@@ -966,25 +983,31 @@ class StatsSnapshotCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              total(
-                AppStrings.planned,
-                StatsSpec.whole(s.planned, c),
-                StatsSpec.navy(context),
-                CrossAxisAlignment.start,
+              Expanded(
+                child: total(
+                  AppStrings.planned,
+                  StatsSpec.whole(s.planned, c),
+                  StatsSpec.navy(context),
+                  CrossAxisAlignment.start,
+                ),
               ),
-              total(
-                AppStrings.spentLabel,
-                StatsSpec.whole(s.spent, c),
-                StatsSpec.navy(context),
-                CrossAxisAlignment.center,
+              Expanded(
+                child: total(
+                  AppStrings.spentLabel,
+                  StatsSpec.whole(s.spent, c),
+                  StatsSpec.navy(context),
+                  CrossAxisAlignment.center,
+                ),
               ),
-              total(
-                AppStrings.remaining,
-                remaining,
-                s.remaining.isNegative
-                    ? StatsSpec.red(context)
-                    : StatsSpec.green(context),
-                CrossAxisAlignment.end,
+              Expanded(
+                child: total(
+                  AppStrings.remaining,
+                  remaining,
+                  s.remaining.isNegative
+                      ? StatsSpec.red(context)
+                      : StatsSpec.green(context),
+                  CrossAxisAlignment.end,
+                ),
               ),
             ],
           ),

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
@@ -28,10 +30,7 @@ abstract final class OnbSpec {
   static const Color rule = Color(0xFF6998F0);
   static List<Color> cta(BuildContext c) => c.isDark
       ? const [AppColors.darkCtaStart, AppColors.darkCtaEnd]
-      : const [
-          Color.fromRGBO(91, 122, 187, 0.78),
-          Color.fromRGBO(156, 228, 190, 0.78),
-        ];
+      : const [AppColors.buttonStart, AppColors.buttonEnd];
 
   /// Left edges of the eight segments in frames 1-7.
   static const List<double> segmentX = [61, 96, 130, 164, 198, 232, 266, 300];
@@ -177,6 +176,34 @@ Positioned onbArt(
   ),
 );
 
+/// Room for a finger around a control that is lower than 44 in the design.
+class OnbTapArea extends StatelessWidget {
+  const OnbTapArea({
+    required this.height,
+    required this.onTap,
+    required this.child,
+    super.key,
+  });
+
+  /// The height of [child] in the design.
+  final double height;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  static const double size = 44;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    excludeFromSemantics: true,
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: Padding(
+      padding: EdgeInsets.symmetric(vertical: math.max(0, (size - height) / 2)),
+      child: child,
+    ),
+  );
+}
+
 /// The gradient pill of "Let's Get Started", "Next" and "Start Budgeting".
 class OnbGradientButton extends StatelessWidget {
   const OnbGradientButton({
@@ -209,36 +236,40 @@ class OnbGradientButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: PressMotion(
-        enabled: enabled,
-        child: AnimatedOpacity(
-          opacity: onPressed == null ? 0.5 : 1,
-          duration: const Duration(milliseconds: 200),
-          child: Material(
-            color: Colors.transparent,
-            child: Ink(
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                gradient: cssLinearGradient(
-                  degrees: angle,
-                  size: Size(width, height),
-                  colors: OnbSpec.cta(context),
-                  stops: const [0.19434, 0.84843],
+      child: OnbTapArea(
+        height: height,
+        onTap: enabled ? onPressed : null,
+        child: PressMotion(
+          enabled: enabled,
+          child: AnimatedOpacity(
+            opacity: onPressed == null ? 0.5 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: Material(
+              color: Colors.transparent,
+              child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  gradient: cssLinearGradient(
+                    degrees: angle,
+                    size: Size(width, height),
+                    colors: OnbSpec.cta(context),
+                    stops: const [0.19434, 0.84843],
+                  ),
                 ),
-              ),
-              child: InkWell(
-                borderRadius: radius,
-                onTap: enabled ? onPressed : null,
-                child: Center(
-                  child: busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(label, style: labelStyle),
+                child: InkWell(
+                  borderRadius: radius,
+                  onTap: enabled ? onPressed : null,
+                  child: Center(
+                    child: busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text(label, style: labelStyle),
+                  ),
                 ),
               ),
             ),
@@ -363,12 +394,15 @@ class OnbCurrencyField extends StatelessWidget {
   final String? selected;
   final ValueChanged<String> onSelected;
 
+  static const double height = 28;
+
   Future<void> _open(BuildContext context) async {
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
         Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
+    // Under the box, not the tap area around it.
     final topLeft = box.localToGlobal(
-      Offset(0, box.size.height + 4),
+      Offset(0, box.size.height - (OnbTapArea.size - height) / 2 + 4),
       ancestor: overlay,
     );
     final scale = box.getTransformTo(overlay).getMaxScaleOnAxis();
@@ -388,7 +422,7 @@ class OnbCurrencyField extends StatelessWidget {
         for (final c in codes)
           PopupMenuItem<String>(
             value: c,
-            height: 40,
+            height: 44,
             child: Text(
               AppStrings.currencyLabel(c),
               style: OnbSpec.text(context, 13, 15, color: OnbSpec.ink(context)),
@@ -409,55 +443,59 @@ class OnbCurrencyField extends StatelessWidget {
       label: AppStrings.selectCurrency,
       value: selected == null ? null : AppStrings.currencyLabel(selected!),
       excludeSemantics: true,
-      child: Material(
-        color: context.pick(Colors.white, AppColors.darkCard),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(5),
-          side: BorderSide(
-            color: context.pick(
-              const Color.fromRGBO(0, 0, 0, 0.2),
-              AppColors.darkOutline,
+      child: OnbTapArea(
+        height: height,
+        onTap: () => _open(context),
+        child: Material(
+          color: context.pick(Colors.white, AppColors.darkCard),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(5),
+            side: BorderSide(
+              color: context.pick(
+                const Color.fromRGBO(0, 0, 0, 0.2),
+                AppColors.darkOutline,
+              ),
             ),
           ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(5),
-          onTap: () => _open(context),
-          child: Stack(
-            children: [
-              Positioned(
-                left: 9,
-                top: 6,
-                right: 24,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: OnbSpec.text(
-                    context,
-                    12,
-                    15,
-                    color: selected == null
-                        ? OnbSpec.soft(context)
-                        : OnbSpec.ink(context),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 281,
-                top: 11,
-                width: 8,
-                height: 6,
-                child: CustomPaint(
-                  painter: _CaretPainter(
-                    context.pick(
-                      const Color.fromRGBO(0, 0, 0, 0.6),
-                      AppColors.darkText,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(5),
+            onTap: () => _open(context),
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 9,
+                  top: 6,
+                  right: 24,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OnbSpec.text(
+                      context,
+                      12,
+                      15,
+                      color: selected == null
+                          ? OnbSpec.soft(context)
+                          : OnbSpec.ink(context),
                     ),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 281,
+                  top: 11,
+                  width: 8,
+                  height: 6,
+                  child: CustomPaint(
+                    painter: _CaretPainter(
+                      context.pick(
+                        const Color.fromRGBO(0, 0, 0, 0.6),
+                        AppColors.darkText,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

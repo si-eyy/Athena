@@ -103,6 +103,33 @@ class MoneyController extends AsyncNotifier<MoneySnapshot> {
     ),
   );
 
+  Future<void> updateEntry(
+    TransactionRow row, {
+    required String categoryId,
+    required Money amount,
+    required bool shared,
+  }) => _write(
+    () => _repo.updateEntry(
+      row.entry,
+      income: !row.isExpense,
+      categoryId: categoryId,
+      amount: amount,
+      shared: shared,
+    ),
+  );
+
+  Future<void> deleteEntry(TransactionRow row) =>
+      _write(() => _repo.deleteEntry(row.entry, income: !row.isExpense));
+
+  /// Undoes [deleteEntry].
+  Future<void> restoreEntry(TransactionRow row) => _write(
+    () async => _repo.restoreEntry(
+      row.entry,
+      income: !row.isExpense,
+      householdId: await _householdId(),
+    ),
+  );
+
   Future<void> addBudget({
     required Money amount,
     required PeriodType period,
@@ -172,6 +199,14 @@ class MoneyController extends AsyncNotifier<MoneySnapshot> {
       _write(() => _repo.deleteGoal(goalId));
 
   Future<void> deleteToPay(String id) => _write(() => _repo.deleteToPay(id));
+
+  Future<void> updateToPay(ToPayItem item) =>
+      _write(() => _repo.updateToPay(item));
+
+  /// Undoes [deleteToPay].
+  Future<void> restoreToPay(ToPayItem item) => _write(
+    () async => _repo.restoreToPay(item, householdId: await _householdId()),
+  );
 }
 
 final moneyProvider = AsyncNotifierProvider<MoneyController, MoneySnapshot>(

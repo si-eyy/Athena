@@ -27,7 +27,7 @@ class SegmentedTabs extends StatelessWidget {
     final t = context.tokens;
     final radius = BorderRadius.circular(AppRadius.pill);
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.xs),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       decoration: BoxDecoration(
         color: glass ? t.glassFill : t.track,
         borderRadius: radius,
@@ -47,6 +47,8 @@ class SegmentedTabs extends StatelessWidget {
                   onTap: () => onChanged(i),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),
+                    // Inside the slot, so the whole 44 px takes taps.
+                    margin: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                     height: AppSizes.segmentHeight,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
@@ -56,14 +58,20 @@ class SegmentedTabs extends StatelessWidget {
                           ? AppShadows.selected
                           : null,
                     ),
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodyStrong.copyWith(
-                        color: i == selectedIndex
-                            ? (glass ? t.primary : t.onCard)
-                            : (glass ? t.onGradient : t.textMuted),
+                    // The largest text shrinks to fit, so no word is cut.
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          labels[i],
+                          maxLines: 1,
+                          style: AppTextStyles.bodyStrong.copyWith(
+                            color: i == selectedIndex
+                                ? (glass ? t.primary : t.onCard)
+                                : (glass ? t.onGradient : t.textMuted),
+                          ),
+                        ),
                       ),
                     ),
                   ),

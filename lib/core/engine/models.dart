@@ -39,6 +39,7 @@ class LedgerEntry {
     required this.date,
     required this.visibility,
     this.createdAt,
+    this.billId,
   });
   final String id;
   final String ownerId;
@@ -47,6 +48,9 @@ class LedgerEntry {
   final CalendarDate date;
   final RowVisibility visibility;
   final DateTime? createdAt;
+
+  /// The To Pay bill this expense paid, if any.
+  final String? billId;
 }
 
 /// A budget. A null [categoryId] means an overall budget.
@@ -88,6 +92,21 @@ class ToPayItem {
   final DateTime? paidAt;
 
   bool get isPaid => paidAt != null;
+
+  ToPayItem copyWith({
+    String? name,
+    Money? amount,
+    CalendarDate? dueDate,
+    RowVisibility? visibility,
+  }) => ToPayItem(
+    id: id,
+    ownerId: ownerId,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    dueDate: dueDate ?? this.dueDate,
+    visibility: visibility ?? this.visibility,
+    paidAt: paidAt,
+  );
 }
 
 class Goal {

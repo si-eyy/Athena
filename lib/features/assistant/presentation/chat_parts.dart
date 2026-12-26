@@ -217,6 +217,8 @@ class ChatCircleButton extends StatelessWidget {
             child: Container(
               width: size,
               height: size,
+              // A smaller one still takes taps on 44.
+              margin: EdgeInsets.all(math.max(0, (44 - size) / 2)),
               decoration: BoxDecoration(
                 color: color ?? ChatSpec.glass(context),
                 shape: BoxShape.circle,
@@ -476,8 +478,11 @@ class ChatSuggestionCard extends StatelessWidget {
     required this.body,
     required this.onTap,
     super.key,
+    this.whole = true,
   });
 
+  /// Room for all the words. Without it the end is cut off.
+  final bool whole;
   final IconData icon;
   final Color chip;
   final Color iconColor;
@@ -545,14 +550,14 @@ class ChatSuggestionCard extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   title,
-                  maxLines: 1,
+                  maxLines: whole ? 2 : 1,
                   overflow: TextOverflow.ellipsis,
                   style: ChatSpec.text(context, 14, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   body,
-                  maxLines: 2,
+                  maxLines: whole ? 5 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: ChatSpec.text(
                     context,
@@ -582,7 +587,6 @@ class ChatComposer extends StatelessWidget {
     required this.onSend,
     required this.onIdea,
     required this.onAdd,
-    required this.onVoice,
     required this.onNewChat,
     super.key,
     this.onNote,
@@ -600,7 +604,6 @@ class ChatComposer extends StatelessWidget {
   final VoidCallback onSend;
   final VoidCallback onIdea;
   final VoidCallback onAdd;
-  final VoidCallback onVoice;
 
   /// Null when there is nothing to clear.
   final VoidCallback? onNewChat;
@@ -608,7 +611,7 @@ class ChatComposer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(13, 12, 13, 14),
+      padding: const EdgeInsets.fromLTRB(13, 2, 13, 14),
       decoration: BoxDecoration(
         color: context.pick(
           const Color(0x8CFFFFFF),
@@ -623,26 +626,31 @@ class ChatComposer extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: 24,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
             child: Row(
               children: [
                 Expanded(
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onNote,
-                    child: Text(
-                      note,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: ChatSpec.text(
-                        context,
-                        12,
-                        weight: onNote == null
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                        color: onNote == null
-                            ? ChatSpec.muted(context)
-                            : ChatSpec.blueInk(context),
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        note,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: ChatSpec.text(
+                          context,
+                          12,
+                          weight: onNote == null
+                              ? FontWeight.w400
+                              : FontWeight.w600,
+                          color: onNote == null
+                              ? ChatSpec.muted(context)
+                              : ChatSpec.blueInk(context),
+                        ),
                       ),
                     ),
                   ),
@@ -651,24 +659,29 @@ class ChatComposer extends StatelessWidget {
                   button: true,
                   enabled: onNewChat != null,
                   child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: onNewChat,
                     child: Container(
-                      height: 24,
+                      constraints: const BoxConstraints(minHeight: 24),
+                      margin: const EdgeInsets.symmetric(vertical: 10),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: ChatSpec.glass(context),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Text(
-                        AppStrings.chatNewChat,
-                        style: ChatSpec.text(
-                          context,
-                          12,
-                          weight: FontWeight.w600,
-                          color: onNewChat == null
-                              ? ChatSpec.soft(context)
-                              : ChatSpec.ink(context),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          AppStrings.chatNewChat,
+                          style: ChatSpec.text(
+                            context,
+                            12,
+                            weight: FontWeight.w600,
+                            color: onNewChat == null
+                                ? ChatSpec.soft(context)
+                                : ChatSpec.ink(context),
+                          ),
                         ),
                       ),
                     ),
@@ -677,9 +690,9 @@ class ChatComposer extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 5),
           Container(
-            padding: const EdgeInsets.fromLTRB(18, 4, 11, 12),
+            padding: const EdgeInsets.fromLTRB(14, 4, 9.5, 10.5),
             decoration: BoxDecoration(
               color: context.pick(Colors.white, AppColors.darkInput),
               borderRadius: BorderRadius.circular(18),
@@ -688,33 +701,36 @@ class ChatComposer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => canSend ? onSend() : null,
-                  style: ChatSpec.text(
-                    context,
-                    13.5,
-                    color: ChatSpec.ink(context),
-                  ),
-                  cursorColor: ChatSpec.blueInk(context),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.only(top: 11, bottom: 6),
-                    hintText: AppStrings.chatPlaceholder,
-                    hintStyle: ChatSpec.text(
+                Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => canSend ? onSend() : null,
+                    style: ChatSpec.text(
                       context,
                       13.5,
-                      color: ChatSpec.muted(context),
+                      color: ChatSpec.ink(context),
+                    ),
+                    cursorColor: ChatSpec.blueInk(context),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.only(top: 11, bottom: 6),
+                      hintText: AppStrings.chatPlaceholder,
+                      hintStyle: ChatSpec.text(
+                        context,
+                        13.5,
+                        color: ChatSpec.muted(context),
+                      ),
                     ),
                   ),
                 ),
                 // Tools 66 px under the box top, as in the sample.
-                const SizedBox(height: 27),
+                const SizedBox(height: 25.5),
                 Row(
                   children: [
                     ChatCircleButton(
@@ -725,7 +741,6 @@ class ChatComposer extends StatelessWidget {
                       color: ChatSpec.chip(context),
                       onPressed: onIdea,
                     ),
-                    const SizedBox(width: 7),
                     ChatCircleButton(
                       icon: Icons.add_rounded,
                       label: AppStrings.chatAddEntry,
@@ -733,15 +748,6 @@ class ChatComposer extends StatelessWidget {
                       iconSize: 20,
                       color: ChatSpec.chip(context),
                       onPressed: onAdd,
-                    ),
-                    const SizedBox(width: 7),
-                    ChatCircleButton(
-                      icon: Icons.mic_none_rounded,
-                      label: AppStrings.chatVoice,
-                      size: 36,
-                      iconSize: 19,
-                      color: ChatSpec.chip(context),
-                      onPressed: onVoice,
                     ),
                     const Spacer(),
                     _SendButton(enabled: canSend, onPressed: onSend),
@@ -772,6 +778,7 @@ class _SendButton extends StatelessWidget {
       child: PressMotion(
         enabled: enabled,
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: enabled ? onPressed : null,
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 180),
@@ -779,6 +786,7 @@ class _SendButton extends StatelessWidget {
             child: Container(
               width: 41,
               height: 41,
+              margin: const EdgeInsets.all(1.5),
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: ChatSpec.accent,
@@ -1147,7 +1155,7 @@ class ChatUserMessage extends StatelessWidget {
               behavior: HitTestBehavior.opaque,
               onTap: remembered,
               child: SizedBox(
-                height: 36,
+                height: 44,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

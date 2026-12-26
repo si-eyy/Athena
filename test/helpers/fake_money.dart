@@ -68,16 +68,92 @@ class FakeMoneyRepository implements MoneyRepository {
     contributions: List.of(contributions),
   );
 
-  LedgerEntry _entry(String cat, Money amount, CalendarDate date, bool s) =>
-      LedgerEntry(
-        id: _id('e'),
-        ownerId: _me,
-        categoryId: cat,
-        amount: amount,
-        date: date,
-        visibility: _vis(s),
-        createdAt: DateTime.now(),
-      );
+  LedgerEntry _entry(
+    String cat,
+    Money amount,
+    CalendarDate date,
+    bool s, [
+    String? billId,
+  ]) => LedgerEntry(
+    id: _id('e'),
+    ownerId: _me,
+    categoryId: cat,
+    amount: amount,
+    date: date,
+    visibility: _vis(s),
+    createdAt: DateTime.now(),
+    billId: billId,
+  );
+
+  /// As Row Level Security does: only your own rows can change.
+  int _mine(List<LedgerEntry> list, String id) {
+    final i = list.indexWhere((e) => e.id == id && e.ownerId == _me);
+    if (i < 0) throw const MoneyFailure(MoneyFailureKind.notAllowed);
+    return i;
+  }
+
+  @override
+  Future<void> updateEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String categoryId,
+    required Money amount,
+    required bool shared,
+  }) async {
+    _check();
+    final list = income ? this.income : expenses;
+    final i = _mine(list, entry.id);
+    list[i] = LedgerEntry(
+      id: list[i].id,
+      ownerId: list[i].ownerId,
+      categoryId: categoryId,
+      amount: amount,
+      date: list[i].date,
+      visibility: _vis(shared),
+      createdAt: list[i].createdAt,
+      billId: list[i].billId,
+    );
+  }
+
+  @override
+  Future<void> deleteEntry(LedgerEntry entry, {required bool income}) async {
+    _check();
+    final list = income ? this.income : expenses;
+    list.removeAt(_mine(list, entry.id));
+    if (entry.billId case final bill?) {
+      _setPaidAt(bill, null);
+      paidBillExpense.remove(bill);
+    }
+  }
+
+  @override
+  Future<void> restoreEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String householdId,
+  }) async {
+    _check();
+    (income ? this.income : expenses).add(entry);
+    if (entry.billId case final bill?) {
+      _setPaidAt(bill, entry.createdAt);
+      paidBillExpense[bill] = entry.id;
+    }
+  }
+
+  void _setPaidAt(String billId, DateTime? at) {
+    final i = toPayItems.indexWhere((t) => t.id == billId);
+    if (i < 0) return;
+    final t = toPayItems[i];
+    toPayItems[i] = ToPayItem(
+      id: t.id,
+      ownerId: t.ownerId,
+      name: t.name,
+      amount: t.amount,
+      dueDate: t.dueDate,
+      visibility: t.visibility,
+      paidAt: at,
+    );
+  }
 
   @override
   Future<void> addExpense({
@@ -154,21 +230,14 @@ class FakeMoneyRepository implements MoneyRepository {
     _check();
     final i = toPayItems.indexWhere((t) => t.id == item.id);
     final t = toPayItems[i];
-    toPayItems[i] = ToPayItem(
-      id: t.id,
-      ownerId: t.ownerId,
-      name: t.name,
-      amount: t.amount,
-      dueDate: t.dueDate,
-      visibility: t.visibility,
-      paidAt: paid ? DateTime.now() : null,
-    );
+    _setPaidAt(t.id, paid ? DateTime.now() : null);
     if (paid) {
       final e = _entry(
         categoryId,
         t.amount,
         CalendarDate.fromDateTime(DateTime.now()),
         t.visibility == RowVisibility.shared,
+        t.id,
       );
       expenses.add(e);
       paidBillExpense[t.id] = e.id;
@@ -228,5 +297,22 @@ class FakeMoneyRepository implements MoneyRepository {
   Future<void> deleteToPay(String id) async {
     _check();
     toPayItems.removeWhere((t) => t.id == id);
+  }
+
+  @override
+  Future<void> updateToPay(ToPayItem item) async {
+    _check();
+    final i = toPayItems.indexWhere((t) => t.id == item.id);
+    if (i < 0) throw const MoneyFailure(MoneyFailureKind.notAllowed);
+    toPayItems[i] = item;
+  }
+
+  @override
+  Future<void> restoreToPay(
+    ToPayItem item, {
+    required String householdId,
+  }) async {
+    _check();
+    toPayItems.add(item);
   }
 }

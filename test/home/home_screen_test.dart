@@ -126,12 +126,13 @@ void main() {
     expect(find.text('₱14,320.00'), findsNWidgets(2)); // total + balance
     expect(find.text('26 December'), findsOneWidget);
     expect(find.text('Electric Bill'), findsOneWidget);
-    expect(find.text(AppStrings.payNow), findsOneWidget);
+    expect(find.text('₱2,500.00'), findsOneWidget); // what it costs
+    expect(find.text(AppStrings.viewBill), findsOneWidget);
     expect(find.text('₱680'), findsNWidgets(2)); // donut and progress
     expect(find.text(AppStrings.totalOf('₱15,000')), findsOneWidget);
 
     // One row like Figma, newest first.
-    expect(find.text('9am + 7 December, 2026'), findsOneWidget);
+    expect(find.text('9am · 7 December 2026'), findsOneWidget);
     expect(find.text('₱ 650.00'), findsOneWidget);
     expect(find.text('₱ 30.00'), findsNothing);
 
@@ -163,6 +164,27 @@ void main() {
     await tester.tap(find.text(AppStrings.addBill));
     await tester.pumpAndSettle();
     expect(find.byType(AddToPaySheet), findsOneWidget);
+  });
+
+  testWidgets('View Bill opens the bill that is due', (tester) async {
+    await _pump(tester, data: _sample());
+    await tester.tap(find.text(AppStrings.viewBill));
+    await tester.pumpAndSettle();
+    expect(find.byType(BillSheet), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Electric Bill'), findsOneWidget);
+    expect(find.text(AppStrings.markPaid), findsOneWidget);
+  });
+
+  testWidgets('categories with nothing spent are left out', (tester) async {
+    await _pump(tester, data: _sample());
+    expect(find.text('0%'), findsNothing);
+    expect(find.text(AppStrings.nothingSpent), findsNothing);
+  });
+
+  testWidgets('with nothing spent the chart says so', (tester) async {
+    await _pump(tester);
+    expect(find.text('0%'), findsNothing);
+    expect(find.text(AppStrings.nothingSpent), findsOneWidget);
   });
 
   testWidgets('Savings goes to Wallet', (tester) async {

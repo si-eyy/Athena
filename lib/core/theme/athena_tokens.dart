@@ -69,7 +69,7 @@ class AthenaTokens extends ThemeExtension<AthenaTokens> {
   static const LinearGradient _cta = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [AppColors.ctaStart, AppColors.ctaEnd],
+    colors: [AppColors.buttonStart, AppColors.buttonEnd],
   );
 
   static const AthenaTokens light = AthenaTokens(

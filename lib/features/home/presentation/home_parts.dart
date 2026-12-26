@@ -16,25 +16,28 @@ import 'package:flutter/material.dart';
 abstract final class HomeSpec {
   static Color ink(BuildContext c) =>
       c.pick(const Color(0xFF1A1D20), AppColors.darkText);
-  static Color muted(BuildContext c) => c.fade(0x63); // black 39%
+
+  /// Figma's black at 39% is too faint to read; 60% gives 5.7 on white.
+  static Color muted(BuildContext c) => c.fade(0x99);
   static Color card(BuildContext c) => c.pick(Colors.white, AppColors.darkCard);
   static Color cardBorder(BuildContext c) =>
       c.pick(const Color(0xFFE5E9F0), AppColors.darkBorder);
   static Color chip(BuildContext c) =>
       c.pick(const Color(0xFFF4F7FC), AppColors.darkTrack);
   static Color green(BuildContext c) =>
-      c.pick(const Color(0xFF27AE60), AppColors.darkSuccess);
+      c.pick(const Color(0xFF1B7F45), AppColors.darkSuccess);
   static Color red(BuildContext c) =>
-      c.pick(const Color(0xFFF93E35), AppColors.darkDanger);
+      c.pick(const Color(0xFFD92D20), AppColors.darkDanger);
   static Color link(BuildContext c) =>
-      c.pick(const Color(0xFF4C70FF), const Color(0xFF9DB1FF));
+      c.pick(const Color(0xFF3557DB), const Color(0xFF9DB1FF));
   static Color track(BuildContext c) =>
       c.pick(const Color(0xFFF0F2F5), AppColors.darkTrack);
 
   /// The brand blue as a fill, the same in both modes. For blue text and
-  /// icons on a card or page use [accent].
-  static const Color blue = Color(0xFF5B7ABB);
-  static const Color headerEnd = Color(0xFF8CBAD6);
+  /// icons on a card or page use [accent]. A little deeper than Figma's
+  /// #5B7ABB to #8CBAD6, so the white text on it can be read.
+  static const Color blue = AppColors.primary;
+  static const Color headerEnd = AppColors.headerEnd;
   static Color accent(BuildContext c) => c.pick(blue, AppColors.darkAccent);
 
   /// The blue headers and sheets, left to right.
@@ -43,13 +46,17 @@ abstract final class HomeSpec {
       : const [blue, headerEnd];
 
   /// On a header, so the same in both modes.
-  static const Color balanceLabel = Color(0xFFE2EBF4);
+  static const Color balanceLabel = Colors.white;
 
   /// The page: #C1DBF4 then #5D7CBC from 88% down, both at 26% over white.
   static Color pageTop(BuildContext c) =>
       c.pick(const Color(0xFFEFF6FC), AppColors.darkBottom);
   static Color pageBottom(BuildContext c) =>
       c.pick(const Color(0xFFD5DDEE), AppColors.darkDeep);
+
+  /// The colour of the category at [i] in the full list, on every screen.
+  static Color category(int i) =>
+      AppColors.categories[i % AppColors.categories.length];
 
   /// DM Sans "normal" line height (hhea ascender 992 + descender 310).
   static const double normalHeight = 1.302;
@@ -72,6 +79,65 @@ abstract final class HomeSpec {
     fontWeight: weight,
     fontStyle: style,
     color: color ?? ink(context),
+  );
+}
+
+/// How the phone's text size setting changes a layout.
+abstract final class TextRoom {
+  /// Cards that sit side by side go under each other from here up.
+  static bool stacked(BuildContext c) =>
+      MediaQuery.textScalerOf(c).scale(100) > 134;
+
+  /// The extra height one line of [size] text takes at the phone's setting.
+  static double extra(BuildContext c, double size) => math.max(
+    0,
+    (MediaQuery.textScalerOf(c).scale(size) - size) * HomeSpec.normalHeight,
+  );
+}
+
+/// A transaction that opens to be changed. Your partner's have no [onTap]
+/// and stay plain.
+class EntryTap extends StatelessWidget {
+  const EntryTap({required this.child, super.key, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        hint: AppStrings.editEntryHint,
+        child: PressMotion(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An amount at the end of a row: on one line and never cut off, so a long
+/// one gets smaller past [maxWidth] and leaves the name its room.
+class FitAmount extends StatelessWidget {
+  const FitAmount({required this.maxWidth, required this.child, super.key});
+
+  final double maxWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(maxWidth: maxWidth),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerRight,
+      child: child,
+    ),
   );
 }
 
@@ -129,6 +195,9 @@ class HomePartnerButton extends StatelessWidget {
     this.icon = 'assets/home/partner_icon.png',
   });
 
+  /// The 40 px circle sits this far inside its tap area of 44.
+  static const double margin = 2;
+
   /// Home and Wallet show "following"; Statistics shows two people.
   final String icon;
 
@@ -147,10 +216,12 @@ class HomePartnerButton extends StatelessWidget {
       label: AppStrings.yourPartner,
       child: PressMotion(
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: onPressed,
           child: Container(
             width: 40,
             height: 40,
+            margin: const EdgeInsets.all(margin),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               // Figma draws this layer turned 180 degrees, so the gradient
@@ -201,19 +272,28 @@ class HomeBalanceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                AppStrings.totalBalance,
-                style: HomeSpec.text(
-                  context,
-                  14,
-                  weight: FontWeight.w500,
-                  color: HomeSpec.balanceLabel,
+              SizedBox(
+                width: 166,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    AppStrings.totalBalance,
+                    style: HomeSpec.text(
+                      context,
+                      14,
+                      weight: FontWeight.w700,
+                      color: HomeSpec.balanceLabel,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 7.8),
               SizedBox(
-                // Up to Athena's hair; longer amounts shrink to fit.
+                // Up to Athena's hair; longer amounts shrink to fit. It is
+                // large already, so it keeps its height at every text size.
                 width: 176,
+                height: 42,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -244,7 +324,7 @@ class HomeBalanceCard extends StatelessWidget {
                   style: HomeSpec.text(
                     context,
                     12,
-                    weight: FontWeight.w600,
+                    weight: FontWeight.w700,
                     color: HomeSpec.balanceLabel,
                   ),
                 ),
@@ -263,7 +343,28 @@ class HomeAthenaBubble extends StatelessWidget {
 
   final String text;
 
+  static const double width = 178;
   static const double _tail = 7;
+  static const double _textWidth = width - 18 - _tail;
+
+  static TextStyle _style(BuildContext context) => HomeSpec.text(
+    context,
+    11.5,
+    weight: FontWeight.w600,
+    color: AppColors.navy,
+  ).copyWith(height: 1.32);
+
+  /// How tall [text] makes it at the phone's text size: 42 for two lines.
+  static double heightFor(BuildContext context, String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _style(context)),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout(maxWidth: _textWidth);
+    final height = painter.height + 11;
+    painter.dispose();
+    return math.max(42, height);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -275,24 +376,9 @@ class HomeAthenaBubble extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 5, 8 + _tail, 5),
         child: Align(
           alignment: Alignment.centerLeft,
-          // There is room for two lines only, so the size stays put and
-          // anything longer shrinks to fit.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              width: 178 - 18 - _tail,
-              child: Text(
-                text,
-                textScaler: TextScaler.noScaling,
-                style: HomeSpec.text(
-                  context,
-                  11.5,
-                  weight: FontWeight.w600,
-                  color: AppColors.navy,
-                ).copyWith(height: 1.32),
-              ),
-            ),
+          child: SizedBox(
+            width: _textWidth,
+            child: Text(text, style: _style(context)),
           ),
         ),
       ),
@@ -381,72 +467,160 @@ class _PlusPainter extends CustomPainter {
   bool shouldRepaint(_PlusPainter oldDelegate) => false;
 }
 
-/// One of the INCOME / EXPENSES / BALANCE cards (113 x 71).
+/// One of the INCOME / EXPENSES / BALANCE cards (113 x 84): the figure for
+/// this month, and a line about when. With larger text the three go under
+/// each other, so each is as wide as the screen.
 class HomeStatCard extends StatelessWidget {
   const HomeStatCard({
     required this.label,
     required this.amount,
+    required this.detail,
     required this.currency,
     required this.color,
     super.key,
   });
 
   final String label;
+
+  /// "Ends 31 Dec", "Last today, 7:08pm".
+  final String detail;
   final Money amount;
   final Currency currency;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
+    final wide = TextRoom.stacked(context);
+    Widget fit(Widget child) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: child,
+    );
+    final title = Text(
+      label,
+      maxLines: 1,
+      style: HomeSpec.text(
+        context,
+        11,
+        weight: FontWeight.w600,
+        color: HomeSpec.muted(context),
+      ),
+    );
+    // Figma sizes these 15 to 18 px so each fits its card; scale down from
+    // 18 the same way.
+    final figure = Bone(
+      width: 68,
+      child: CountUpMoney(
+        value: amount,
+        currency: currency,
+        style: HomeSpec.text(
+          context,
+          18,
+          weight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+    final note = Bone(
+      width: 60,
+      child: Text(
+        detail,
+        maxLines: 1,
+        style: HomeSpec.text(
+          context,
+          11,
+          weight: FontWeight.w500,
+          color: HomeSpec.muted(context),
+        ),
+      ),
+    );
     return Container(
-      width: 113,
-      height: 71,
+      width: wide ? 349 : 113,
+      constraints: const BoxConstraints(minHeight: 84),
       decoration: BoxDecoration(
         color: context.pick(const Color(0xA3FFFFFF), AppColors.darkCard),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
-      padding: const EdgeInsets.fromLTRB(9, 12, 5, 0),
+      padding: wide
+          ? const EdgeInsets.fromLTRB(16, 10, 16, 10)
+          : const EdgeInsets.fromLTRB(9, 11, 5, 9),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            maxLines: 1,
-            style: HomeSpec.text(
-              context,
-              10,
-              weight: FontWeight.w600,
-              color: HomeSpec.muted(context),
-            ),
-          ),
-          const SizedBox(height: 4),
-          // Figma sizes these 15 to 18 px so each fits its card; scale
-          // down from 18 the same way.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Bone(
-              width: 68,
-              child: CountUpMoney(
-                value: amount,
-                currency: currency,
-                style: HomeSpec.text(
-                  context,
-                  18,
-                  weight: FontWeight.w600,
-                  color: color,
-                ),
-              ),
-            ),
-          ),
+          fit(title),
+          SizedBox(height: wide ? 0 : 4),
+          fit(figure),
+          SizedBox(height: wide ? 0 : 3),
+          fit(note),
         ],
       ),
     );
   }
 }
 
-/// The Savings shortcut (195 x 127).
+/// The three stat cards: across, or under each other with larger text.
+class HomeStatCards extends StatelessWidget {
+  const HomeStatCards({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final stacked = TextRoom.stacked(context);
+    return Flex(
+      direction: stacked ? Axis.vertical : Axis.horizontal,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const SizedBox.square(dimension: 5),
+          children[i],
+        ],
+      ],
+    );
+  }
+}
+
+/// Savings and Payment Due: side by side at the same height, or under each
+/// other with larger text.
+class HomeShortcuts extends StatelessWidget {
+  const HomeShortcuts({
+    required this.savings,
+    required this.paymentDue,
+    super.key,
+  });
+
+  final Widget savings;
+  final Widget paymentDue;
+
+  @override
+  Widget build(BuildContext context) {
+    if (TextRoom.stacked(context)) {
+      return SizedBox(
+        width: 348,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [savings, const SizedBox(height: 8), paymentDue],
+        ),
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(width: HomeSavingsCard.size.width, child: savings),
+          const SizedBox(width: 8),
+          SizedBox(width: 145, child: paymentDue),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Savings shortcut (195 x 127 or larger).
 class HomeSavingsCard extends StatelessWidget {
   const HomeSavingsCard({required this.onPressed, super.key});
 
@@ -464,8 +638,7 @@ class HomeSavingsCard extends StatelessWidget {
         child: GestureDetector(
           onTap: onPressed,
           child: Container(
-            width: size.width,
-            height: size.height,
+            constraints: BoxConstraints(minHeight: size.height),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
@@ -480,51 +653,59 @@ class HomeSavingsCard extends StatelessWidget {
                 size: size,
                 colors: context.isDark
                     ? const [AppColors.darkCtaStart, AppColors.darkCtaEnd]
-                    : const [Color(0xCC5B7ABB), Color(0xCC9CE4BE)],
-                stops: const [0.35614, 0.87763],
+                    : const [HomeSpec.blue, Color(0xCC9CE4BE)],
+                // The green starts past the words, which need the blue
+                // behind them to be read.
+                stops: const [0.58, 1],
               ),
             ),
             child: Stack(
               children: [
                 Positioned(
-                  left: 15,
-                  top: 11,
-                  child: Text(
-                    AppStrings.savings,
-                    style: HomeSpec.text(
-                      context,
-                      20,
-                      weight: FontWeight.w800,
-                      color: const Color(0xDBFFFFFF),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 14,
-                  top: 36,
-                  width: 93,
-                  child: Text(
-                    AppStrings.viewYourGoals,
-                    textAlign: TextAlign.center,
-                    style: HomeSpec.text(
-                      context,
-                      8,
-                      style: FontStyle.italic,
-                      color: const Color(0xD6FFFFFF),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 118,
-                  top: 50,
-                  width: 60,
-                  height: 60,
+                  right: 16,
+                  // Under the words, with room to float.
+                  bottom: 11,
+                  width: 56,
+                  height: 56,
                   child: FloatMotion.float(
                     amplitude: 3,
                     child: Image.asset(
                       'assets/home/sack_dollar.png',
                       excludeFromSemantics: true,
                     ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    15,
+                    11,
+                    TextRoom.stacked(context) ? 92 : 12,
+                    12,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        AppStrings.savings,
+                        style: HomeSpec.text(
+                          context,
+                          20,
+                          weight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      Text(
+                        AppStrings.viewYourGoals,
+                        style: HomeSpec.text(
+                          context,
+                          11,
+                          weight: FontWeight.w500,
+                          style: FontStyle.italic,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -536,15 +717,18 @@ class HomeSavingsCard extends StatelessWidget {
   }
 }
 
-/// The Payment Due card (145 x 127): the next unpaid bill and Pay Now.
+/// The Payment Due card (145 x 127 or larger): the next unpaid bill and
+/// Pay Now.
 class HomePaymentDueCard extends StatelessWidget {
   const HomePaymentDueCard({
     required this.due,
+    required this.currency,
     required this.onPressed,
     super.key,
   });
 
   final PaymentDue? due;
+  final Currency currency;
   final VoidCallback onPressed;
 
   @override
@@ -552,12 +736,10 @@ class HomePaymentDueCard extends StatelessWidget {
     final item = due?.item;
     // Until the bills load, whether this pays or adds one is not known.
     final loading = SkeletonScope.showing(context);
-    final dateColor = due?.isOverdue ?? false
-        ? HomeSpec.red(context)
-        : context.fade(0xDB);
+    final overdue = due?.isOverdue ?? false;
+    final dateColor = overdue ? HomeSpec.red(context) : context.fade(0xDB);
     return Container(
-      width: 145,
-      height: 127,
+      constraints: const BoxConstraints(minHeight: 127),
       decoration: BoxDecoration(
         color: HomeSpec.card(context),
         borderRadius: BorderRadius.circular(14),
@@ -565,104 +747,97 @@ class HomePaymentDueCard extends StatelessWidget {
           color: context.pick(const Color(0x1A000000), AppColors.darkBorder),
         ),
       ),
-      child: Stack(
+      padding: const EdgeInsets.fromLTRB(12, 11, 12, 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            left: 14,
-            top: 15,
-            child: Text(
-              due?.isOverdue ?? false
-                  ? AppStrings.overdue
-                  : AppStrings.paymentDue,
-              style: HomeSpec.text(
-                context,
-                6,
-                weight: FontWeight.w800,
-                color: dateColor,
+          Text(
+            overdue ? AppStrings.overdue : AppStrings.paymentDue,
+            style: HomeSpec.text(
+              context,
+              11,
+              weight: FontWeight.w800,
+              color: dateColor,
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Bone(
+              width: 86,
+              child: Text(
+                item == null
+                    ? AppStrings.nothingDue
+                    : AppStrings.dayMonth(item.dueDate),
+                maxLines: 1,
+                style: HomeSpec.text(
+                  context,
+                  20,
+                  weight: FontWeight.w800,
+                  color: dateColor,
+                ),
               ),
+            ),
+          ),
+          // The bill's name; its line stays when there is none, so the
+          // card keeps its shape.
+          Text(
+            item?.name ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: HomeSpec.text(
+              context,
+              12,
+              weight: FontWeight.w500,
+              color: HomeSpec.muted(context),
             ),
           ),
           if (item != null)
-            Positioned(
-              left: 98,
-              top: 15,
-              width: 41,
-              child: Text(
-                item.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: HomeSpec.text(
-                  context,
-                  6,
-                  weight: FontWeight.w500,
-                  color: context.fade(0x80),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 12,
-            top: 25,
-            width: 121,
-            child: FittedBox(
+            FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Bone(
-                width: 86,
-                child: Text(
-                  item == null
-                      ? AppStrings.nothingDue
-                      : AppStrings.dayMonth(item.dueDate),
-                  maxLines: 1,
-                  style: HomeSpec.text(
-                    context,
-                    20,
-                    weight: FontWeight.w800,
-                    color: dateColor,
-                  ),
-                ),
+              child: Text(
+                item.amount.format(currency),
+                style: HomeSpec.text(context, 14, weight: FontWeight.w800),
               ),
             ),
-          ),
-          Positioned(
-            left: 9,
-            top: 82,
-            width: 124,
-            height: 25,
-            child: PressMotion(
-              child: Semantics(
-                button: true,
-                child: GestureDetector(
-                  onTap: loading ? null : onPressed,
-                  child: Container(
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: context.pick(
-                        AppColors.navy,
-                        AppColors.darkHeaderEnd,
-                      ),
-                      borderRadius: BorderRadius.circular(50),
-                      border: Border.all(
-                        color: context.pick(
-                          const Color(0x33000000),
-                          const Color(0x33FFFFFF),
-                        ),
-                        width: 0.5,
-                      ),
-                      boxShadow: [
-                        cssShadow(0, 1, 1.8, const Color(0x40000000)),
-                      ],
+          PressMotion(
+            child: Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: loading ? null : onPressed,
+                child: Container(
+                  // The 30 px button in a tap area of 44.
+                  margin: const EdgeInsets.symmetric(vertical: 7),
+                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(minHeight: 30),
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  decoration: BoxDecoration(
+                    color: context.pick(
+                      AppColors.navy,
+                      AppColors.darkHeaderEnd,
                     ),
-                    child: Bone(
-                      onHeader: true,
-                      child: Text(
-                        item == null ? AppStrings.addBill : AppStrings.payNow,
-                        style: HomeSpec.text(
-                          context,
-                          12,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
-                          height: 22 / 12,
-                        ),
+                    borderRadius: BorderRadius.circular(50),
+                    border: Border.all(
+                      color: context.pick(
+                        const Color(0x33000000),
+                        const Color(0x33FFFFFF),
+                      ),
+                      width: 0.5,
+                    ),
+                    boxShadow: [cssShadow(0, 1, 1.8, const Color(0x40000000))],
+                  ),
+                  child: Bone(
+                    onHeader: true,
+                    child: Text(
+                      item == null ? AppStrings.addBill : AppStrings.viewBill,
+                      style: HomeSpec.text(
+                        context,
+                        13,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -724,7 +899,7 @@ class HomeSpendingCard extends StatelessWidget {
                       AppStrings.distribution,
                       style: HomeSpec.text(
                         context,
-                        10,
+                        12,
                         color: HomeSpec.muted(context),
                       ),
                     ),
@@ -744,7 +919,7 @@ class HomeSpendingCard extends StatelessWidget {
                   AppStrings.thisMonth,
                   style: HomeSpec.text(
                     context,
-                    10,
+                    11,
                     weight: FontWeight.w600,
                     color: HomeSpec.accent(context),
                   ),
@@ -753,43 +928,31 @@ class HomeSpendingCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              HomeDonut(
-                categories: cats,
-                center: summary.monthSpent.format(
-                  currency,
-                  showFraction: false,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  children: [
-                    if (loading)
-                      for (var i = 0; i < AppColors.categories.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 7),
-                        LegendBone(index: i, height: 12),
-                      ]
-                    else
-                      for (var i = 0; i < cats.length; i++) ...[
-                        if (i > 0) const SizedBox(height: 7),
-                        EntranceMotion(
-                          delay: Duration(milliseconds: 200 + 50 * i),
-                          offsetY: 0,
-                          child: _LegendLine(
-                            color: AppColors
-                                .categories[i % AppColors.categories.length],
-                            label:
-                                categoryNames[cats[i].categoryId] ??
-                                cats[i].categoryId,
-                            percent: displayPercent(cats[i].shareBps),
-                          ),
-                        ),
-                      ],
-                  ],
-                ),
-              ),
+          ChartAndLegend(
+            chart: HomeDonut(
+              categories: cats,
+              center: summary.monthSpent.format(currency, showFraction: false),
+            ),
+            legend: [
+              if (loading)
+                for (var i = 0; i < AppColors.categories.length; i++)
+                  LegendBone(index: i, height: 16)
+              else if (!summary.monthSpent.isPositive)
+                const NothingSpent()
+              else
+                for (var i = 0; i < cats.length; i++)
+                  if (cats[i].shareBps > 0)
+                    EntranceMotion(
+                      delay: Duration(milliseconds: 200 + 50 * i),
+                      offsetY: 0,
+                      child: _LegendLine(
+                        color: HomeSpec.category(i),
+                        label:
+                            categoryNames[cats[i].categoryId] ??
+                            cats[i].categoryId,
+                        percent: displayPercent(cats[i].shareBps),
+                      ),
+                    ),
             ],
           ),
           const SizedBox(height: 20),
@@ -806,21 +969,25 @@ class HomeSpendingCard extends StatelessWidget {
                       progress.spent.format(currency, showFraction: false),
                       style: HomeSpec.text(
                         context,
-                        9,
+                        12,
                         color: HomeSpec.muted(context),
                       ),
                     ),
                   ),
                 ),
               ),
-              Bone(
-                width: 58,
-                align: Alignment.centerRight,
-                child: Text(
-                  AppStrings.totalOf(
-                    progress.total.format(currency, showFraction: false),
+              const SizedBox(width: 8),
+              FitAmount(
+                maxWidth: 180,
+                child: Bone(
+                  width: 58,
+                  align: Alignment.centerRight,
+                  child: Text(
+                    AppStrings.totalOf(
+                      progress.total.format(currency, showFraction: false),
+                    ),
+                    style: HomeSpec.text(context, 12, weight: FontWeight.w700),
                   ),
-                  style: HomeSpec.text(context, 9, weight: FontWeight.w700),
                 ),
               ),
             ],
@@ -829,6 +996,58 @@ class HomeSpendingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The ring beside its legend, or above it with larger text, when the ring
+/// and the figure in it grow too.
+class ChartAndLegend extends StatelessWidget {
+  const ChartAndLegend({required this.chart, required this.legend, super.key});
+
+  final Widget chart;
+  final List<Widget> legend;
+
+  @override
+  Widget build(BuildContext context) {
+    final lines = Column(
+      children: [
+        for (var i = 0; i < legend.length; i++) ...[
+          if (i > 0) const SizedBox(height: 5),
+          legend[i],
+        ],
+      ],
+    );
+    if (TextRoom.stacked(context)) {
+      return Column(
+        children: [
+          SizedBox.square(dimension: 210, child: FittedBox(child: chart)),
+          const SizedBox(height: 14),
+          lines,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        chart,
+        const SizedBox(width: 16),
+        Expanded(child: lines),
+      ],
+    );
+  }
+}
+
+/// Beside an empty ring, where the categories would be.
+class NothingSpent extends StatelessWidget {
+  const NothingSpent({super.key});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Text(
+      AppStrings.nothingSpent,
+      textAlign: TextRoom.stacked(context) ? TextAlign.center : null,
+      style: HomeSpec.text(context, 13, color: HomeSpec.muted(context)),
+    ),
+  );
 }
 
 /// A chart legend line that has not loaded: dot, name and percent.
@@ -889,12 +1108,13 @@ class _LegendLine extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: HomeSpec.text(context, 9),
+            style: HomeSpec.text(context, 12),
           ),
         ),
+        const SizedBox(width: 4),
         Text(
           percent,
-          style: HomeSpec.text(context, 9, weight: FontWeight.w700),
+          style: HomeSpec.text(context, 12, weight: FontWeight.w700),
         ),
       ],
     );
@@ -970,12 +1190,12 @@ class HomeDonut extends StatelessWidget {
           children: [
             // The ring's 21 px, inside its outline.
             const Bone.ring(inset: 0.5, thickness: 20),
-            // Figma sits the label 2.5 px above the ring's center.
-            Padding(
-              padding: const EdgeInsets.only(bottom: 5),
+            // Its own size: the ring has room for no more. The ring grows
+            // as a whole with larger text, and the total is under it too.
+            MediaQuery.withNoTextScaling(
               child: Center(
                 child: SizedBox(
-                  width: 84,
+                  width: 78,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -989,20 +1209,20 @@ class HomeDonut extends StatelessWidget {
                             maxLines: 1,
                             style: HomeSpec.text(
                               context,
-                              13,
+                              15,
                               weight: FontWeight.w800,
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
                         AppStrings.totalSpentThisMonth,
                         textAlign: TextAlign.center,
                         style: HomeSpec.text(
                           context,
-                          7.5,
+                          11,
                           weight: FontWeight.w500,
+                          height: 1.2,
                         ),
                       ),
                     ],
@@ -1053,7 +1273,7 @@ class _DonutPainter extends CustomPainter {
       final sweep = 2 * math.pi * shares[i] / kBpsFull;
       final end = math.min(start + sweep, limit);
       if (end > start) {
-        slice.color = AppColors.categories[i % AppColors.categories.length];
+        slice.color = HomeSpec.category(i);
         canvas.drawArc(rect, start, end - start, false, slice);
       }
       start += sweep;
@@ -1080,7 +1300,13 @@ class HomeRecentCard extends StatelessWidget {
     required this.canExpand,
     required this.onToggle,
     super.key,
+    this.me,
+    this.onEntry,
   });
+
+  /// Your user id, and what opens one of your transactions to change it.
+  final String? me;
+  final ValueChanged<TransactionRow>? onEntry;
 
   final List<TransactionRow> rows;
   final Currency currency;
@@ -1099,40 +1325,46 @@ class HomeRecentCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: HomeSpec.cardBorder(context)),
       ),
-      padding: const EdgeInsets.fromLTRB(19, 19, 19, 30),
+      padding: const EdgeInsets.fromLTRB(19, 10, 19, 24),
       child: GrowMotion(
         duration: const Duration(milliseconds: 280),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    AppStrings.recentTransactions,
-                    style: HomeSpec.text(context, 16, weight: FontWeight.w700),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      AppStrings.recentTransactions,
+                      style: HomeSpec.text(
+                        context,
+                        16,
+                        weight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
-                if (canExpand) _ExpandLink(expanded: expanded, onTap: onToggle),
-              ],
+                  if (canExpand)
+                    _ExpandLink(expanded: expanded, onTap: onToggle),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
             if (loading)
               const _TransactionBone()
             else if (rows.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(left: 2),
+                padding: const EdgeInsets.fromLTRB(2, 5, 0, 6),
                 child: Text(
                   AppStrings.nothingYet,
                   style: HomeSpec.text(
                     context,
-                    10,
+                    13,
                     color: HomeSpec.muted(context),
                   ),
                 ),
               ),
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: 12),
+            for (var i = 0; i < rows.length; i++)
               EntranceMotion(
                 delay: Duration(milliseconds: 40 * i),
                 offsetY: 6,
@@ -1142,9 +1374,11 @@ class HomeRecentCard extends StatelessWidget {
                       categoryNames[rows[i].entry.categoryId] ??
                       rows[i].entry.categoryId,
                   currency: currency,
+                  onTap: onEntry == null || rows[i].entry.ownerId != me
+                      ? null
+                      : () => onEntry!(rows[i]),
                 ),
               ),
-            ],
           ],
         ),
       ),
@@ -1166,8 +1400,9 @@ class _ExpandLink extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.only(left: 12),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1175,7 +1410,8 @@ class _ExpandLink extends StatelessWidget {
                 expanded ? AppStrings.showLess : AppStrings.expand,
                 style: HomeSpec.text(
                   context,
-                  10,
+                  13,
+                  weight: FontWeight.w600,
                   color: HomeSpec.link(context),
                 ),
               ),
@@ -1231,9 +1467,9 @@ class _TransactionBone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-    height: 29,
+    height: 44,
     child: Padding(
-      padding: EdgeInsets.only(left: 2, right: 15),
+      padding: EdgeInsets.fromLTRB(2, 6.5, 15, 6.5),
       child: Row(
         children: [
           Expanded(
@@ -1258,11 +1494,13 @@ class _TransactionLine extends StatelessWidget {
     required this.row,
     required this.name,
     required this.currency,
+    this.onTap,
   });
 
   final TransactionRow row;
   final String name;
   final Currency currency;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1271,52 +1509,57 @@ class _TransactionLine extends StatelessWidget {
     final amount =
         '${row.isExpense ? '' : '+'}${currency.symbol} '
         '${e.amount.format(currency, showSymbol: false)}';
-    return Padding(
-      padding: const EdgeInsets.only(left: 2, right: 15),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: HomeSpec.text(
-                    context,
-                    12,
-                    weight: FontWeight.w800,
-                    color: context.fade(0x80),
+    return EntryTap(
+      onTap: onTap,
+      // The space between two lines belongs to them, so each is 44 to tap.
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: const EdgeInsets.fromLTRB(2, 6, 0, 6),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: HomeSpec.text(
+                      context,
+                      13,
+                      weight: FontWeight.w800,
+                      color: context.fade(0xB3),
+                    ),
                   ),
-                ),
-                Text(
-                  AppStrings.transactionWhen(e.date, e.createdAt?.toLocal()),
-                  style: HomeSpec.text(
-                    context,
-                    10,
-                    color: HomeSpec.muted(context),
+                  Text(
+                    AppStrings.transactionWhen(e.date, e.createdAt?.toLocal()),
+                    style: HomeSpec.text(
+                      context,
+                      11,
+                      color: HomeSpec.muted(context),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              amount,
-              style: HomeSpec.text(
-                context,
-                12,
-                weight: FontWeight.w800,
-                color: row.isExpense
-                    ? context.fade(0xA6)
-                    : HomeSpec.green(context),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            FitAmount(
+              maxWidth: 180,
+              child: Text(
+                amount,
+                style: HomeSpec.text(
+                  context,
+                  13,
+                  weight: FontWeight.w800,
+                  color: row.isExpense
+                      ? context.fade(0xC9)
+                      : HomeSpec.green(context),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

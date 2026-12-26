@@ -6,6 +6,7 @@ export 'budget.dart';
 export 'calculator.dart';
 export 'calendar.dart';
 export 'constants.dart';
+export 'days.dart';
 export 'home.dart';
 export 'keypad.dart';
 export 'models.dart';

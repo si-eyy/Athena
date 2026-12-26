@@ -5,10 +5,12 @@ import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/features/home/application/money_mood.dart';
 import 'package:athena/features/home/domain/empty_engine_data.dart';
+import 'package:athena/features/home/presentation/day_strip.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
+import 'package:athena/features/statistics/application/stats_view.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
@@ -55,15 +57,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : name.isEmpty
         ? AppStrings.helloThere
         : AppStrings.helloName(name);
-    final summary = homeSummary(
-      ref.watch(engineDataProvider),
-      scope,
-      recentLimit: _expandedRows,
-    );
+    final data = ref.watch(engineDataProvider);
+    final summary = homeSummary(data, scope, recentLimit: _expandedRows);
     final names = ref.watch(categoryNamesProvider);
     final recent = _expanded ? summary.recent : summary.recent.take(1).toList();
 
     void openWallet() => context.go(AppRoutes.wallet);
+    void openDay(CalendarDate day) {
+      ref
+          .read(statsViewProvider.notifier)
+          .open(day == data.anchor ? null : day);
+      context.go(AppRoutes.statistics);
+    }
 
     return SkeletonScope(
       show: status != PageStatus.ready,
@@ -89,6 +94,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // Figma's button would sit 4 px under it; 10 more gives the same
             // 14 px above the button as between it and the balance card.
             final top = insets.top / scale + 10;
+            final mood = MoneyMood.of(summary);
+            final grow = _Header.growth(
+              context,
+              mood.message(summary.totalBalance, currency),
+            );
             return TopBarTint(
               page: HomeSpec.pageTop(context),
               header: TopBarHeader(
@@ -96,7 +106,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     (box.maxWidth - HomeScreen.frameWidth * scale) / 2 +
                     -4 * scale,
                 width: 397 * scale,
-                bottom: (288 - 44 + top) * scale,
+                bottom: (288 - 44 + top + grow) * scale,
                 colors: HomeSpec.header(context),
               ),
               child: SingleChildScrollView(
@@ -116,7 +126,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               top: top,
                               greeting: greeting,
                               total: summary.totalBalance,
-                              mood: MoneyMood.of(summary),
+                              mood: mood,
+                              grow: grow,
                               currency: currency,
                               onPartner: () => showPartnerSheet(context),
                               onAdd: () => showAddEntrySheet(context),
@@ -128,25 +139,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 children: [
                                   _Stagger(
                                     index: 0,
-                                    child: Row(
+                                    child: HomeStatCards(
                                       children: [
                                         HomeStatCard(
                                           label: AppStrings.incomeLabel,
                                           amount: summary.income,
+                                          detail: AppStrings.endsOn(
+                                            summary.month.endInclusive,
+                                          ),
                                           currency: currency,
                                           color: HomeSpec.green(context),
                                         ),
-                                        const SizedBox(width: 5),
                                         HomeStatCard(
                                           label: AppStrings.expensesLabel,
                                           amount: summary.expenses,
+                                          detail: AppStrings.lastExpense(
+                                            summary.lastExpense,
+                                            data.anchor,
+                                          ),
                                           currency: currency,
                                           color: HomeSpec.red(context),
                                         ),
-                                        const SizedBox(width: 5),
                                         HomeStatCard(
                                           label: AppStrings.balanceLabel,
                                           amount: summary.balance,
+                                          detail: AppStrings.balanceNote(
+                                            summary.income,
+                                            summary.balance,
+                                            pctBps(
+                                              summary.balance.minor,
+                                              summary.income.minor,
+                                            ),
+                                          ),
                                           currency: currency,
                                           color: summary.balance.isNegative
                                               ? HomeSpec.red(context)
@@ -178,24 +202,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(height: 8),
                                   _Stagger(
                                     index: 1,
-                                    child: Row(
-                                      children: [
-                                        HomeSavingsCard(onPressed: openWallet),
-                                        const SizedBox(width: 8),
-                                        HomePaymentDueCard(
-                                          due: summary.paymentDue,
-                                          // Pay Now opens the bills; with none
-                                          // due, Add Bill opens To Pay.
-                                          onPressed: summary.paymentDue == null
-                                              ? () => showAddToPaySheet(context)
-                                              : openWallet,
-                                        ),
-                                      ],
+                                    child: HomeDaysCard(
+                                      today: data.anchor,
+                                      totals: dayTotals(data, scope),
+                                      currency: currency,
+                                      onDay: openDay,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _Stagger(
+                                    index: 2,
+                                    child: HomeShortcuts(
+                                      savings: HomeSavingsCard(
+                                        onPressed: openWallet,
+                                      ),
+                                      paymentDue: HomePaymentDueCard(
+                                        due: summary.paymentDue,
+                                        currency: currency,
+                                        // Opens the bill; with none due, Add
+                                        // Bill opens To Pay.
+                                        onPressed: () =>
+                                            switch (summary.paymentDue) {
+                                              null => showAddToPaySheet(
+                                                context,
+                                              ),
+                                              final due => showBillSheet(
+                                                context,
+                                                due.item,
+                                              ),
+                                            },
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 9),
                                   _Stagger(
-                                    index: 2,
+                                    index: 3,
                                     child: HomeSpendingCard(
                                       summary: summary,
                                       currency: currency,
@@ -204,13 +245,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                   const SizedBox(height: 10),
                                   _Stagger(
-                                    index: 3,
+                                    index: 4,
                                     child: HomeRecentCard(
                                       rows: recent,
                                       currency: currency,
                                       categoryNames: names,
                                       expanded: _expanded,
                                       canExpand: summary.recent.length > 1,
+                                      me: data.currentUserId,
+                                      onEntry: (row) =>
+                                          showEditEntrySheet(context, row),
                                       onToggle: () => setState(
                                         () => _expanded = !_expanded,
                                       ),
@@ -260,6 +304,7 @@ class _Header extends StatelessWidget {
     required this.greeting,
     required this.total,
     required this.mood,
+    required this.grow,
     required this.currency,
     required this.onPartner,
     required this.onAdd,
@@ -269,6 +314,9 @@ class _Header extends StatelessWidget {
   final String greeting;
   final Money total;
   final MoneyMood mood;
+
+  /// How much taller larger text makes it; see [growth].
+  final double grow;
   final Currency currency;
   final VoidCallback onPartner;
   final VoidCallback onAdd;
@@ -276,13 +324,23 @@ class _Header extends StatelessWidget {
   /// Figma y (status bar included) to a y on this screen.
   double _y(double figmaY) => figmaY - 44 + top;
 
+  /// The two lines around the balance, when text is larger.
+  static double _lines(BuildContext c) =>
+      TextRoom.extra(c, 14) + TextRoom.extra(c, 12);
+
+  /// The extra height for those lines and Athena's [message]. Without a
+  /// message its 42 px are free for the lines.
+  static double growth(BuildContext c, String? message) => message == null
+      ? math.max(0, _lines(c) - 42)
+      : _lines(c) + HomeAthenaBubble.heightFor(c, message) - 42;
+
   @override
   Widget build(BuildContext context) {
     final fine = mood == MoneyMood.fine;
     final message = mood.message(total, currency);
     return SizedBox(
       // The stat cards start at Figma y 302.
-      height: _y(302),
+      height: _y(302) + grow,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -291,7 +349,7 @@ class _Header extends StatelessWidget {
             left: -4,
             width: 397,
             top: -60,
-            height: _y(288) + 60,
+            height: _y(288) + 60 + grow,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: HomeSpec.header(context)),
@@ -303,11 +361,14 @@ class _Header extends StatelessWidget {
             left: 31,
             top: _y(62),
             width: 280,
+            // Large already: with larger text it fills this line and no
+            // more, clear of the card under it.
+            height: 40,
             child: EntranceMotion(
               offsetY: 8,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.topLeft,
                 child: Bone(
                   width: 178,
                   radius: 8,
@@ -327,8 +388,8 @@ class _Header extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: 326,
-            top: _y(48),
+            left: 326 - HomePartnerButton.margin,
+            top: _y(48) - HomePartnerButton.margin,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 120),
               fromScale: 0.6,
@@ -341,7 +402,7 @@ class _Header extends StatelessWidget {
             left: 20,
             top: _y(102),
             width: 349,
-            height: 165,
+            height: 165 + grow,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 80),
               fromScale: 0.96,
@@ -352,9 +413,9 @@ class _Header extends StatelessWidget {
           if (message != null)
             Positioned(
               left: 34,
-              top: _y(221),
-              width: 178,
-              height: 42,
+              top: _y(221) + _lines(context),
+              width: HomeAthenaBubble.width,
+              height: 42 + grow - _lines(context),
               child: EntranceMotion(
                 key: ValueKey(mood),
                 delay: const Duration(milliseconds: 420),
@@ -368,7 +429,7 @@ class _Header extends StatelessWidget {
           // with little or no money left she looks worried or sad.
           Positioned(
             left: 180,
-            top: _y(88),
+            top: _y(88) + grow,
             width: 179,
             height: 179,
             child: IgnorePointer(
@@ -394,7 +455,7 @@ class _Header extends StatelessWidget {
           ),
           Positioned(
             left: 302,
-            top: _y(204),
+            top: _y(204) + grow,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 380),
               fromScale: 0.4,

@@ -7,10 +7,13 @@ import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/household/application/household_controller.dart';
 import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
+import 'package:athena/features/statistics/application/stats_view.dart';
 import 'package:athena/features/statistics/presentation/statistics_notice.dart';
 import 'package:athena/features/statistics/presentation/statistics_parts.dart';
+import 'package:athena/features/statistics/presentation/stats_days.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
+import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
@@ -19,7 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Statistics, built to the Figma frames "Statistics Daily Solo" (155:577)
-/// and "Statistics Daily Shared" (155:411): spending by category against
+/// and "Statistics Daily Shared" (155:411): a calendar to pick the day,
+/// that day, week or month's spending by category against
 /// the period budget, each person's budget, the combined snapshot and a
 /// status notice pinned above the bottom bar. Laid out on the 390 px frame and scaled like Home.
 class StatisticsScreen extends ConsumerStatefulWidget {
@@ -44,7 +48,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   ];
   static const _periodWords = ['daily', 'weekly', 'monthly'];
 
-  var _index = 0;
+  final _page = ScrollController();
 
   /// The notice last closed for each period. It stays away until Athena has
   /// something new to say.
@@ -55,16 +59,31 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   static const double _aboveNav = 78;
 
   @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final view = ref.watch(statsViewProvider);
+    final index = view.tab;
+    // Opened on a day from Home: that day's figures are at the top.
+    ref.listen(statsViewProvider.select((v) => v.opened), (_, _) {
+      if (_page.hasClients) _page.jumpTo(0);
+    });
     final currency = ref.watch(myCurrencyProvider);
     final data = ref.watch(engineDataProvider);
+    final today = data.anchor;
+    final day = view.day ?? today;
     final scope = ref.watch(effectiveScopeProvider);
     final household = ref.watch(householdProvider).value;
     final hasPartner = household?.hasPartner ?? false;
     final names = ref.watch(categoryNamesProvider);
     final profileName =
         ref.watch(myProfileProvider).value?.displayName.trim() ?? '';
-    final stats = periodStats(data, _types[_index], scope);
+    final stats = periodStats(data, _types[index], scope, on: day);
+    final isNow = stats.period.contains(today);
 
     String nameOf(String id, String engineName) {
       if (id == data.currentUserId) {
@@ -92,7 +111,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
       orElse: () => stats.members.first,
     );
     final focusName = nameOf(focus.memberId, focus.name);
-    final period = _periodWords[_index];
+    final period = _periodWords[index];
     final detail = athena.status == BudgetStatus.noBudget
         ? AthenaCopy.render(
             athena,
@@ -117,10 +136,15 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
       title: AppStrings.statusTitle(focusName, athena.status),
       detail: detail,
     );
-    final notice = loaded && !_closed.containsValue(news) ? news : null;
+    // Athena talks about now, not about a day long gone.
+    final notice = loaded && isNow && !_closed.containsValue(news)
+        ? news
+        : null;
 
+    final categoryOrder = [for (final c in stats.categories) c.categoryId];
     final members = stats.members;
     final pair = members.length > 1;
+    final stacked = TextRoom.stacked(context);
 
     return SkeletonScope(
       show: status != PageStatus.ready,
@@ -141,16 +165,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
               page: StatsSpec.page(context),
               header: TopBarHeader(
                 left:
-                    (box.maxWidth - StatisticsScreen.frameWidth * scale) / 2 +
-                    6 * scale,
-                width: 378 * scale,
-                bottom: (_Header.bottom - 44 + top) * scale,
+                    (box.maxWidth - StatisticsScreen.frameWidth * scale) / 2 -
+                    4 * scale,
+                width: 397 * scale,
+                bottom:
+                    (_Header.bottom - 44 + top + _Header.grow(context)) * scale,
                 colors: HomeSpec.header(context),
               ),
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: SingleChildScrollView(
+                      controller: _page,
                       child: Center(
                         child: SizedBox(
                           width: StatisticsScreen.frameWidth * scale,
@@ -166,8 +192,10 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                   _Header(
                                     top: top,
                                     mode: mode,
-                                    index: _index,
-                                    onTab: (i) => setState(() => _index = i),
+                                    index: index,
+                                    onTab: ref
+                                        .read(statsViewProvider.notifier)
+                                        .showTab,
                                     onPartner: () => showPartnerSheet(context),
                                     onMode: hasPartner
                                         ? () => ref
@@ -179,6 +207,21 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                               )
                                         : () => showPartnerSheet(context),
                                   ),
+                                  EntranceMotion(
+                                    delay: const Duration(milliseconds: 140),
+                                    offsetY: 10,
+                                    child: StatsCalendar(
+                                      today: today,
+                                      selected: day,
+                                      period: stats.period,
+                                      totals: dayTotals(data, scope),
+                                      currency: currency,
+                                      onDay: ref
+                                          .read(statsViewProvider.notifier)
+                                          .showDay,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
                                   Padding(
                                     padding: const EdgeInsets.only(left: 16),
                                     child: Column(
@@ -188,7 +231,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                         _Rise(
                                           index: 0,
                                           child: StatsSpendingCard(
-                                            title: _titles[_index],
+                                            title: _titles[index],
                                             badge: scope == Scope.mine
                                                 ? AppStrings.personal
                                                 : AppStrings.sharedBadge,
@@ -200,7 +243,50 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                         const SizedBox(height: 10),
                                         _Rise(
                                           index: 1,
-                                          child: Row(
+                                          child: StatsTransactionsCard(
+                                            rows: transactionsIn(
+                                              data,
+                                              scope,
+                                              stats.period,
+                                            ),
+                                            period: stats.period,
+                                            isNow: isNow,
+                                            categoryNames: names,
+                                            categoryOrder: categoryOrder,
+                                            currency: currency,
+                                            ownerName: scope == Scope.mine
+                                                ? null
+                                                : (e) => nameOf(
+                                                    e.ownerId,
+                                                    data.members
+                                                            .where(
+                                                              (m) =>
+                                                                  m.id ==
+                                                                  e.ownerId,
+                                                            )
+                                                            .firstOrNull
+                                                            ?.name ??
+                                                        '',
+                                                  ),
+                                            onAdd: () =>
+                                                showAddEntrySheet(context),
+                                            me: data.currentUserId,
+                                            onEntry: (row) =>
+                                                showEditEntrySheet(
+                                                  context,
+                                                  row,
+                                                ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 10),
+                                        _Rise(
+                                          index: 2,
+                                          // Side by side, or under each
+                                          // other with larger text.
+                                          child: Flex(
+                                            direction: stacked
+                                                ? Axis.vertical
+                                                : Axis.horizontal,
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
@@ -210,7 +296,9 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                                 i++
                                               ) ...[
                                                 if (i > 0)
-                                                  const SizedBox(width: 10),
+                                                  const SizedBox.square(
+                                                    dimension: 10,
+                                                  ),
                                                 StatsMemberCard(
                                                   result: members[i],
                                                   name: nameOf(
@@ -219,15 +307,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                                   ),
                                                   currency: currency,
                                                   categoryNames: names,
-                                                  width: pair ? 174 : 358,
+                                                  categoryOrder: categoryOrder,
+                                                  width: pair && !stacked
+                                                      ? 174
+                                                      : 358,
                                                 ),
                                               ],
                                             ],
                                           ),
                                         ),
-                                        const SizedBox(height: 14),
+                                        const SizedBox(height: 10),
                                         _Rise(
-                                          index: 2,
+                                          index: 3,
                                           child: StatsSnapshotCard(
                                             title: AppStrings.combinedSnapshot,
                                             snapshot: stats.snapshot,
@@ -261,7 +352,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                       child: StatsPinnedNotice(
                         notice: notice,
                         scale: scale,
-                        onClose: () => setState(() => _closed[_index] = news),
+                        onClose: () => setState(() => _closed[index] = news),
                         onHeight: (h) {
                           if (mounted) setState(() => _noticeHeight = h);
                         },
@@ -315,35 +406,44 @@ class _Header extends StatelessWidget {
 
   static const double bottom = 195;
 
+  /// How much taller larger text makes the chip, and so the header.
+  static double grow(BuildContext c) => StatsModeChip.height(c) - 32;
+
   double _y(double figmaY) => figmaY - 44 + top;
 
   @override
   Widget build(BuildContext context) {
+    final grow = _Header.grow(context);
     return SizedBox(
-      height: _y(bottom + 16),
+      height: _y(bottom + 10) + grow,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Header Area Gradient: x 6, w 378, radius 22.
+          // Header Area Gradient, to both edges like Home's: x -4, w 397,
+          // radius 39.
           Positioned(
-            left: 6,
-            width: 378,
+            left: -4,
+            width: 397,
             top: -60,
-            height: _y(bottom) + 60,
+            height: _y(bottom) + 60 + grow,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(colors: HomeSpec.header(context)),
-                borderRadius: BorderRadius.all(Radius.circular(22)),
+                borderRadius: BorderRadius.all(Radius.circular(39)),
               ),
             ),
           ),
           Positioned(
             left: StatsSpec.headerLeft,
             top: _y(41),
+            width: StatsSpec.headerInner - 52,
             height: 40, // centred on the partner button
             child: EntranceMotion(
               offsetY: 8,
-              child: Center(
+              // Large already: it fills this line and no more.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
                 child: Text(
                   AppStrings.navStatistics,
                   style: HomeSpec.text(
@@ -357,8 +457,12 @@ class _Header extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: StatsSpec.headerLeft + StatsSpec.headerInner - 40,
-            top: _y(41),
+            left:
+                StatsSpec.headerLeft +
+                StatsSpec.headerInner -
+                40 -
+                HomePartnerButton.margin,
+            top: _y(41) - HomePartnerButton.margin,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 120),
               fromScale: 0.6,
@@ -373,7 +477,7 @@ class _Header extends StatelessWidget {
           ),
           Positioned(
             left: StatsSpec.headerLeft,
-            top: _y(93),
+            top: _y(93) - StatsModeChip.margin,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 60),
               offsetY: 6,
@@ -382,7 +486,7 @@ class _Header extends StatelessWidget {
           ),
           Positioned(
             left: StatsSpec.headerLeft,
-            top: _y(137),
+            top: _y(137) + grow,
             child: EntranceMotion(
               delay: const Duration(milliseconds: 100),
               offsetY: 6,

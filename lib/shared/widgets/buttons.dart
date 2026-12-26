@@ -93,7 +93,6 @@ class _PillButton extends StatelessWidget {
 }
 
 /// Gradient pill: Let's Get Started, Next, Start Budgeting, ADD buttons.
-/// TODO(design): white text on the mint end is low contrast. Check in Phase 11.
 class PrimaryGradientButton extends StatelessWidget {
   const PrimaryGradientButton({
     required this.label,

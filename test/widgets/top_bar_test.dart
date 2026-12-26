@@ -61,7 +61,10 @@ void main() {
       tester,
     ) async {
       await pumpPhone(tester, bar: bar);
-      final button = tester.getRect(inside(HomeScreen, HomePartnerButton));
+      // The circle, not the tap area around it.
+      final button = tester
+          .getRect(inside(HomeScreen, HomePartnerButton))
+          .deflate(HomePartnerButton.margin);
       final card = tester.getRect(find.byType(HomeBalanceCard));
       expect(button.top - bar, moreOrLessEquals(14, epsilon: 0.1));
       expect(card.top - button.bottom, moreOrLessEquals(14, epsilon: 0.1));
@@ -73,7 +76,9 @@ void main() {
       expect(toPay.top - hero.bottom, moreOrLessEquals(19, epsilon: 0.1));
 
       await goTo(tester, AppRoutes.statistics);
-      final stats = tester.getRect(inside(StatisticsScreen, HomePartnerButton));
+      final stats = tester
+          .getRect(inside(StatisticsScreen, HomePartnerButton))
+          .deflate(HomePartnerButton.margin);
       expect(stats.top - bar, moreOrLessEquals(14, epsilon: 0.1));
     });
   }

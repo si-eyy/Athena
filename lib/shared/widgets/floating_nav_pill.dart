@@ -44,55 +44,62 @@ class FloatingNavPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: t.headerGradient,
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-        // A soft navy drop shadow lifts the pill off the page (no stroke).
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.10),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xs),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // What is left for a label once every circle has its place. It
-            // may cut the label short on narrow screens or large text. The
-            // opening and closing labels share it, so they never overflow.
-            final n = items.length;
-            final room = math.max(
-              0.0,
-              box.maxWidth -
-                  n * _NavItem.closedWidth -
-                  (n - 1) * AppSpacing.xs -
-                  _NavItem.openExtra,
-            );
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < n; i++)
-                  Padding(
-                    padding: EdgeInsets.only(left: i == 0 ? 0 : AppSpacing.xs),
-                    child: _NavItem(
-                      item: items[i],
-                      selected: i == selectedIndex,
-                      maxLabel: room,
-                      onTap: () => onChanged(i),
+    // Every tab and Athena's button must stay on one line, so the label
+    // grows only a little with the phone's text size.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: t.headerGradient,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          // A soft navy drop shadow lifts the pill off the page (no stroke).
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.navy.withValues(alpha: 0.18),
+              blurRadius: 24,
+              offset: const Offset(0, 6),
+            ),
+            BoxShadow(
+              color: AppColors.navy.withValues(alpha: 0.10),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xs),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              // What is left for a label once every circle has its place. It
+              // may cut the label short on narrow screens or large text. The
+              // opening and closing labels share it, so they never overflow.
+              final n = items.length;
+              final room = math.max(
+                0.0,
+                box.maxWidth -
+                    n * _NavItem.closedWidth -
+                    (n - 1) * AppSpacing.xs -
+                    _NavItem.openExtra,
+              );
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < n; i++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        left: i == 0 ? 0 : AppSpacing.xs,
+                      ),
+                      child: _NavItem(
+                        item: items[i],
+                        selected: i == selectedIndex,
+                        maxLabel: room,
+                        onTap: () => onChanged(i),
+                      ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

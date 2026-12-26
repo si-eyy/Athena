@@ -193,11 +193,16 @@ String _athenaKey(BudgetStatus s) {
 ///
 /// The per-member results are the source of truth. The category breakdown,
 /// the snapshot, and the worst status are all derived from them, so the
-/// cards can never disagree.
-PeriodStats periodStats(EngineData data, PeriodType type, Scope scope) {
+/// cards can never disagree. The period is the one around [on], or today.
+PeriodStats periodStats(
+  EngineData data,
+  PeriodType type,
+  Scope scope, {
+  CalendarDate? on,
+}) {
   final period = Period.containing(
     type,
-    data.anchor,
+    on ?? data.anchor,
     weekStartsOn: data.weekStartsOn,
   );
   final members = data.membersFor(scope);

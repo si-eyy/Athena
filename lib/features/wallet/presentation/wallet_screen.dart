@@ -40,6 +40,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
 
   void _snack(Object error) => showAthenaSnack(
     context,
+    aboveNav: true,
     notice: moneyErrorNotice(error),
     text: moneyErrorText(error),
   );
@@ -52,32 +53,6 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
       if (mounted) _snack(e);
     } finally {
       if (mounted) setState(() => _paying.remove(item.id));
-    }
-  }
-
-  Future<void> _deleteBill(ToPayItem item) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppStrings.deleteBillQuestion(item.name)),
-        content: const Text(AppStrings.deleteBillBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text(AppStrings.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text(AppStrings.delete),
-          ),
-        ],
-      ),
-    );
-    if (yes != true || !mounted) return;
-    try {
-      await ref.read(moneyProvider.notifier).deleteToPay(item.id);
-    } on Object catch (e) {
-      if (mounted) _snack(e);
     }
   }
 
@@ -205,23 +180,21 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               const SizedBox(height: 19),
                               _Section(
                                 index: 0,
-                                left: 24,
+                                left: WalletSpec.headerLeft,
                                 header: WalletSectionHeader(
                                   title: AppStrings.toPay,
                                   tag: tag,
-                                  hint: AppStrings.clickCheckToPay,
+                                  hint: AppStrings.toPayNote,
                                   link: AppStrings.addToPay,
-                                  titleX: 4,
-                                  hintX: -4,
                                   onLink: () => showAddToPaySheet(context),
                                 ),
                               ),
-                              const SizedBox(height: 13),
+                              const SizedBox(height: 4),
                               _Rows(
-                                left: 18,
+                                left: WalletSpec.rowLeft,
                                 empty: AppStrings.nothingToPay,
                                 children: [
-                                  if (loading) const WalletRowBone(note: true),
+                                  if (loading) const WalletRowBone(),
                                   for (final b in bills)
                                     WalletToPayRow(
                                       key: ValueKey(b.id),
@@ -229,28 +202,28 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                       currency: currency,
                                       busy: _paying.contains(b.id),
                                       onPaid: (v) => _setPaid(b, v),
-                                      onLongPress: () => _deleteBill(b),
+                                      onTap: () => showBillSheet(context, b),
                                     ),
                                 ],
                               ),
                               const SizedBox(height: 22),
                               _Section(
                                 index: 1,
-                                left: 27,
+                                left: WalletSpec.headerLeft,
                                 header: WalletSectionHeader(
                                   title: AppStrings.savingsGoal,
                                   tag: tag,
-                                  hint: AppStrings.clickToManage,
+                                  hint: AppStrings.goalNote,
                                   link: AppStrings.addNewGoal,
                                   onLink: () => showAddGoalSheet(context),
                                 ),
                               ),
-                              const SizedBox(height: 13),
+                              const SizedBox(height: 4),
                               _Rows(
-                                left: 21,
+                                left: WalletSpec.rowLeft,
                                 empty: AppStrings.noGoals,
                                 children: [
-                                  if (loading) const WalletRowBone(note: true),
+                                  if (loading) const WalletRowBone(),
                                   for (final g in goals)
                                     WalletGoalRow(
                                       key: ValueKey(g.goal.id),
@@ -262,10 +235,12 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                     ),
                                 ],
                               ),
-                              const SizedBox(height: 35),
+                              // With the header's tap area, as far apart as
+                              // the sections above.
+                              const SizedBox(height: 22),
                               _Section(
                                 index: 2,
-                                left: 27,
+                                left: WalletSpec.headerLeft,
                                 header: WalletRecentHeader(
                                   newestFirst: _newestFirst,
                                   onToggle: () => setState(
@@ -273,10 +248,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                   ),
                                 ),
                               ),
-                              if (shared) ...[
-                                const SizedBox(height: 10),
+                              if (shared)
                                 Padding(
-                                  padding: const EdgeInsets.only(left: 21),
+                                  padding: const EdgeInsets.only(
+                                    left: WalletSpec.rowLeft,
+                                  ),
                                   child: WalletMemberFilter(
                                     people: people,
                                     selected: member,
@@ -284,10 +260,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                         setState(() => _member = id),
                                   ),
                                 ),
-                              ],
-                              const SizedBox(height: 10),
+                              SizedBox(height: shared ? 2 : 0),
                               Padding(
-                                padding: const EdgeInsets.only(left: 21),
+                                padding: const EdgeInsets.only(
+                                  left: WalletSpec.rowLeft,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -318,6 +295,14 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                               rows[i].entry.categoryId,
                                           currency: currency,
                                           who: whoOf(rows[i].entry.ownerId),
+                                          onTap:
+                                              rows[i].entry.ownerId ==
+                                                  data.currentUserId
+                                              ? () => showEditEntrySheet(
+                                                  context,
+                                                  rows[i],
+                                                )
+                                              : null,
                                         ),
                                       ),
                                     ],
@@ -403,7 +388,7 @@ class _Section extends StatelessWidget {
   );
 }
 
-/// Rows 85 px apart (a 54 px card, its note, then 15 px), or one grey line.
+/// Cards with their notes, 14 px apart, or one grey line.
 class _Rows extends StatelessWidget {
   const _Rows({
     required this.left,
@@ -426,7 +411,7 @@ class _Rows extends StatelessWidget {
           children: [
             if (children.isEmpty) WalletEmptyLine(empty),
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(height: 15),
+              if (i > 0) const SizedBox(height: 14),
               EntranceMotion(
                 delay: Duration(milliseconds: 220 + 50 * math.min(i, 6)),
                 offsetY: 10,

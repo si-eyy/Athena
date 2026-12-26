@@ -71,6 +71,7 @@ class HomeSummary {
     required this.unpaidToPayTotal,
     required this.goals,
     required this.recent,
+    this.lastExpense,
   });
   final Period month;
 
@@ -94,6 +95,9 @@ class HomeSummary {
   final Money unpaidToPayTotal;
   final List<GoalProgress> goals;
   final List<TransactionRow> recent;
+
+  /// The newest expense counted in [expenses].
+  final LedgerEntry? lastExpense;
 }
 
 bool _entryInScope(LedgerEntry e, EngineData data, Scope scope) => inScope(
@@ -285,6 +289,15 @@ HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
         .map((t) => t.amount),
   );
 
+  final rows = recentTransactions(data, scope);
+  LedgerEntry? lastExpense;
+  for (final row in rows) {
+    if (row.isExpense && month.contains(row.entry.date)) {
+      lastExpense = row.entry;
+      break;
+    }
+  }
+
   return HomeSummary(
     month: month,
     income: income,
@@ -297,6 +310,7 @@ HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
     paymentDue: nextPaymentDue(data, scope),
     unpaidToPayTotal: unpaid,
     goals: goalProgress(data, scope),
-    recent: recentTransactions(data, scope, limit: recentLimit),
+    recent: recentLimit == null ? rows : rows.take(recentLimit).toList(),
+    lastExpense: lastExpense,
   );
 }

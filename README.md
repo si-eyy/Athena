@@ -39,7 +39,8 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
 - [x] Phase 2 architecture, router, four-tab shell
 - [x] Phase 3 schema applied to the Supabase project
 - [x] Phase 4 email auth: sign up, verify, log in, reset password
-  (Google / Apple buttons from the design are not wired yet)
+  (Google / Apple buttons and the Terms line from the design are hidden
+  until they work)
 - [x] Phase 5 household: automatic solo household, Partner card and sheet
   on Profile (invite code, copy, join, new code, leave), live partner
   arrival via Realtime, "My spending / Our spending" toggle on Home.
@@ -52,9 +53,10 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
   Spending chart, Recent Transactions with Expand). Figures come from
   the engine on the user's own rows
 - [x] Wallet built to the Figma frames: Balance Details, To Pay (tick
-  Paid to record the bill as a Bills & Utilities expense; long-press to
-  delete), Savings Goals (tap to add savings or delete), Recent
-  Transactions sorted by date. The Add sheet (Expenses / Income + budget),
+  Paid to record the bill as a Bills & Utilities expense; tap the bill to
+  edit, mark as paid or delete it), Savings Goals (tap to add savings or
+  delete), Recent Transactions sorted by date (tap your own to edit or
+  delete, with Undo). The Add sheet (Expenses / Income + budget),
   Add To Pay and Add New Goal sheets use the Figma keypad. Rows are read
   and written through `MoneyRepository` (Supabase), so Home, Wallet and
   Statistics show live data
@@ -80,6 +82,10 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
 - [x] Athena's mood (`MoneyMood`): on Home and in the chat she is worried
   below 200 (`kLowBalance`) and sad at zero or less, and says so in a bubble
   on the balance card; reaching a savings goal makes her cheer
+- [x] Daily calendar (`DayStrip`): swipe the days on Home, each with what was
+  spent, and tap one to open it in Statistics. There the tab shows that day,
+  or the week or month around it, with every transaction listed; the calendar
+  button jumps further back and Today returns
 - [ ] Phase 6+ Profile to Figma, Realtime for money rows, reports
 
 ## Email templates (needed for Phase 4)

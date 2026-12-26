@@ -4,6 +4,8 @@ import 'package:athena/features/auth/data/supabase_auth_repository.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/auth/presentation/splash_screen.dart';
 import 'package:athena/features/auth/domain/auth_validation.dart';
+import 'package:athena/features/auth/presentation/widgets/auth_layout.dart';
+import 'package:athena/l10n/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +56,14 @@ void main() {
       expect(AuthValidation.isValidCode('12345a'), isFalse);
       expect(AuthValidation.isValidCode('12345678'), isTrue);
     });
+  });
+
+  testWidgets('only ways in that work are shown', (tester) async {
+    await pumpApp(tester, FakeAuthRepository());
+    expect(find.byType(AuthButton), findsOneWidget);
+    expect(find.text(AppStrings.continueWithGoogle), findsNothing);
+    expect(find.text(AppStrings.continueWithApple), findsNothing);
+    expect(find.byType(TermsNote), findsNothing);
   });
 
   test('Supabase error codes map to friendly kinds', () {

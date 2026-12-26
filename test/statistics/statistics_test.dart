@@ -106,7 +106,8 @@ void main() {
       find.text(AppStrings.statusTitle('Charles', BudgetStatus.overspending)),
       findsOneWidget,
     );
-    expect(find.text('Food & Dining'), findsNWidgets(2)); // legend + top
+    // Legend, top spending and the transaction.
+    expect(find.text('Food & Dining'), findsNWidgets(3));
     expect(find.byType(StatsMemberCard), findsOneWidget);
     expect(_athena(AthenaNotice.overspending), findsOneWidget);
   });
@@ -143,8 +144,13 @@ void main() {
     Rect rect(Finder f) =>
         tester.getRect(find.descendant(of: screen, matching: f));
     final title = rect(find.text(AppStrings.navStatistics));
-    final button = rect(find.byType(HomePartnerButton));
-    final chip = rect(find.byType(StatsModeChip));
+    // What is drawn; both take taps on 44.
+    final button = rect(
+      find.byType(HomePartnerButton),
+    ).deflate(HomePartnerButton.margin);
+    final chip = EdgeInsets.symmetric(
+      vertical: StatsModeChip.margin,
+    ).deflateRect(rect(find.byKey(const ValueKey('mode-chip'))));
     final tabs = rect(find.byType(StatsPeriodTabs));
     expect([title.left, chip.left, tabs.left], everyElement(20));
     expect([button.right, chip.right, tabs.right], everyElement(370));
@@ -189,6 +195,71 @@ void main() {
       tester.getRect(find.byType(StatsSnapshotCard)).bottom,
       lessThan(before.top),
     );
+  });
+
+  testWidgets('the notice shrinks to a small Athena, and a tap opens it', (
+    tester,
+  ) async {
+    await _pumpStats(tester, height: 844);
+    final words = find.byType(StatsStatusBanner);
+    final small = find.bySemanticsLabel(
+      AppStrings.readAgain(
+        AppStrings.statusTitle('Charles', BudgetStatus.noBudget),
+      ),
+    );
+    expect(words, findsOneWidget);
+    expect(small, findsNothing);
+
+    Future<void> read() async {
+      await tester.pump(StatsPinnedNotice.reading);
+      await tester.pumpAndSettle();
+    }
+
+    await read();
+    expect(words, findsNothing);
+    final rect = tester.getRect(small);
+    expect(rect.shortestSide, greaterThanOrEqualTo(44));
+    expect(rect.right, 374); // in line with the cards
+    expect(
+      rect.bottom,
+      lessThan(tester.getRect(find.byType(FloatingNavPill)).top),
+    );
+
+    await tester.tap(small);
+    await tester.pumpAndSettle();
+    expect(words, findsOneWidget);
+    expect(small, findsNothing);
+    await read();
+    expect(small, findsOneWidget);
+  });
+
+  testWidgets('the notice waits for you while another tab is open', (
+    tester,
+  ) async {
+    await _pumpStats(tester);
+    final router = GoRouter.of(tester.element(find.byType(StatisticsScreen)));
+    router.go(AppRoutes.home);
+    await tester.pumpAndSettle();
+    await tester.pump(StatsPinnedNotice.reading * 2);
+    router.go(AppRoutes.statistics);
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsStatusBanner), findsOneWidget);
+  });
+
+  testWidgets('with a screen reader the notice stays in words', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _pumpStats(tester);
+    await tester.pump(StatsPinnedNotice.reading * 2);
+    await tester.pumpAndSettle();
+    expect(find.byType(StatsStatusBanner), findsOneWidget);
+  });
+
+  testWidgets('the chart leaves out what was not spent on', (tester) async {
+    await _pumpStats(tester, seed: (m) => m.expenses.add(_spend('food', 700)));
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.text('0%'), findsNothing);
   });
 
   testWidgets('a closed notice comes back only with something new', (

@@ -199,7 +199,6 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
                       _focus.requestFocus();
                     },
                     onAdd: () => showAddEntrySheet(context),
-                    onVoice: () => _snack(AppStrings.chatVoiceSoon),
                     onNewChat: chat.messages.isEmpty || chat.typing
                         ? null
                         : ref.read(chatProvider.notifier).clear,
@@ -309,18 +308,32 @@ class _Welcome extends ConsumerWidget {
   /// open, or a small phone with large text) it waits in the history.
   static const double _roomForLast = 340;
 
+  /// Height it takes to show the cards' words in full with larger text.
+  static const double _roomForWords = 205;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final last = ref.watch(chatListProvider).value?.firstOrNull;
     final mood = ref.watch(moneyMoodProvider);
     final room = MediaQuery.textScalerOf(context).scale(_roomForLast);
     return LayoutBuilder(
-      builder: (context, box) =>
-          _content(context, mood, box.maxHeight < room ? null : last),
+      builder: (context, box) => _content(
+        context,
+        mood,
+        box.maxHeight < room ? null : last,
+        whole:
+            box.maxHeight >=
+            MediaQuery.textScalerOf(context).scale(_roomForWords),
+      ),
     );
   }
 
-  Widget _content(BuildContext context, MoneyMood mood, ChatSummary? last) {
+  Widget _content(
+    BuildContext context,
+    MoneyMood mood,
+    ChatSummary? last, {
+    required bool whole,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: ChatSpec.margin),
       child: Column(
@@ -379,30 +392,35 @@ class _Welcome extends ConsumerWidget {
           EntranceMotion(
             delay: const Duration(milliseconds: 240),
             offsetY: 12,
-            child: Row(
-              children: [
-                Expanded(
-                  child: ChatSuggestionCard(
-                    icon: Icons.account_balance_wallet_outlined,
-                    chip: ChatSpec.planChip(context),
-                    iconColor: ChatSpec.planIcon(context),
-                    title: AppStrings.chatPlanTitle,
-                    body: AppStrings.chatPlanBody,
-                    onTap: () => onAsk(AppStrings.chatPlanPrompt),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ChatSuggestionCard(
+                      icon: Icons.account_balance_wallet_outlined,
+                      chip: ChatSpec.planChip(context),
+                      iconColor: ChatSpec.planIcon(context),
+                      title: AppStrings.chatPlanTitle,
+                      body: AppStrings.chatPlanBody,
+                      whole: whole,
+                      onTap: () => onAsk(AppStrings.chatPlanPrompt),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: ChatSuggestionCard(
-                    icon: Icons.savings_outlined,
-                    chip: ChatSpec.saveChip(context),
-                    iconColor: ChatSpec.saveIcon(context),
-                    title: AppStrings.chatSaveTitle,
-                    body: AppStrings.chatSaveBody,
-                    onTap: () => onAsk(AppStrings.chatSavePrompt),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: ChatSuggestionCard(
+                      icon: Icons.savings_outlined,
+                      chip: ChatSpec.saveChip(context),
+                      iconColor: ChatSpec.saveIcon(context),
+                      title: AppStrings.chatSaveTitle,
+                      body: AppStrings.chatSaveBody,
+                      whole: whole,
+                      onTap: () => onAsk(AppStrings.chatSavePrompt),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 25),

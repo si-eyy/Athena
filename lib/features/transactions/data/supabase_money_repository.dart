@@ -14,7 +14,13 @@ class SupabaseMoneyRepository implements MoneyRepository {
 
   /// Written into an expense's note when it pays a bill, so unpaying can
   /// find and remove that expense.
-  static String paidBillNote(String toPayId) => 'to_pay:$toPayId';
+  static String paidBillNote(String toPayId) => '$_billPrefix$toPayId';
+  static const _billPrefix = 'to_pay:';
+
+  static String? _billId(Object? note) =>
+      note is String && note.startsWith(_billPrefix)
+      ? note.substring(_billPrefix.length)
+      : null;
 
   static String _date(CalendarDate d) =>
       '${d.year.toString().padLeft(4, '0')}-'
@@ -80,11 +86,12 @@ class SupabaseMoneyRepository implements MoneyRepository {
     date: CalendarDate.parse(r['entry_date'] as String),
     visibility: _vis(r['visibility']),
     createdAt: _time(r['created_at']),
+    billId: _billId(r['note']),
   );
 
   static const _ledgerColumns =
       'id, owner_id, category_id, amount_minor, entry_date, visibility, '
-      'created_at';
+      'created_at, note';
 
   @override
   Future<MoneySnapshot> load() => _guard(() async {
@@ -231,6 +238,87 @@ class SupabaseMoneyRepository implements MoneyRepository {
     shared: shared,
   );
 
+  static String _table(bool income) => income ? 'income' : 'expenses';
+
+  /// RLS hides rows that are not yours from a change instead of refusing
+  /// it, so no row back means nothing was changed.
+  static void _changed(List<Map<String, dynamic>> rows) {
+    if (rows.isEmpty) {
+      throw const MoneyFailure(MoneyFailureKind.notAllowed, 'no such row');
+    }
+  }
+
+  @override
+  Future<void> updateEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String categoryId,
+    required Money amount,
+    required bool shared,
+  }) => _guard(() async {
+    _changed(
+      await _db
+          .from(_table(income))
+          .update({
+            'category_id': categoryId,
+            'amount_minor': amount.minor,
+            'visibility': _visText(shared),
+          })
+          .eq('id', entry.id)
+          .select('id'),
+    );
+  });
+
+  Future<void> _setBillPaidAt(String? billId, DateTime? at) async {
+    if (billId == null) return;
+    await _db
+        .from('to_pay_items')
+        .update({'paid_at': at?.toUtc().toIso8601String()})
+        .eq('id', billId);
+  }
+
+  @override
+  Future<void> deleteEntry(LedgerEntry entry, {required bool income}) => _guard(
+    () async {
+      _changed(
+        await withFreshSession(
+          _db,
+          () =>
+              _db.from(_table(income)).delete().eq('id', entry.id).select('id'),
+        ),
+      );
+      await withFreshSession(_db, () => _setBillPaidAt(entry.billId, null));
+    },
+    retry: false,
+  );
+
+  @override
+  Future<void> restoreEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String householdId,
+  }) => _guard(() async {
+    final at = entry.createdAt;
+    final bill = entry.billId;
+    await withFreshSession(
+      _db,
+      () => _db.from(_table(income)).insert({
+        'id': entry.id,
+        'household_id': householdId,
+        'category_id': entry.categoryId,
+        'amount_minor': entry.amount.minor,
+        'entry_date': _date(entry.date),
+        'visibility': _visText(entry.visibility == RowVisibility.shared),
+        'created_at': ?at?.toUtc().toIso8601String(),
+        'note': ?(bill == null ? null : paidBillNote(bill)),
+      }),
+    );
+    await withFreshSession(
+      _db,
+      () => _setBillPaidAt(bill, at ?? DateTime.now()),
+    );
+  }, retry: false);
+
   @override
   Future<void> addBudget({
     required String householdId,
@@ -341,6 +429,36 @@ class SupabaseMoneyRepository implements MoneyRepository {
   @override
   Future<void> deleteToPay(String id) =>
       _guard(() => _db.from('to_pay_items').delete().eq('id', id));
+
+  @override
+  Future<void> updateToPay(ToPayItem item) => _guard(() async {
+    _changed(
+      await _db
+          .from('to_pay_items')
+          .update({
+            'name': item.name,
+            'amount_minor': item.amount.minor,
+            'due_date': _date(item.dueDate),
+            'visibility': _visText(item.visibility == RowVisibility.shared),
+          })
+          .eq('id', item.id)
+          .select('id'),
+    );
+  });
+
+  @override
+  Future<void> restoreToPay(ToPayItem item, {required String householdId}) =>
+      _guard(
+        () => _db.from('to_pay_items').insert({
+          'id': item.id,
+          'household_id': householdId,
+          'name': item.name,
+          'amount_minor': item.amount.minor,
+          'due_date': _date(item.dueDate),
+          'visibility': _visText(item.visibility == RowVisibility.shared),
+          'paid_at': ?item.paidAt?.toUtc().toIso8601String(),
+        }),
+      );
 
   /// [retry] false is for a call whose first step must not run twice; it
   /// renews the sign-in itself.

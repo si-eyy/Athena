@@ -55,10 +55,10 @@ abstract final class AppStrings {
   static const String expensesLabel = 'EXPENSES';
   static const String balanceLabel = 'BALANCE';
   static const String savings = 'Savings';
-  static const String viewYourGoals = 'Click to view your goals';
+  static const String viewYourGoals = 'Tap to view your goals';
   static const String paymentDue = 'Payment Due';
   static const String nothingDue = 'All paid';
-  static const String payNow = 'Pay Now';
+  static const String viewBill = 'View Bill';
   static const String addBill = 'Add Bill';
   static const String overdue = 'Overdue';
   static const String expand = 'Expand';
@@ -84,9 +84,9 @@ abstract final class AppStrings {
   static String dayMonth(CalendarDate d) =>
       '${d.day} ${monthNames[d.month - 1]}';
 
-  /// "21 September, 2026".
+  /// "21 September 2026".
   static String longDate(CalendarDate d) =>
-      '${d.day} ${monthNames[d.month - 1]}, ${d.year}';
+      '${d.day} ${monthNames[d.month - 1]} ${d.year}';
 
   /// "9am", "12pm", "4:30pm".
   static String clockTime(DateTime t) {
@@ -95,9 +95,77 @@ abstract final class AppStrings {
     return '$h$m${t.hour < 12 ? 'am' : 'pm'}';
   }
 
-  /// "9am + 21 September, 2026" as in Figma, or just the date without a time.
+  /// "24 Dec", for small spaces.
+  static String shortDate(CalendarDate d) =>
+      '${d.day} ${monthNames[d.month - 1].substring(0, 3)}';
+
+  static const List<String> _weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  static String weekday(CalendarDate d) => _weekdays[d.weekday - 1];
+
+  /// "Thursday, 24 December".
+  static String weekdayDate(CalendarDate d) => '${weekday(d)}, ${dayMonth(d)}';
+
+  /// The date over the calendar: a day, "21 – 27 December" or a month.
+  static String periodName(Period p) => switch (p.type) {
+    PeriodType.daily => weekdayDate(p.start),
+    PeriodType.weekly when p.start.month == p.endInclusive.month =>
+      '${p.start.day} – ${dayMonth(p.endInclusive)}',
+    PeriodType.weekly => '${shortDate(p.start)} – ${shortDate(p.endInclusive)}',
+    PeriodType.monthly => '${monthNames[p.start.month - 1]} ${p.start.year}',
+  };
+
+  /// The time an entry was added, when that was on its own date. One added
+  /// later for an earlier day has no real time.
+  static String? entryTime(LedgerEntry e) {
+    final at = e.createdAt?.toLocal();
+    if (at == null || CalendarDate.fromDateTime(at) != e.date) return null;
+    return clockTime(at);
+  }
+
+  // The line under each figure on Home.
+  static String endsOn(CalendarDate d) => 'Ends ${shortDate(d)}';
+  static String lastExpense(LedgerEntry? e, CalendarDate today) {
+    if (e == null) return 'None yet';
+    final day = e.date == today ? 'today' : shortDate(e.date);
+    final time = entryTime(e);
+    return time == null ? 'Last $day' : 'Last $day, $time';
+  }
+
+  static String balanceNote(Money income, Money balance, int leftBps) {
+    if (balance.isNegative) return 'Over your income';
+    return income.isPositive ? '${leftBps ~/ 100}% left' : 'This month';
+  }
+
+  // The calendar strip.
+  static const String dailySnapshot = 'Daily Snapshot';
+  static const String dailySnapshotHint = 'Tap a day to see where it went';
+  static const String backToToday = 'Back to today';
+  static const String pickDate = 'Pick a date';
+  static String dayAmounts(String day, String? spent, String? received) => [
+    day,
+    if (spent != null) 'spent $spent',
+    if (received != null) 'received $received',
+    if (spent == null && received == null) 'nothing recorded',
+  ].join(', ');
+  static const String transactions = 'Transactions';
+  static String entryCount(int n) => n == 1 ? '1 entry' : '$n entries';
+  static String showAll(int n) => 'Show all $n';
+  static const String nothingToday = 'Nothing recorded today yet.';
+  static const String nothingThen = 'Nothing recorded then.';
+  static const String addOne = 'Add one';
+
+  /// "9am · 21 September 2026", or just the date without a time.
   static String transactionWhen(CalendarDate date, DateTime? at) =>
-      at == null ? longDate(date) : '${clockTime(at)} + ${longDate(date)}';
+      at == null ? longDate(date) : '${clockTime(at)} · ${longDate(date)}';
   static const String daily = 'Daily';
   static const String weekly = 'Weekly';
   static const String monthly = 'Monthly';
@@ -125,15 +193,13 @@ abstract final class AppStrings {
   static const String or = 'or';
   static const String continueWithGoogle = 'Continue with Google';
   static const String continueWithApple = 'Continue with Apple';
-  static String socialNotReady(String provider) =>
-      "$provider sign-in isn't ready yet. Please use your email for now.";
   static const String logIn = 'Log in';
   static const String welcomeBack = 'Welcome back';
   static const String logInSubtitle = 'Log in with your email and password';
   static const String forgotPassword = 'Forgot password?';
   static const String newHere = 'New here?';
   static const String signUpLink = 'Create an account';
-  static const String termsPrefix = 'By clicking continue, you agree to our ';
+  static const String termsPrefix = 'By tapping Continue, you agree to our ';
   static const String termsOfService = 'Terms of Service';
   static const String termsAnd = ' and ';
   static const String privacyPolicy = 'Privacy Policy';
@@ -158,6 +224,10 @@ abstract final class AppStrings {
       'your new password.';
   static const String setNewPassword = 'Set new password';
   static const String signOut = 'Sign out';
+  static const String signOutQuestion = 'Sign out?';
+  static const String signOutBody =
+      'Your budget stays saved in your account. To see it again, log in with '
+      'your email and password.';
 
   // Household (Phase 5). Sheet copy from Figma "Profile Tuts Partner 6".
   static const String partner = 'Partner';
@@ -252,7 +322,6 @@ abstract final class AppStrings {
   static const String profileTitle = 'Profile';
   static const String userInfo = 'User Info';
   static const String preferences = 'Preferences';
-  static const String notification = 'Notification';
   static const String darkMode = 'Dark Mode';
   static const String displayName = 'Display Name';
   static const String emailAddress = 'Email Address';
@@ -331,23 +400,16 @@ abstract final class AppStrings {
   // Wallet (Figma "Wallet/Landing Page Private" and the Add sheets).
   static const String personalTag = '(Personal)';
   static const String sharedTag = '(Shared)';
-  static const String clickCheckToPay = '*Click check to pay';
-  static const String clickToManage = '*Click to manage each';
+  static const String toPayNote = 'Paid bills come off your balance.';
+  static const String goalNote = 'Savings come off your balance.';
   static const String addToPay = 'Add To Pay';
   static const String addNewGoal = 'Add New Goal';
   static const String sortedByDate = 'Sorted by Date';
   static const String sortedOldest = 'Oldest first';
   static const String paid = 'Paid';
-  static const String toPayNote =
-      'Note: This will automatically deduct to your balance if you check paid.';
-  static const String goalNote =
-      'Note: This will automatically deduct to your balance.';
   static const String nothingToPay = 'No bills yet. Add one to get reminded.';
   static const String noGoals = 'No goals yet. Start saving for something.';
 
-  /// "August 26, 2026", as in the To Pay rows.
-  static String monthDayYear(CalendarDate d) =>
-      '${monthNames[d.month - 1]} ${d.day}, ${d.year}';
   static const String dueLabel = 'Due:';
   static const String goalLabel = 'Goal:';
 
@@ -362,16 +424,25 @@ abstract final class AppStrings {
   static const String incomeFieldLabel = 'INCOME';
   static const String budgetFieldLabel = 'BUDGET';
   static const String categoryLabel = 'SELECT CATEGORY';
-  static const String categoryHint = 'Please select in categories';
+  static const String categoryHint = 'Pick a category';
   static const String periodLabel = 'SELECT BUDGET PERIOD';
-  static const String periodHint = 'Please select a period';
+  static const String periodHint = 'Pick a period';
   static const String addExpenseButton = 'ADD EXPENSE';
   static const String addIncomeBudgetButton = 'ADD INCOME/BUDGET';
   static const String addToPayTitle = 'ADD TO PAY';
   static const String nameLabel = 'INPUT NAME';
   static const String nameHint = 'Enter a name';
   static const String dueDateLabel = 'SELECT DUE DATE';
-  static const String dueDateHint = 'Enter a date';
+  static const String dueDateHint = 'Pick a date';
+
+  // What a sheet says when a field was left empty.
+  static const String needAmount = 'Enter an amount.';
+  static const String needCategory = 'Pick a category.';
+  static const String needPeriod = 'Pick a budget period.';
+  static const String needBillName = 'Enter a name for the bill.';
+  static const String needGoalName = 'Enter a name for the goal.';
+  static const String needDueDate = 'Pick a due date.';
+  static const String needTarget = 'Enter a target amount.';
   static const String addNewGoalTitle = 'ADD NEW GOAL';
   static const String firstSavingLabel = 'AMOUNT TO SAVE NOW';
   static const String targetLabel = 'TARGET AMOUNT';
@@ -379,16 +450,44 @@ abstract final class AppStrings {
   static const String addSavingsTitle = 'ADD SAVINGS';
   static const String addSavingsButton = 'ADD SAVINGS';
   static const String deleteGoal = 'Delete goal';
-  static const String closeSheet = 'Close';
+  // A bill, opened from Wallet or from Home.
+  static const String openBillHint = 'Opens the bill';
+  static const String openGoalHint = 'Opens the goal';
+  static const String editBill = 'Edit Bill';
+  static const String paidBill = 'Paid Bill';
+  static const String billLabel = 'BILL';
+  static const String billNameLabel = 'NAME';
+  static const String billDueLabel = 'DUE DATE';
+  static const String markPaid = 'Mark as paid';
+  static const String markUnpaidButton = 'MARK AS NOT PAID';
+  static String billPaid(String name) => '"$name" is paid.';
+  static String billNotPaid(String name) => '"$name" is not paid.';
+  static String billDeleted(String name) => '"$name" is deleted.';
+  static const String billPaidNote =
+      'To change a paid bill, mark it as not paid first.';
+  // Changing an expense or income.
+  static const String editEntryHint = 'Opens it to change or delete';
+  static const String editExpense = 'Edit Expense';
+  static const String editIncome = 'Edit Income';
+  static const String saveChanges = 'SAVE CHANGES';
+  static const String changesSaved = 'Changes saved.';
+  static const String expenseDeleted = 'Expense deleted.';
+  static const String incomeDeleted = 'Income deleted.';
+  static const String undo = 'Undo';
+  static String paidThisBill(String name) =>
+      'This paid "$name". Deleting it marks the bill as not paid.';
+  static String billUnpaidAgain(String name) =>
+      'Expense deleted. "$name" is marked as not paid.';
   static const String closeNotice = 'Close notification';
+  static String readAgain(String title) => '$title. Read it again';
   static const String delete = 'Delete';
   static String deleteGoalQuestion(String name) => 'Delete "$name"?';
   static const String deleteGoalBody =
       'Its savings go back to your balance. This cannot be undone.';
   static String deleteBillQuestion(String name) => 'Delete "$name"?';
   static const String deleteBillBody =
-      'The bill is removed from To Pay. A payment already made stays in '
-      'your transactions.';
+      'It is removed from To Pay for both of you. A payment already made '
+      'stays in the transactions.';
   static String savedOf(String current, String target) =>
       'Saved $current of $target';
   static const String moneyOffline =
@@ -462,8 +561,6 @@ abstract final class AppStrings {
   static const String chatSend = 'Send';
   static const String chatIdea = 'Suggest a question';
   static const String chatAddEntry = 'Add an expense or income';
-  static const String chatVoice = 'Voice input';
-  static const String chatVoiceSoon = 'Voice input is coming soon.';
   static const String chatCopy = 'Copy';
   static const String chatCopied = 'Copied.';
   static const String chatLike = 'Helpful';

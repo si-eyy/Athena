@@ -502,7 +502,7 @@ class AthenaWidgetbook extends StatelessWidget {
                   children: [
                     const AthenaBubble(
                       message:
-                          "Hello Charles! Let's add your first balance. Click + to add.",
+                          "Hello Charles! Let's add your first balance. Tap + to add.",
                     ),
                     _gap(),
                     const AthenaBubble(message: 'No tail.', tailOnLeft: false),

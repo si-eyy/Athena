@@ -7,6 +7,7 @@ import 'package:athena/core/router/session.dart';
 import 'package:athena/features/auth/domain/auth_repository.dart';
 import 'package:athena/features/home/presentation/home_screen.dart';
 import 'package:athena/features/household/presentation/partner_sheet.dart';
+import 'package:athena/features/profile/application/profile_actions.dart';
 import 'package:athena/features/profile/data/image_picker_photo_picker.dart';
 import 'package:athena/features/profile/data/photo_picker.dart';
 import 'package:athena/features/profile/presentation/crop_photo_screen.dart';
@@ -306,12 +307,42 @@ void main() {
     expect(find.text(AppStrings.passwordChanged), findsOneWidget);
   });
 
-  testWidgets('the Notification switch saves to your account', (tester) async {
+  testWidgets('Sign out asks first', (tester) async {
     final s = await _pumpProfile(tester);
-    await _tapLabel(tester, AppStrings.notification);
+    Future<void> tapSignOut() async {
+      await tester.ensureVisible(find.text(AppStrings.signOut));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.signOut));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.signOutQuestion), findsOneWidget);
+    }
+
+    await tapSignOut();
+    await tester.tap(find.text(AppStrings.cancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsOneWidget);
+    expect(s.auth.currentUser, isNotNull);
+
+    await tapSignOut();
+    await tester.tap(find.widgetWithText(TextButton, AppStrings.signOut));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileScreen), findsNothing);
+    expect(s.auth.currentUser, isNull);
+  });
+
+  testWidgets('no Notification switch until there are reminders', (
+    tester,
+  ) async {
+    final s = await _pumpProfile(tester);
+    expect(find.text('Notification'), findsNothing);
+    expect(find.text(AppStrings.darkMode), findsOneWidget);
+
+    // Your account can still keep the choice.
+    final c = ProviderScope.containerOf(
+      tester.element(find.byType(ProfileScreen)),
+    );
+    await c.read(profileActionsProvider).setNotifications(on: false);
     expect(s.profiles.notificationsOff, {'u1'});
-    await _tapLabel(tester, AppStrings.notification);
-    expect(s.profiles.notificationsOff, isEmpty);
   });
 
   testWidgets('with a partner, their picture replaces the + button', (

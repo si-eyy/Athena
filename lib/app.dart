@@ -22,7 +22,11 @@ class AthenaApp extends ConsumerWidget {
       // chat). Screens with a blue header set their own with TopBarTint.
       builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
         value: TopBarTint.onPage(context),
-        child: child!,
+        // Text follows the phone's setting up to twice its usual size.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 2,
+          child: child!,
+        ),
       ),
     );
   }

@@ -310,9 +310,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     figmaBox(
       x: 43,
-      y: 740,
+      y: 739.5,
       w: 310,
-      h: 43,
+      h: 44,
       child: EntranceMotion(
         delay: const Duration(milliseconds: 400),
         child: OnbOutlineButton(
@@ -385,9 +385,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     figmaBox(
       x: 103,
-      y: 680,
+      y: 675.5,
       w: 182,
-      h: 35,
+      h: OnbTapArea.size, // the button is 35
       child: EntranceMotion(
         delay: const Duration(milliseconds: 420),
         child: ValueListenableBuilder<TextEditingValue>(
@@ -442,9 +442,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     figmaBox(
       x: 45,
-      y: 605,
+      y: 597,
       w: 300,
-      h: 28,
+      h: OnbTapArea.size, // the box is 28
       child: EntranceMotion(
         delay: const Duration(milliseconds: 340),
         child: OnbCurrencyField(
@@ -456,9 +456,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ),
     figmaBox(
       x: 104,
-      y: 677,
+      y: 672.5,
       w: 182,
-      h: 35,
+      h: OnbTapArea.size, // the button is 35
       child: EntranceMotion(
         delay: const Duration(milliseconds: 420),
         child: OnbGradientButton(
@@ -487,7 +487,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               12,
               15,
               color: context.pick(
-                const Color(0xFFF93E35),
+                const Color(0xFFB42318),
                 AppColors.darkDanger,
               ),
             ),

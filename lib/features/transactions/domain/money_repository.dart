@@ -69,6 +69,27 @@ abstract interface class MoneyRepository {
     required bool shared,
   });
 
+  /// Changes one of your own entries, in the income table when [income].
+  /// Its date stays.
+  Future<void> updateEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String categoryId,
+    required Money amount,
+    required bool shared,
+  });
+
+  /// Removes one of your own entries. When it paid a bill, that bill is
+  /// unpaid again.
+  Future<void> deleteEntry(LedgerEntry entry, {required bool income});
+
+  /// Puts a deleted entry back as it was, and its bill back to paid.
+  Future<void> restoreEntry(
+    LedgerEntry entry, {
+    required bool income,
+    required String householdId,
+  });
+
   /// An overall budget (no category) for [period].
   Future<void> addBudget({
     required String householdId,
@@ -109,6 +130,13 @@ abstract interface class MoneyRepository {
   Future<void> deleteGoal(String goalId);
 
   Future<void> deleteToPay(String id);
+
+  /// Changes a bill's name, amount, due date and who sees it to those of
+  /// [item]. Your partner can change a bill you shared, and you theirs.
+  Future<void> updateToPay(ToPayItem item);
+
+  /// Puts one of your own deleted bills back as it was.
+  Future<void> restoreToPay(ToPayItem item, {required String householdId});
 
   /// Fires when a money row this user can see changes on the server, for
   /// example when a partner adds a shared expense. Row Level Security still

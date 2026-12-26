@@ -45,8 +45,8 @@ abstract final class AthenaCopy {
   // Tutorial copy from the spec. TODO(design): add the rest from the
   // Home Tutorial and Profile Tuts frames.
   static String addFirstBalance(String name) =>
-      "Hello $name! Let's add your first balance. Click + to add.";
+      "Hello $name! Let's add your first balance. Tap + to add.";
 
   static const String addPartner =
-      "Let's add your financial buddy. Click + to add partner.";
+      "Let's add your financial buddy. Tap + to add partner.";
 }

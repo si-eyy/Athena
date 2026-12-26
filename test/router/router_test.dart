@@ -131,7 +131,8 @@ void main() {
       // Total balance and the INCOME / EXPENSES / BALANCE cards.
       expect(find.text('₱0.00'), findsNWidgets(4));
       expect(find.text('PESO'), findsOneWidget);
-      expect(find.text('0%'), findsNWidgets(7)); // empty legend
+      expect(find.text('0%'), findsNothing); // no empty rows
+      expect(find.text('Nothing spent yet'), findsOneWidget);
       expect(find.text('Nothing here yet.'), findsOneWidget);
     });
 
@@ -171,6 +172,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.person_outline));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      // It asks first.
+      await tester.tap(find.widgetWithText(TextButton, 'Sign out'));
       await tester.pumpAndSettle();
       expect(find.text('Create an account'), findsOneWidget);
     });

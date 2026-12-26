@@ -16,7 +16,13 @@ class AthenaBubble extends StatelessWidget {
     this.tailOnLeft = true,
     this.title,
     this.titleColor,
+    this.actionLabel,
+    this.onAction,
   });
+
+  /// A button beside the message, such as Undo.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   final String message;
   final bool tailOnLeft;
@@ -42,27 +48,65 @@ class AthenaBubble extends StatelessWidget {
           AppSpacing.md,
           AppSpacing.sm + AppSpacing.xs,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (title case final title?) ...[
-              Text(
-                title,
-                style: AppTextStyles.caption.copyWith(
-                  color: titleColor ?? t.onCard,
-                  fontWeight: FontWeight.w800,
+        child: _withAction(
+          t,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title case final title?) ...[
+                Text(
+                  title,
+                  style: AppTextStyles.caption.copyWith(
+                    color: titleColor ?? t.onCard,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                const SizedBox(height: 2),
+              ],
+              Text(
+                message,
+                style: AppTextStyles.caption.copyWith(color: t.onCard),
               ),
-              const SizedBox(height: 2),
             ],
-            Text(
-              message,
-              style: AppTextStyles.caption.copyWith(color: t.onCard),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+
+  Widget _withAction(AthenaTokens t, Widget words) {
+    final label = actionLabel;
+    if (label == null || onAction == null) return words;
+    return Row(
+      children: [
+        Expanded(child: words),
+        Semantics(
+          container: true,
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: onAction,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onAction,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 52, minHeight: 44),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  label,
+                  style: AppTextStyles.bodyStrong.copyWith(
+                    color: t.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

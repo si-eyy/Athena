@@ -11,9 +11,9 @@ import 'package:go_router/go_router.dart';
 /// Figma "Sign Up" (node 155:338). Email first, as in the design; Continue
 /// then asks for a password on the same screen.
 ///
-/// TODO(auth): "Continue with Google" and "Continue with Apple" are drawn as
-/// in the design but only say they are not ready, until those providers are
-/// set up in Supabase (Apple needs the paid developer account, Phase 11).
+/// TODO(auth): show [AuthSocialButtons] here and on Log in once Google and
+/// Apple are set up in Supabase (Apple needs the paid developer account,
+/// Phase 11), and [TermsNote] once there are terms to open.
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
@@ -29,7 +29,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
   bool _askPassword = false;
   String? _emailError;
   String? _passwordError;
-  String? _socialNotice;
 
   @override
   void dispose() {
@@ -72,8 +71,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
 
   @override
   Widget build(BuildContext context) {
-    void social(String provider) =>
-        setState(() => _socialNotice = AppStrings.socialNotReady(provider));
     return AuthLayout(
       title: AppStrings.createAccount,
       subtitle: _askPassword
@@ -121,17 +118,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                     error = null;
                   }),
           ),
-        const SizedBox(height: AuthSpec.sectionGap),
-        AuthSocialButtons(
-          onGoogle: busy ? null : () => social('Google'),
-          onApple: busy ? null : () => social('Apple'),
-        ),
-        if (_socialNotice != null) ...[
-          const SizedBox(height: AuthSpec.socialGap),
-          AuthMessage(_socialNotice!),
-        ] else
-          const SizedBox(height: AuthSpec.sectionGap),
-        const TermsNote(),
         const SizedBox(height: AuthSpec.socialGap),
         AuthLink(
           prefix: AppStrings.haveAccount,

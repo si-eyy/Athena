@@ -168,21 +168,142 @@ void main() {
     expect(money.budgets.single.period, PeriodType.weekly);
   });
 
-  testWidgets('the button waits for every field', (tester) async {
+  group('the button says what is missing', () {
+    SheetChoiceField<String> category(WidgetTester tester) =>
+        tester.widget(find.byType(SheetChoiceField<String>));
+
+    testWidgets('for an expense', (tester) async {
+      final money = await _pumpWallet(tester, seed: false);
+      await tester.tap(find.byType(HomeAddButton).hitTestable());
+      await tester.pumpAndSettle();
+      await _tapText(tester, AppStrings.addExpenseButton);
+      expect(find.text(AppStrings.needAmount), findsOneWidget);
+      expect(
+        tester.widget<SheetAmountField>(find.byType(SheetAmountField)).missing,
+        isTrue,
+      );
+
+      // Typing takes the message away; the next gap has its own.
+      await _type(tester, '5');
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.needAmount), findsNothing);
+      expect(category(tester).missing, isFalse);
+      await _tapText(tester, AppStrings.addExpenseButton);
+      expect(find.text(AppStrings.needCategory), findsOneWidget);
+      expect(category(tester).missing, isTrue);
+      expect(money.expenses, isEmpty);
+
+      await _tapText(tester, AppStrings.categoryHint);
+      await _tapText(tester, 'Transportation');
+      expect(find.text(AppStrings.needCategory), findsNothing);
+      await _tapText(tester, AppStrings.addExpenseButton);
+      expect(money.expenses, hasLength(1));
+    });
+
+    testWidgets('for income and a budget', (tester) async {
+      final money = await _pumpWallet(tester, seed: false);
+      await tester.tap(find.byType(HomeAddButton).hitTestable());
+      await tester.pumpAndSettle();
+      await _tapText(tester, AppStrings.incomeTab);
+      await _tapText(tester, AppStrings.budgetFieldLabel);
+      await _type(tester, '300');
+      await _tapText(tester, AppStrings.addIncomeBudgetButton);
+      expect(find.text(AppStrings.needPeriod), findsOneWidget);
+      await _tapText(tester, AppStrings.periodHint);
+      await _tapText(tester, AppStrings.weekly);
+      await _tapText(tester, AppStrings.addIncomeBudgetButton);
+      expect(money.budgets, hasLength(1)); // a budget alone is fine
+      expect(money.income, isEmpty);
+    });
+
+    testWidgets('for a bill', (tester) async {
+      final money = await _pumpWallet(tester, seed: false);
+      await _tapText(tester, AppStrings.addToPay);
+      await _tapText(tester, AppStrings.addToPayTitle);
+      expect(find.text(AppStrings.needAmount), findsOneWidget);
+      await _type(tester, '5');
+      await _tapText(tester, AppStrings.addToPayTitle);
+      expect(find.text(AppStrings.needBillName), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Water');
+      await tester.pump();
+      await _tapText(tester, AppStrings.addToPayTitle);
+      expect(find.text(AppStrings.needDueDate), findsOneWidget);
+      expect(money.toPayItems, isEmpty);
+    });
+
+    testWidgets('for a goal', (tester) async {
+      final money = await _pumpWallet(tester, seed: false);
+      await _tapText(tester, AppStrings.addNewGoal);
+      await _tapText(tester, AppStrings.addGoalButton);
+      expect(find.text(AppStrings.needGoalName), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Trip');
+      await tester.pump();
+      await _tapText(tester, AppStrings.addGoalButton);
+      expect(find.text(AppStrings.needTarget), findsOneWidget);
+      expect(money.goals, isEmpty);
+    });
+  });
+
+  testWidgets('Cancel closes a sheet and saves nothing', (tester) async {
     final money = await _pumpWallet(tester, seed: false);
+    for (final open in [AppStrings.addToPay, AppStrings.addNewGoal]) {
+      await _tapText(tester, open);
+      expect(find.byType(SheetPanel), findsOneWidget);
+      await _type(tester, '5');
+      final cancel = tester.getRect(find.text(AppStrings.cancel));
+      expect(cancel.left, 20);
+      expect(
+        cancel.center.dy,
+        moreOrLessEquals(
+          tester
+              .getCenter(
+                find.descendant(
+                  of: find.byType(SheetTitle),
+                  matching: find.byType(Text),
+                ),
+              )
+              .dy,
+          epsilon: 1,
+        ),
+      );
+      await _tapText(tester, AppStrings.cancel);
+      expect(find.byType(SheetPanel), findsNothing);
+    }
     await tester.tap(find.byType(HomeAddButton).hitTestable());
     await tester.pumpAndSettle();
-    await _type(tester, '5');
-    await _tapText(tester, AppStrings.addExpenseButton); // no category
-    expect(find.byType(AddEntrySheet), findsOneWidget);
-    expect(money.expenses, isEmpty);
+    expect(
+      tester.getCenter(find.text(AppStrings.cancel)).dy,
+      moreOrLessEquals(
+        tester.getCenter(find.text(AppStrings.expensesTab)).dy,
+        epsilon: 1,
+      ),
+    );
+    await _tapText(tester, AppStrings.cancel);
+    expect(find.byType(SheetPanel), findsNothing);
+    expect(money.toPayItems, isEmpty);
+    expect(money.goals, isEmpty);
+  });
+
+  testWidgets('every section starts on the same line', (tester) async {
+    await _pumpWallet(tester);
+    expect([
+      tester.getRect(find.byType(WalletToPayRow)).left,
+      tester.getRect(find.byType(WalletGoalRow)).left,
+      tester.getRect(find.byType(WalletTransactionRow)).left,
+    ], everyElement(18));
+    expect([
+      for (final e in find.byType(WalletSectionHeader).evaluate())
+        tester.getRect(find.byWidget(e.widget)).left,
+      tester.getRect(find.byType(WalletRecentHeader)).left,
+    ], everyElement(24));
+    // One note per section, not one under every row.
+    expect(find.text(AppStrings.toPayNote), findsOneWidget);
+    expect(find.text(AppStrings.goalNote), findsOneWidget);
   });
 
   testWidgets('checking Paid records the bill as an expense', (tester) async {
     final money = await _pumpWallet(tester);
-    await tester.tap(
-      find.bySemanticsLabel('${AppStrings.paid}: Electric Bill'),
-    );
+    await tester.tap(find.byType(PaidCheck));
     await tester.pumpAndSettle();
     expect(money.toPayItems.single.isPaid, isTrue);
     expect(money.expenses.where((e) => e.categoryId == 'bills'), hasLength(1));
@@ -250,9 +371,7 @@ void main() {
   testWidgets('a failed Paid check shows Athena in a snackbar', (tester) async {
     final money = await _pumpWallet(tester);
     money.failWith = const MoneyFailure(MoneyFailureKind.notAllowed);
-    await tester.tap(
-      find.bySemanticsLabel('${AppStrings.paid}: Electric Bill'),
-    );
+    await tester.tap(find.byType(PaidCheck));
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text(AppStrings.moneyNotAllowed), findsOneWidget);
@@ -315,13 +434,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(WalletMemberFilter), findsOneWidget);
     expect(find.byType(WalletTransactionRow), findsNWidgets(2));
-    expect(find.textContaining('·  charles'), findsOneWidget);
-    expect(find.textContaining('·  Andrea'), findsOneWidget);
+    expect(find.textContaining('· charles'), findsOneWidget);
+    expect(find.textContaining('· Andrea'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel(AppStrings.showOnly('charles')));
     await tester.pumpAndSettle();
     expect(find.byType(WalletTransactionRow), findsOneWidget);
-    expect(find.textContaining('·  Andrea'), findsNothing);
+    expect(find.textContaining('· Andrea'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel(AppStrings.everyone));
     await tester.pumpAndSettle();

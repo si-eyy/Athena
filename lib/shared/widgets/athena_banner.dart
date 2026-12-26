@@ -31,7 +31,13 @@ class AthenaBanner extends StatelessWidget {
     this.artWidth = AppSizes.bannerArtWidth,
     this.minHeight = AppSizes.bannerMinHeight,
     this.overhang = AppSizes.bannerOverhang,
+    this.actionLabel,
+    this.onAction,
   });
+
+  /// A button in the bubble, such as Undo.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   final String message;
   final BudgetStatus? status;
@@ -87,6 +93,8 @@ class AthenaBanner extends StatelessWidget {
                 message: message,
                 title: title,
                 titleColor: titleColor,
+                actionLabel: actionLabel,
+                onAction: onAction,
               ),
             ),
           ),

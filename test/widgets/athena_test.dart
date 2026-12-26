@@ -165,7 +165,7 @@ void main() {
     test('tutorial copy fills the name', () {
       expect(
         AthenaCopy.addFirstBalance('Charles'),
-        "Hello Charles! Let's add your first balance. Click + to add.",
+        "Hello Charles! Let's add your first balance. Tap + to add.",
       );
     });
   });
