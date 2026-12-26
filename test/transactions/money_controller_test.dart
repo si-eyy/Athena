@@ -55,7 +55,7 @@ void main() {
       shared: true,
     );
     final sum = homeSummary(s.c.read(engineDataProvider), Scope.mine);
-    expect(sum.totalBalance, const Money(75000));
+    expect(sum.savings.money, const Money(75000));
     expect(s.money.expenses.single.visibility, RowVisibility.shared);
     expect(s.c.read(categoryNamesProvider)['salary'], 'Salary');
   });

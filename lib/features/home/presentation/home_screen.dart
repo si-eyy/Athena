@@ -58,6 +58,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         : AppStrings.helloName(name);
     final data = ref.watch(engineDataProvider);
     final summary = homeSummary(data, scope, recentLimit: _expandedRows);
+    final hasBudget = summary.budgetStatus != BudgetStatus.noBudget;
     final names = ref.watch(categoryNamesProvider);
     final recent = _expanded ? summary.recent : summary.recent.take(1).toList();
 
@@ -94,10 +95,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // 14 px above the button as between it and the balance card.
             final top = insets.top / scale + 10;
             final mood = MoneyMood.of(summary);
-            final grow = _Header.growth(
-              context,
-              mood.message(summary.totalBalance, currency),
-            );
+            final message = mood.message(summary, currency);
+            final savings = summary.savings;
+            // Last month's savings; in the first month, what is on its way.
+            final note = switch (savings.lastMonth) {
+              final saved? => AppStrings.savedLastMonth(saved, currency),
+              null when savings.joining.isPositive => AppStrings.joinsSavings(
+                savings.joining,
+                summary.period,
+                currency,
+              ),
+              null => null,
+            };
+            final grow = _Header.growth(context, message, note);
             return TopBarTint(
               page: HomeSpec.pageTop(context),
               header: TopBarHeader(
@@ -124,8 +134,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             _Header(
                               top: top,
                               greeting: greeting,
-                              total: summary.totalBalance,
+                              total: savings.total,
+                              note: note,
                               mood: mood,
+                              message: message,
                               grow: grow,
                               currency: currency,
                               onPartner: () => showPartnerSheet(context),
@@ -143,16 +155,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                       children: [
                                         HomeStatCard(
                                           label: AppStrings.incomeLabel,
-                                          amount: summary.income,
-                                          detail: AppStrings.endsOn(
-                                            summary.month.endInclusive,
+                                          amount: summary.periodIncome,
+                                          detail: AppStrings.periodEnds(
+                                            summary.period,
                                           ),
                                           currency: currency,
                                           color: HomeSpec.green(context),
                                         ),
                                         HomeStatCard(
                                           label: AppStrings.expensesLabel,
-                                          amount: summary.expenses,
+                                          amount: summary.periodExpenses,
                                           detail: AppStrings.lastExpense(
                                             summary.lastExpense,
                                             data.anchor,
@@ -162,19 +174,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                         HomeStatCard(
                                           label: AppStrings.balanceLabel,
-                                          amount: summary.balance,
-                                          detail: AppStrings.balanceNote(
-                                            summary.income,
-                                            summary.balance,
-                                            pctBps(
-                                              summary.balance.minor,
-                                              summary.income.minor,
-                                            ),
-                                          ),
+                                          amount: hasBudget
+                                              ? summary.budgetLeft
+                                              : null,
+                                          empty: AppStrings.setBudget,
+                                          detail: hasBudget
+                                              ? AppStrings.ofBudget(
+                                                  summary.budget.format(
+                                                    currency,
+                                                    showFraction: false,
+                                                  ),
+                                                  summary.period.type,
+                                                )
+                                              : AppStrings.noBudgetYet,
                                           currency: currency,
-                                          color: summary.balance.isNegative
-                                              ? HomeSpec.red(context)
-                                              : HomeSpec.green(context),
+                                          color: HomeSpec.budget(
+                                            context,
+                                            summary.budgetStatus,
+                                          ),
+                                          hint: AppStrings.changeBudget,
+                                          onTap: () => showBudgetSheet(
+                                            context,
+                                            hasBudget
+                                                ? summary.period.type
+                                                : null,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -314,7 +338,9 @@ class _Header extends StatelessWidget {
     required this.top,
     required this.greeting,
     required this.total,
+    required this.note,
     required this.mood,
+    required this.message,
     required this.grow,
     required this.currency,
     required this.onPartner,
@@ -324,7 +350,13 @@ class _Header extends StatelessWidget {
   final double top;
   final String greeting;
   final Money total;
+
+  /// The line under the total about savings.
+  final String? note;
   final MoneyMood mood;
+
+  /// What Athena says about it.
+  final String? message;
 
   /// How much taller larger text makes it; see [growth].
   final double grow;
@@ -335,20 +367,24 @@ class _Header extends StatelessWidget {
   /// Figma y (status bar included) to a y on this screen.
   double _y(double figmaY) => figmaY - 44 + top;
 
-  /// The two lines around the balance, when text is larger.
-  static double _lines(BuildContext c) =>
-      TextRoom.extra(c, 14) + TextRoom.extra(c, 12);
+  /// The two lines around the balance, when text is larger, and [note].
+  static double _lines(BuildContext c, String? note) =>
+      TextRoom.extra(c, 14) +
+      TextRoom.extra(c, 12) +
+      HomeBalanceCard.noteHeight(c, note);
 
   /// The extra height for those lines and Athena's [message]. Without a
   /// message its 42 px are free for the lines.
-  static double growth(BuildContext c, String? message) => message == null
-      ? math.max(0, _lines(c) - 42)
-      : _lines(c) + HomeAthenaBubble.heightFor(c, message) - 42;
+  static double growth(BuildContext c, String? message, String? note) =>
+      message == null
+      ? math.max(0, _lines(c, note) - 42)
+      : _lines(c, note) + HomeAthenaBubble.heightFor(c, message) - 42;
 
   @override
   Widget build(BuildContext context) {
     final fine = mood == MoneyMood.fine;
-    final message = mood.message(total, currency);
+    final message = this.message;
+    final lines = _lines(context, note);
     return SizedBox(
       // The stat cards start at Figma y 302.
       height: _y(302) + grow,
@@ -420,7 +456,11 @@ class _Header extends StatelessWidget {
               child: TourMark(
                 TourSpot.balance,
                 radius: 24,
-                child: HomeBalanceCard(total: total, currency: currency),
+                child: HomeBalanceCard(
+                  total: total,
+                  currency: currency,
+                  note: note,
+                ),
               ),
             ),
           ),
@@ -428,9 +468,9 @@ class _Header extends StatelessWidget {
           if (message != null)
             Positioned(
               left: 34,
-              top: _y(221) + _lines(context),
+              top: _y(221) + lines,
               width: HomeAthenaBubble.width,
-              height: 42 + grow - _lines(context),
+              height: 42 + grow - lines,
               child: EntranceMotion(
                 key: ValueKey(mood),
                 delay: const Duration(milliseconds: 420),

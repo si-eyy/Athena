@@ -54,10 +54,14 @@ class WalletHeaderCard extends StatelessWidget {
     required this.onPartner,
     required this.onAdd,
     super.key,
+    this.notes = const [],
   });
 
   final Money total;
   final Currency currency;
+
+  /// What was saved last month, and what joins the total next.
+  final List<String> notes;
   final VoidCallback onPartner;
   final VoidCallback onAdd;
 
@@ -107,7 +111,11 @@ class WalletHeaderCard extends StatelessWidget {
                     EntranceMotion(
                       delay: const Duration(milliseconds: 80),
                       fromScale: 0.96,
-                      child: _Glass(total: total, currency: currency),
+                      child: _Glass(
+                        total: total,
+                        currency: currency,
+                        notes: notes,
+                      ),
                     ),
                     Positioned(
                       right: 25,
@@ -150,10 +158,15 @@ class WalletHeaderCard extends StatelessWidget {
 }
 
 class _Glass extends StatelessWidget {
-  const _Glass({required this.total, required this.currency});
+  const _Glass({
+    required this.total,
+    required this.currency,
+    required this.notes,
+  });
 
   final Money total;
   final Currency currency;
+  final List<String> notes;
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +231,20 @@ class _Glass extends StatelessWidget {
                   ),
                 ),
               ),
+              if (notes.isNotEmpty) const SizedBox(height: 6),
+              for (final note in notes)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Bone(
+                      width: 128,
+                      onHeader: true,
+                      child: SavingsNote(note),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

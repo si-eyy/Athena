@@ -1,5 +1,6 @@
 import 'package:athena/core/router/app_router.dart';
 import 'package:athena/features/tour/presentation/tour_layer.dart';
+import 'package:athena/features/transactions/application/today.dart';
 import 'package:athena/features/transactions/presentation/load_failed_card.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_ai_button.dart';
@@ -75,11 +76,13 @@ class AppShell extends StatelessWidget {
         ],
       ),
     );
-    return Stack(
-      children: [
-        Positioned.fill(child: page),
-        Positioned.fill(child: TourLayer(shell: navigationShell)),
-      ],
+    return DayWatcher(
+      child: Stack(
+        children: [
+          Positioned.fill(child: page),
+          Positioned.fill(child: TourLayer(shell: navigationShell)),
+        ],
+      ),
     );
   }
 }

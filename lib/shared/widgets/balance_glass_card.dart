@@ -7,7 +7,7 @@ import 'package:athena/shared/widgets/glass_card.dart';
 import 'package:flutter/material.dart';
 
 /// TOTAL BALANCE card on the blue header. A negative balance shows in red
-/// and is never blocked. The amount comes from the engine's `totalBalance`.
+/// and is never blocked. The amount comes from the engine's `Savings.total`.
 class BalanceGlassCard extends StatelessWidget {
   const BalanceGlassCard({
     required this.total,

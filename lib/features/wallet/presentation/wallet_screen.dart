@@ -69,6 +69,8 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         ? AppStrings.personalTag
         : AppStrings.sharedTag;
 
+    final summary = homeSummary(data, scope, recentLimit: 0);
+    final savings = summary.savings;
     final bills = _billsToShow(data, scope);
     final goals = goalProgress(data, scope)
       ..sort((a, b) => a.goal.name.compareTo(b.goal.name));
@@ -147,7 +149,20 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                 child: EntranceMotion(
                                   fromScale: 0.97,
                                   child: WalletHeaderCard(
-                                    total: totalBalance(data, scope),
+                                    total: savings.total,
+                                    notes: [
+                                      if (savings.lastMonth case final saved?)
+                                        AppStrings.savedLastMonth(
+                                          saved,
+                                          currency,
+                                        ),
+                                      if (savings.joining.isPositive)
+                                        AppStrings.joinsSavings(
+                                          savings.joining,
+                                          summary.period,
+                                          currency,
+                                        ),
+                                    ],
                                     currency: currency,
                                     onPartner: () => showPartnerSheet(context),
                                     onAdd: () => showAddEntrySheet(context),

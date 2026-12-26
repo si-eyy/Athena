@@ -26,14 +26,28 @@ LedgerEntry _entry(String id, int minor, {bool shared = false}) => LedgerEntry(
   visibility: shared ? RowVisibility.shared : RowVisibility.private,
 );
 
-EngineData _data({int income = 0, int spent = 0, bool shared = false}) =>
-    EngineData(
-      currentUserId: 'u1',
-      anchor: const CalendarDate(2026, 12, 7),
-      categories: const [],
-      income: [if (income > 0) _entry('i', income, shared: shared)],
-      expenses: [if (spent > 0) _entry('e', spent, shared: shared)],
-    );
+EngineData _data({
+  int income = 0,
+  int spent = 0,
+  int budget = 0,
+  bool shared = false,
+}) => EngineData(
+  currentUserId: 'u1',
+  anchor: const CalendarDate(2026, 12, 7),
+  categories: const [],
+  income: [if (income > 0) _entry('i', income, shared: shared)],
+  expenses: [if (spent > 0) _entry('e', spent, shared: shared)],
+  budgets: [
+    if (budget > 0)
+      Budget(
+        id: 'b',
+        ownerId: 'u1',
+        amount: Money(budget),
+        period: PeriodType.daily,
+        visibility: RowVisibility.private,
+      ),
+  ],
+);
 
 MoneyMood _mood(EngineData data, [Scope scope = Scope.mine]) =>
     MoneyMood.of(homeSummary(data, scope));
@@ -55,12 +69,36 @@ void main() {
     expect(_mood(_data(spent: 5000, shared: true), Scope.ours), MoneyMood.sad);
   });
 
-  test('what she says fits the balance', () {
-    String? says(MoneyMood mood, int minor) => mood.message(Money(minor), kPhp);
-    expect(says(MoneyMood.fine, 500000), isNull);
-    expect(says(MoneyMood.worried, 15000), contains('Only ₱150.00 left'));
-    expect(says(MoneyMood.sad, 0), AppStrings.moodEmpty);
-    expect(says(MoneyMood.sad, -7500), contains("We're ₱75.00 short"));
+  test('with enough money the budget decides', () {
+    MoneyMood spent(int minor) =>
+        _mood(_data(income: 5000000, spent: minor, budget: 29000));
+    expect(spent(10000), MoneyMood.fine);
+    expect(spent(23000), MoneyMood.worried); // 79%
+    expect(spent(29000), MoneyMood.worried); // all of it
+    expect(spent(29001), MoneyMood.sad);
+    // Little money left matters more than any budget.
+    expect(
+      _mood(_data(income: 1000, spent: 900, budget: 29000)),
+      MoneyMood.worried,
+    );
+  });
+
+  test('what she says fits', () {
+    String? says(EngineData data) {
+      final summary = homeSummary(data, Scope.mine);
+      return MoneyMood.of(summary).message(summary, kPhp);
+    }
+
+    expect(says(_data(income: 500000)), isNull);
+    expect(says(_data(income: 15000)), contains('Only ₱150.00 left. '));
+    expect(says(_data(income: 100, spent: 100)), AppStrings.moodEmpty);
+    expect(says(_data(spent: 7500)), contains("We're ₱75.00 short"));
+
+    String? budget(int spent) =>
+        says(_data(income: 5000000, spent: spent, budget: 29000));
+    expect(budget(23000), contains('Only ₱60.00 left for today.'));
+    expect(budget(29000), contains("Today's budget is used up."));
+    expect(budget(33000), contains("Today's budget is over by ₱40.00."));
   });
 
   Future<ProviderContainer> pump(WidgetTester tester, EngineData data) async {
@@ -114,12 +152,31 @@ void main() {
     expect(find.text(AppStrings.moodWorried('₱150.00')), findsOneWidget);
     expect(
       c.read(chatBudgetContextProvider),
-      contains('Total balance now: ₱150, very low'),
+      contains('Money left now: ₱150, very low'),
     );
 
     await tester.tap(find.byType(AthenaAiButton));
     await tester.pumpAndSettle();
     expect(action(tester, find.byType(ChatMascot)), AthenaAction.worried);
+  });
+
+  testWidgets('over the budget: sad, with her words clear of the savings', (
+    tester,
+  ) async {
+    final c = await pump(
+      tester,
+      _data(income: 5000000, spent: 33000, budget: 29000),
+    );
+    expect(action(tester), AthenaAction.sad);
+    expect(find.text('-₱40.00'), findsOneWidget);
+    expect(find.text('of ₱290 today'), findsOneWidget);
+    final note = tester.getRect(find.text('+₱49,670 joins tomorrow'));
+    final bubble = tester.getRect(find.byType(HomeAthenaBubble));
+    expect(note.bottom, lessThanOrEqualTo(bubble.top));
+    // The AI knows about the budget, and that money is not the trouble.
+    final context = c.read(chatBudgetContextProvider);
+    expect(context, contains("Today's budget: ₱330 of ₱290 used, ₱40 over"));
+    expect(context, isNot(contains('very low')));
   });
 
   testWidgets('nothing left: sad on Home', (tester) async {

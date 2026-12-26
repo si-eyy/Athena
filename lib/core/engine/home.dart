@@ -1,13 +1,14 @@
 /// Home and Wallet figures (Section 6.3).
 library;
 
-import 'budget.dart';
 import 'calendar.dart';
 import 'constants.dart';
 import 'models.dart';
 import 'money.dart';
 import 'percent.dart';
+import 'savings.dart';
 import 'stats.dart';
+import 'status.dart';
 
 enum ProgressSource { budget, income, none }
 
@@ -63,7 +64,12 @@ class HomeSummary {
     required this.income,
     required this.expenses,
     required this.balance,
-    required this.totalBalance,
+    required this.period,
+    required this.periodIncome,
+    required this.periodExpenses,
+    required this.budget,
+    required this.budgetStatus,
+    required this.savings,
     required this.categories,
     required this.monthSpent,
     required this.progress,
@@ -81,11 +87,24 @@ class HomeSummary {
   /// Expenses this month in scope.
   final Money expenses;
 
-  /// Income minus expenses this month. The BALANCE stat card.
+  /// Income minus expenses this month.
   final Money balance;
 
-  /// All-time income minus expenses minus goal contributions. Can be negative.
-  final Money totalBalance;
+  /// The day, week or month the budget is for. The three stat cards count
+  /// in it.
+  final Period period;
+  final Money periodIncome;
+  final Money periodExpenses;
+
+  /// What may be spent in [period]. Zero while no budget is set.
+  final Money budget;
+  final BudgetStatus budgetStatus;
+
+  /// What is left of [budget]: the BALANCE stat card. Negative when over it.
+  Money get budgetLeft => budget - periodExpenses;
+
+  /// The TOTAL BALANCE card, and what will join it.
+  final Savings savings;
   final List<CategoryTotal> categories;
   final Money monthSpent;
   final ProgressLine progress;
@@ -96,7 +115,7 @@ class HomeSummary {
   final List<GoalProgress> goals;
   final List<TransactionRow> recent;
 
-  /// The newest expense counted in [expenses].
+  /// The newest expense counted in [periodExpenses].
   final LedgerEntry? lastExpense;
 }
 
@@ -195,31 +214,6 @@ List<GoalProgress> goalProgress(EngineData data, Scope scope) {
   ];
 }
 
-/// Total balance in scope: all-time income minus expenses minus contributions.
-Money totalBalance(EngineData data, Scope scope) {
-  final income = Money.sum(
-    data.income
-        .where((e) => _entryInScope(e, data, scope))
-        .map((e) => e.amount),
-  );
-  final expenses = Money.sum(
-    data.expenses
-        .where((e) => _entryInScope(e, data, scope))
-        .map((e) => e.amount),
-  );
-  final goalsById = {for (final g in data.goals) g.id: g};
-  final contributed = Money.sum(
-    data.contributions
-        .where((c) {
-          if (scope == Scope.mine) return c.userId == data.currentUserId;
-          final g = goalsById[c.goalId];
-          return g != null && g.visibility == RowVisibility.shared;
-        })
-        .map((c) => c.amount),
-  );
-  return income - expenses - contributed;
-}
-
 /// Everything on the Home and Wallet screens for [scope].
 HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
   final month = Period.containing(
@@ -237,18 +231,20 @@ HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
   final income = Money.sum(monthIncome.map((e) => e.amount));
   final expenses = Money.sum(monthExpenses.map((e) => e.amount));
 
-  final monthBudget = Money.sum(
-    data
-        .membersFor(scope)
-        .map(
-          (m) => resolveBudget(
-            period: month,
-            ownerId: m.id,
-            budgets: data.budgets,
-            scope: scope,
-          ),
-        ),
+  final monthBudget = budgetIn(data, scope, month);
+
+  final period = Period.containing(
+    budgetPeriodType(data, scope),
+    data.anchor,
+    weekStartsOn: data.weekStartsOn,
   );
+  Money inPeriod(List<LedgerEntry> rows) => Money.sum(
+    rows
+        .where((e) => period.contains(e.date) && _entryInScope(e, data, scope))
+        .map((e) => e.amount),
+  );
+  final periodExpenses = inPeriod(data.expenses);
+  final budget = budgetIn(data, scope, period);
 
   final ProgressLine progress;
   if (monthBudget.isPositive) {
@@ -292,7 +288,7 @@ HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
   final rows = recentTransactions(data, scope);
   LedgerEntry? lastExpense;
   for (final row in rows) {
-    if (row.isExpense && month.contains(row.entry.date)) {
+    if (row.isExpense && period.contains(row.entry.date)) {
       lastExpense = row.entry;
       break;
     }
@@ -303,7 +299,16 @@ HomeSummary homeSummary(EngineData data, Scope scope, {int? recentLimit}) {
     income: income,
     expenses: expenses,
     balance: income - expenses,
-    totalBalance: totalBalance(data, scope),
+    period: period,
+    periodIncome: inPeriod(data.income),
+    periodExpenses: periodExpenses,
+    budget: budget,
+    budgetStatus: statusFor(
+      spent: periodExpenses,
+      budget: budget,
+      warnBps: data.warnBps,
+    ),
+    savings: savingsIn(data, scope, period),
     categories: categoryBreakdown(monthExpenses, data.categories),
     monthSpent: expenses,
     progress: progress,

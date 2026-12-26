@@ -12,6 +12,7 @@ export 'keypad.dart';
 export 'models.dart';
 export 'money.dart';
 export 'percent.dart';
+export 'savings.dart';
 export 'stats.dart';
 export 'status.dart';
 export 'validation.dart';

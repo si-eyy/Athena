@@ -89,11 +89,13 @@ abstract final class TourCopy {
       : "${_hello(f)} Let's add your first balance. Tap + to add.";
 
   static String balance(TourFacts f) =>
-      "${f.added ? "Nice, it's saved! " : ''}This is your total balance: what "
-      "came in, minus what went out. If it runs low, you'll see it on my face.";
+      "${f.added ? "Nice, it's saved! " : ''}Your total balance is your "
+      "savings. What you don't spend joins it when the day, week or month "
+      'ends.';
 
   static String figures(TourFacts f) =>
-      "This month in short: what came in, what went out and what's left.";
+      "What came in, what went out, and Balance: what's left of your budget. "
+      "Tap it to set one. If it runs low, you'll see it on my face.";
 
   static String days(TourFacts f) =>
       'Each day shows what you spent. Tap a day to see where it went.';

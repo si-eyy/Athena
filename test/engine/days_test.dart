@@ -84,10 +84,10 @@ void main() {
     expect(compactMoney(const Money(12590), currencyFor('JPY')), '¥12.5k');
   });
 
-  test('the notes under Income, Expenses and Balance', () {
+  test('the notes under Income and Expenses', () {
     final month = homeSummary(data, Scope.mine);
     expect(month.lastExpense!.id, 'b');
-    expect(AppStrings.endsOn(month.month.endInclusive), 'Ends 31 Dec');
+    expect(AppStrings.periodEnds(month.period), 'Ends 31 Dec');
     expect(
       AppStrings.lastExpense(month.lastExpense, d25),
       'Last today, 7:08pm',
@@ -108,15 +108,6 @@ void main() {
       'Last 24 Dec',
     );
     expect(AppStrings.lastExpense(null, d25), 'None yet');
-    expect(
-      AppStrings.balanceNote(const Money(100), const Money(62), 6256),
-      '62% left',
-    );
-    expect(
-      AppStrings.balanceNote(const Money(100), const Money(-1), 0),
-      'Over your income',
-    );
-    expect(AppStrings.balanceNote(Money.zero, Money.zero, 0), 'This month');
   });
 
   test('last month\'s expense is not the last one this month', () {

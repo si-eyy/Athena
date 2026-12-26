@@ -27,6 +27,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 Future<void> showAddEntrySheet(BuildContext context, {bool income = false}) =>
     _showSheet(context, AddEntrySheet(startOnIncome: income));
 
+/// Add, ready for a budget amount. [period] is the one it has now.
+Future<void> showBudgetSheet(BuildContext context, [PeriodType? period]) =>
+    _showSheet(
+      context,
+      AddEntrySheet(startOnIncome: true, startOnBudget: true, period: period),
+    );
+
 Future<void> showAddToPaySheet(BuildContext context) =>
     _showSheet(context, const AddToPaySheet());
 
@@ -1522,9 +1529,20 @@ mixin _SheetForm<W extends ConsumerStatefulWidget> on ConsumerState<W> {
 
 /// Add: the Expenses tab, or Income with a budget below it.
 class AddEntrySheet extends ConsumerStatefulWidget {
-  const AddEntrySheet({super.key, this.startOnIncome = false});
+  const AddEntrySheet({
+    super.key,
+    this.startOnIncome = false,
+    this.startOnBudget = false,
+    this.period,
+  });
 
   final bool startOnIncome;
+
+  /// With [startOnIncome]: the keypad types the budget first.
+  final bool startOnBudget;
+
+  /// The budget period chosen already.
+  final PeriodType? period;
 
   @override
   ConsumerState<AddEntrySheet> createState() => _AddEntrySheetState();
@@ -1535,7 +1553,7 @@ class _AddEntrySheetState extends ConsumerState<AddEntrySheet>
   late bool income = widget.startOnIncome;
   String? expenseCategory;
   String? incomeCategory;
-  PeriodType? period;
+  late PeriodType? period = widget.period;
   late bool shareExpense;
   late bool shareIncome;
   late bool shareBudget;
@@ -1543,7 +1561,11 @@ class _AddEntrySheetState extends ConsumerState<AddEntrySheet>
   @override
   void initState() {
     super.initState();
-    activeAmount = income ? 'income' : 'expense';
+    activeAmount = !income
+        ? 'expense'
+        : widget.startOnBudget
+        ? 'budget'
+        : 'income';
     shareExpense = shareIncome = shareBudget = sharedByDefault;
   }
 

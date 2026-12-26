@@ -44,9 +44,28 @@ String chatBudgetContext({
         'left ${m(summary.balance)}',
   ];
 
-  // Only when it is what her worried or sad face is about.
+  // Only when it is the money her worried or sad face is about.
   if (lowBalance) {
-    lines.add('Total balance now: ${m(summary.totalBalance)}, very low');
+    lines.add('Money left now: ${m(summary.savings.money)}, very low');
+  }
+
+  final savings = summary.savings;
+  final period = summary.period;
+  if (!savings.money.isZero) {
+    lines.add('Total balance (savings): ${m(savings.total)}');
+    if (savings.joining.isPositive) {
+      lines.add(
+        'Not spent yet, joins the savings after ${period.endInclusive}: '
+        '${m(savings.joining)}',
+      );
+    }
+  }
+  if (savings.lastMonth case final saved?) {
+    lines.add(
+      saved.isNegative
+          ? 'Overspent last month: ${m(-saved)}'
+          : 'Saved last month: ${m(saved)}',
+    );
   }
 
   final p = summary.progress;
@@ -56,6 +75,15 @@ String chatBudgetContext({
     );
   } else {
     lines.add('Monthly budget: not set');
+  }
+  // The budget the user counts down on Home, when it is not the month's.
+  if (summary.budget.isPositive && period.type != PeriodType.monthly) {
+    final left = summary.budgetLeft;
+    lines.add(
+      '${period.type == PeriodType.daily ? "Today's" : "This week's"} budget: '
+      '${m(summary.periodExpenses)} of ${m(summary.budget)} used, '
+      '${left.isNegative ? '${m(-left)} over' : '${m(left)} left'}',
+    );
   }
 
   final spent = summary.categories.where((c) => c.amount.isPositive);

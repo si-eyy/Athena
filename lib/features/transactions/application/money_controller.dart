@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
 import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/transactions/application/today.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -227,7 +228,7 @@ final moneyEngineDataProvider = Provider<EngineData>((ref) {
   final household = ref.watch(householdProvider).value;
   return EngineData(
     currentUserId: userId,
-    anchor: CalendarDate.fromDateTime(DateTime.now()),
+    anchor: ref.watch(todayProvider),
     categories: snap.expenseCategories.isEmpty
         ? kSeedExpenseCategories
         : snap.expenseCategories,

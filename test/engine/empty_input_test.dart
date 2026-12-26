@@ -12,7 +12,7 @@ void main() {
         expect(s.members, isNotEmpty);
       }
       final h = homeSummary(data(), scope);
-      expect(h.totalBalance, Money.zero);
+      expect(h.savings.total, Money.zero);
     }
     expect(largestRemainderShares([]), isEmpty);
     expect(pctBps(0, 0), 0);

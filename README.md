@@ -63,6 +63,12 @@ old app when it is signed with the same key, so build it on the same PC.
   card, income / expenses / balance, Savings, Payment Due, Monthly
   Spending chart, Recent Transactions with Expand). Figures come from
   the engine on the user's own rows
+- [x] Balance and savings (`lib/core/engine/savings.dart`): Balance is what is
+  left of the budget for its day, week or month (the newest budget picks
+  which), and tapping it sets or changes the budget. Total Balance is the
+  savings: what is left of a period's income joins it when the period ends,
+  and overspending comes off at once. Nothing is stored, it follows from the
+  dates; `DayWatcher` moves an open app to the new day
 - [x] Wallet built to the Figma frames: Balance Details, To Pay (tick
   Paid to record the bill as a Bills & Utilities expense; tap the bill to
   edit, mark as paid or delete it), Savings Goals (tap to add savings or
@@ -91,8 +97,9 @@ old app when it is signed with the same key, so build it on the same PC.
   (8/8/6/4/6/6, 167 px with 2.0x and 3.0x); speed per action in
   `AthenaAction`
 - [x] Athena's mood (`MoneyMood`): on Home and in the chat she is worried
-  below 200 (`kLowBalance`) and sad at zero or less, and says so in a bubble
-  on the balance card; reaching a savings goal makes her cheer
+  with less than 200 left (`kLowBalance`) or a budget that is 77% used, sad
+  with nothing left or a budget that is over, and says so in a bubble on the
+  balance card; reaching a savings goal makes her cheer
 - [x] Daily calendar (`DayStrip`): swipe the days on Home, each with what was
   spent, and tap one to open it in Statistics. There the tab shows that day,
   or the week or month around it, with every transaction listed; the calendar
@@ -168,7 +175,7 @@ later.
   (533 MB), kept in the app's private cache and checked against its
   SHA-256 (`LlamaOfflineModel.sha256`); Remove frees it.
 - What Athena sees: the open conversation, this month's totals (income,
-  spending by category, budget used, next bill, goals, and what each of you
+  spending by category, budget used, savings, next bill, goals, and what each of you
   spent from the shared budget) and the facts she was told, never single
   transactions or their notes. The prompt is `LlamaOfflineModel.systemPrompt`.
 - The model loads on the first question (a few seconds) and is freed 3

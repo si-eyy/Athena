@@ -28,6 +28,17 @@ abstract final class HomeSpec {
       c.pick(const Color(0xFF1B7F45), AppColors.darkSuccess);
   static Color red(BuildContext c) =>
       c.pick(const Color(0xFFD92D20), AppColors.darkDanger);
+  static Color amber(BuildContext c) =>
+      c.pick(const Color(0xFF9A5B00), AppColors.warning);
+
+  /// What is left of a budget: green, amber when it is nearly used, red when
+  /// it is over.
+  static Color budget(BuildContext c, BudgetStatus s) => switch (s) {
+    BudgetStatus.overspending => red(c),
+    BudgetStatus.gettingClose => amber(c),
+    BudgetStatus.onTrack => green(c),
+    BudgetStatus.noBudget => link(c),
+  };
   static Color link(BuildContext c) =>
       c.pick(const Color(0xFF3557DB), const Color(0xFF9DB1FF));
   static Color track(BuildContext c) =>
@@ -250,10 +261,18 @@ class HomeBalanceCard extends StatelessWidget {
     required this.total,
     required this.currency,
     super.key,
+    this.note,
   });
 
   final Money total;
   final Currency currency;
+
+  /// What was saved last month, or what joins the total next.
+  final String? note;
+
+  /// The height [note] takes at the phone's text size.
+  static double noteHeight(BuildContext c, String? note) =>
+      note == null ? 0 : 22 + TextRoom.extra(c, 12);
 
   @override
   Widget build(BuildContext context) {
@@ -329,12 +348,47 @@ class HomeBalanceCard extends StatelessWidget {
                   ),
                 ),
               ),
+              if (note case final note?) ...[
+                const SizedBox(height: 3),
+                SizedBox(
+                  // As wide as the amount, clear of Athena.
+                  width: 170,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Bone(
+                      width: 128,
+                      onHeader: true,
+                      child: SavingsNote(note),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// "Saved ₱3,200 last month", under a total balance.
+class SavingsNote extends StatelessWidget {
+  const SavingsNote(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: 1,
+    style: HomeSpec.text(
+      context,
+      12,
+      weight: FontWeight.w500,
+      color: HomeSpec.balanceLabel,
+    ),
+  );
 }
 
 /// Athena's words on the balance card, with a tail toward her on the right.
@@ -468,8 +522,8 @@ class _PlusPainter extends CustomPainter {
 }
 
 /// One of the INCOME / EXPENSES / BALANCE cards (113 x 84): the figure for
-/// this month, and a line about when. With larger text the three go under
-/// each other, so each is as wide as the screen.
+/// the budget's day, week or month, and a line about it. With larger text the
+/// three go under each other, so each is as wide as the screen.
 class HomeStatCard extends StatelessWidget {
   const HomeStatCard({
     required this.label,
@@ -478,15 +532,25 @@ class HomeStatCard extends StatelessWidget {
     required this.currency,
     required this.color,
     super.key,
+    this.empty = '',
+    this.onTap,
+    this.hint,
   });
 
   final String label;
 
-  /// "Ends 31 Dec", "Last today, 7:08pm".
+  /// "Ends 31 Dec", "Last today, 7:08pm", "of ₱290 today".
   final String detail;
-  final Money amount;
+
+  /// Null shows [empty] in its place.
+  final Money? amount;
+  final String empty;
   final Currency currency;
   final Color color;
+
+  /// Makes it a button, with a small pencil. [hint] says what it does.
+  final VoidCallback? onTap;
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -510,16 +574,27 @@ class HomeStatCard extends StatelessWidget {
     // 18 the same way.
     final figure = Bone(
       width: 68,
-      child: CountUpMoney(
-        value: amount,
-        currency: currency,
-        style: HomeSpec.text(
-          context,
-          18,
-          weight: FontWeight.w600,
-          color: color,
+      child: switch (amount) {
+        final amount? => CountUpMoney(
+          value: amount,
+          currency: currency,
+          style: HomeSpec.text(
+            context,
+            18,
+            weight: FontWeight.w600,
+            color: color,
+          ),
         ),
-      ),
+        null => Text(
+          empty,
+          style: HomeSpec.text(
+            context,
+            18,
+            weight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      },
     );
     final note = Bone(
       width: 60,
@@ -534,7 +609,7 @@ class HomeStatCard extends StatelessWidget {
         ),
       ),
     );
-    return Container(
+    final card = Container(
       width: wide ? 349 : 113,
       constraints: const BoxConstraints(minHeight: 84),
       decoration: BoxDecoration(
@@ -549,12 +624,39 @@ class HomeStatCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          fit(title),
+          if (onTap == null)
+            fit(title)
+          else
+            Row(
+              children: [
+                Expanded(child: fit(title)),
+                Icon(
+                  Icons.edit_outlined,
+                  size: 13,
+                  color: HomeSpec.muted(context),
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
           SizedBox(height: wide ? 0 : 4),
           fit(figure),
           SizedBox(height: wide ? 0 : 3),
           fit(note),
         ],
+      ),
+    );
+    if (onTap == null) return card;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        hint: hint,
+        child: PressMotion(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: card,
+          ),
+        ),
       ),
     );
   }
@@ -983,8 +1085,9 @@ class HomeSpendingCard extends StatelessWidget {
                   width: 58,
                   align: Alignment.centerRight,
                   child: Text(
-                    AppStrings.totalOf(
+                    AppStrings.barEnd(
                       progress.total.format(currency, showFraction: false),
+                      progress.source,
                     ),
                     style: HomeSpec.text(context, 12, weight: FontWeight.w700),
                   ),

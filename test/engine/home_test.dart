@@ -10,7 +10,7 @@ void main() {
       expect(h.income, Money.zero);
       expect(h.expenses, Money.zero);
       expect(h.balance, Money.zero);
-      expect(h.totalBalance, Money.zero);
+      expect(h.savings.money, Money.zero);
       expect(h.monthSpent, Money.zero);
       expect(h.paymentDue, isNull);
       expect(h.unpaidToPayTotal, Money.zero);
@@ -41,11 +41,11 @@ void main() {
       expect(h.income, const Money(100000));
       expect(h.expenses, const Money(30000));
       expect(h.balance, const Money(70000));
-      // Total balance is all time: 150000 - 40000.
-      expect(h.totalBalance, const Money(110000));
+      // The money left is all time: 150000 - 40000.
+      expect(h.savings.money, const Money(110000));
     });
 
-    test('contributions lower total balance, withdrawals raise it', () {
+    test('contributions lower the money left, withdrawals raise it', () {
       final g = const Goal(
         id: 'g',
         ownerId: 'me',
@@ -77,13 +77,13 @@ void main() {
         ),
         Scope.mine,
       );
-      expect(h.totalBalance, const Money(55000)); // 100000-30000-15000
+      expect(h.savings.money, const Money(55000)); // 100000-30000-15000
     });
 
-    test('total balance can go negative', () {
+    test('the money left can go negative', () {
       final h = homeSummary(data(expenses: [entry('e', 5000)]), Scope.mine);
-      expect(h.totalBalance, const Money(-5000));
-      expect(h.totalBalance.isNegative, isTrue);
+      expect(h.savings.money, const Money(-5000));
+      expect(h.savings.money.isNegative, isTrue);
     });
 
     test('scope ours counts shared rows only', () {
@@ -106,7 +106,7 @@ void main() {
       );
       expect(h.income, const Money(100000));
       expect(h.expenses, const Money(20000));
-      expect(h.totalBalance, const Money(80000));
+      expect(h.savings.money, const Money(80000));
     });
   });
 
@@ -185,7 +185,7 @@ void main() {
 
     test('unpaid items never reduce the balance', () {
       final h = homeSummary(data(toPay: [item('a', '2026-10-25')]), Scope.mine);
-      expect(h.totalBalance, Money.zero);
+      expect(h.savings.money, Money.zero);
       expect(h.unpaidToPayTotal, const Money(1000));
     });
   });

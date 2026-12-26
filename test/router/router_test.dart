@@ -128,8 +128,9 @@ void main() {
       await tester.pumpWidget(app(AppSession.ready));
       await tester.pumpAndSettle();
       expect(find.text('Hello!'), findsOneWidget);
-      // Total balance and the INCOME / EXPENSES / BALANCE cards.
-      expect(find.text('₱0.00'), findsNWidgets(4));
+      // Total balance, INCOME and EXPENSES. BALANCE waits for a budget.
+      expect(find.text('₱0.00'), findsNWidgets(3));
+      expect(find.text('Set Budget'), findsOneWidget);
       expect(find.text('PESO'), findsOneWidget);
       expect(find.text('0%'), findsNothing); // no empty rows
       expect(find.text('Nothing spent yet'), findsOneWidget);

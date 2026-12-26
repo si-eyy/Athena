@@ -103,7 +103,9 @@ void main() {
 
   testWidgets('a fresh account shows zero and nothing due', (tester) async {
     await _pump(tester);
-    expect(find.text('₱0.00'), findsNWidgets(4)); // balance + 3 stat cards
+    expect(find.text('₱0.00'), findsNWidgets(3)); // total, income, expenses
+    expect(find.text(AppStrings.setBudget), findsOneWidget);
+    expect(find.text(AppStrings.noBudgetYet), findsOneWidget);
     expect(find.text('PESO'), findsOneWidget);
     expect(find.text(AppStrings.nothingDue), findsOneWidget);
     expect(find.text(AppStrings.addBill), findsOneWidget);
@@ -113,7 +115,7 @@ void main() {
 
   testWidgets('uses the currency chosen in onboarding', (tester) async {
     await _pump(tester, currency: 'USD');
-    expect(find.text(r'$0.00'), findsNWidgets(4));
+    expect(find.text(r'$0.00'), findsNWidgets(3));
     expect(find.text('DOLLAR'), findsOneWidget);
   });
 
@@ -123,13 +125,17 @@ void main() {
     await _pump(tester, data: _sample());
     expect(find.text('₱15,000.00'), findsOneWidget); // income
     expect(find.text('₱680.00'), findsOneWidget); // expenses
-    expect(find.text('₱14,320.00'), findsNWidgets(2)); // total + balance
+    expect(find.text('₱14,320.00'), findsOneWidget); // left of the budget
+    expect(find.text('of ₱15,000 a month'), findsOneWidget);
+    // The savings wait for the month to end.
+    expect(find.text('₱0.00'), findsOneWidget);
+    expect(find.text('+₱14,320 joins on 1 Jan'), findsOneWidget);
     expect(find.text('26 December'), findsOneWidget);
     expect(find.text('Electric Bill'), findsOneWidget);
     expect(find.text('₱2,500.00'), findsOneWidget); // what it costs
     expect(find.text(AppStrings.viewBill), findsOneWidget);
     expect(find.text('₱680'), findsNWidgets(2)); // donut and progress
-    expect(find.text(AppStrings.totalOf('₱15,000')), findsOneWidget);
+    expect(find.text('₱15,000 budget'), findsOneWidget);
 
     // One row like Figma, newest first.
     expect(find.text('9am · 7 December 2026'), findsOneWidget);
@@ -144,6 +150,62 @@ void main() {
     await tester.tap(find.text(AppStrings.showLess));
     await tester.pumpAndSettle();
     expect(find.text('₱ 30.00'), findsNothing);
+  });
+
+  testWidgets('Balance opens Add on the budget, with its period', (
+    tester,
+  ) async {
+    await _pump(tester, data: _sample());
+    await tester.tap(find.text(AppStrings.balanceLabel));
+    await tester.pumpAndSettle();
+    final sheet = tester.widget<AddEntrySheet>(find.byType(AddEntrySheet));
+    expect(sheet.startOnBudget, isTrue);
+    expect(sheet.period, PeriodType.monthly);
+    expect(find.text(AppStrings.addBudgetTitle), findsOneWidget);
+    expect(find.text(AppStrings.monthly), findsOneWidget);
+  });
+
+  testWidgets('Set Budget saves a budget and Balance counts it down', (
+    tester,
+  ) async {
+    await _pump(tester);
+    await tester.tap(find.text(AppStrings.setBudget));
+    await tester.pumpAndSettle();
+    // The keypad types the budget, not the income above it.
+    for (final key in ['5', '0', '0']) {
+      await tester.tap(find.text(key).last);
+      await tester.pump();
+    }
+    await tester.tap(find.text(AppStrings.periodHint));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.daily).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.addIncomeBudgetButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(AddEntrySheet), findsNothing);
+    expect(find.text('₱500.00'), findsOneWidget);
+    expect(find.text('of ₱500 today'), findsOneWidget);
+    expect(find.text('Ends today'), findsOneWidget);
+  });
+
+  testWidgets('once a month has ended the card says what was saved', (
+    tester,
+  ) async {
+    final last = _sample();
+    await _pump(
+      tester,
+      data: EngineData(
+        currentUserId: 'u1',
+        anchor: const CalendarDate(2027, 1, 1),
+        categories: last.categories,
+        income: last.income,
+        expenses: last.expenses,
+        budgets: last.budgets,
+      ),
+    );
+    expect(find.text('₱14,320.00'), findsOneWidget); // now in the total
+    expect(find.text('Saved ₱14,320 last month'), findsOneWidget);
+    expect(find.text('₱15,000.00'), findsOneWidget); // a whole new budget
   });
 
   testWidgets('the partner button opens the partner sheet', (tester) async {

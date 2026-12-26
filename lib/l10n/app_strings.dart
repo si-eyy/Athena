@@ -132,7 +132,9 @@ abstract final class AppStrings {
   }
 
   // The line under each figure on Home.
-  static String endsOn(CalendarDate d) => 'Ends ${shortDate(d)}';
+  static String periodEnds(Period p) => p.type == PeriodType.daily
+      ? 'Ends today'
+      : 'Ends ${shortDate(p.endInclusive)}';
   static String lastExpense(LedgerEntry? e, CalendarDate today) {
     if (e == null) return 'None yet';
     final day = e.date == today ? 'today' : shortDate(e.date);
@@ -140,10 +142,26 @@ abstract final class AppStrings {
     return time == null ? 'Last $day' : 'Last $day, $time';
   }
 
-  static String balanceNote(Money income, Money balance, int leftBps) {
-    if (balance.isNegative) return 'Over your income';
-    return income.isPositive ? '${leftBps ~/ 100}% left' : 'This month';
-  }
+  // Balance: what is left of the budget.
+  static const String setBudget = 'Set Budget';
+  static const String noBudgetYet = 'No budget yet';
+  static const String changeBudget = 'Sets or changes your budget';
+  static String ofBudget(String budget, PeriodType p) => switch (p) {
+    PeriodType.daily => 'of $budget today',
+    PeriodType.weekly => 'of $budget a week',
+    PeriodType.monthly => 'of $budget a month',
+  };
+
+  // Total balance: the savings, and what joins them next.
+  static String savedLastMonth(Money saved, Currency currency) =>
+      saved.isNegative
+      ? 'Overspent ${(-saved).format(currency, showFraction: false)} '
+            'last month'
+      : 'Saved ${saved.format(currency, showFraction: false)} last month';
+  static String joinsSavings(Money amount, Period p, Currency currency) =>
+      '+${amount.format(currency, showFraction: false)} joins '
+      '${p.type == PeriodType.daily ? 'tomorrow' : 'on '
+                '${shortDate(p.endInclusive.addDays(1))}'}';
 
   // The calendar strip.
   static const String dailySnapshot = 'Daily Snapshot';
@@ -389,7 +407,14 @@ abstract final class AppStrings {
     _ => code,
   };
   static const String personal = 'Personal';
-  static String totalOf(String amount) => '$amount total';
+
+  /// The end of the bar under Monthly Spending.
+  static String barEnd(String amount, ProgressSource source) =>
+      switch (source) {
+        ProgressSource.budget => '$amount budget',
+        ProgressSource.income => '$amount income',
+        ProgressSource.none => '$amount total',
+      };
 
   static const String skipTour = 'Skip Tour';
 
@@ -412,7 +437,7 @@ abstract final class AppStrings {
   static const String personalTag = '(Personal)';
   static const String sharedTag = '(Shared)';
   static const String toPayNote = 'Paid bills come off your balance.';
-  static const String goalNote = 'Savings come off your balance.';
+  static const String goalNote = 'Savings come off your total balance.';
   static const String addToPay = 'Add To Pay';
   static const String addNewGoal = 'Add New Goal';
   static const String sortedByDate = 'Sorted by Date';
@@ -586,6 +611,21 @@ abstract final class AppStrings {
       "We're out of money. Let's plan the next few days.";
   static String moodShort(String amount) =>
       "We're $amount short. Let's plan the next few days.";
+  static String moodBudgetClose(String left, PeriodType p) =>
+      "Only $left left ${switch (p) {
+        PeriodType.daily => 'for today',
+        PeriodType.weekly => 'for this week',
+        PeriodType.monthly => 'for this month',
+      }}. Let's skip the extras for now.";
+  static String moodBudgetUsed(PeriodType p) =>
+      "${_budgetOf(p)} is used up. Let's skip the extras for now.";
+  static String moodBudgetOver(String over, PeriodType p) =>
+      "${_budgetOf(p)} is over by $over. Let's slow down.";
+  static String _budgetOf(PeriodType p) => switch (p) {
+    PeriodType.daily => "Today's budget",
+    PeriodType.weekly => "This week's budget",
+    PeriodType.monthly => "This month's budget",
+  };
   static String goalReached(String goal) => 'You did it! $goal is complete.';
   static const String chatRemembered = "Got it! I'll remember that.";
   static const String chatRemembersThis = 'Athena will remember this';

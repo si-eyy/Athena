@@ -34,8 +34,9 @@ final chatBudgetContextProvider = Provider<String>((ref) {
   final profile = ref.watch(myProfileProvider).value;
   final partner = ref.watch(partnerProvider);
   final name = profile?.displayName ?? '';
+  final summary = homeSummary(data, ref.watch(effectiveScopeProvider));
   return chatBudgetContext(
-    summary: homeSummary(data, ref.watch(effectiveScopeProvider)),
+    summary: summary,
     currency: currencyFor(profile?.currencyCode ?? kPhp.code),
     categoryNames: ref.watch(categoryNamesProvider),
     today: data.anchor,
@@ -60,7 +61,9 @@ final chatBudgetContextProvider = Provider<String>((ref) {
               ),
           ],
     memories: ref.watch(memoryProvider).value ?? const [],
-    lowBalance: ref.watch(moneyMoodProvider) != MoneyMood.fine,
+    lowBalance:
+        MoneyMood.of(summary) != MoneyMood.fine &&
+        summary.savings.money < kLowBalance,
   );
 });
 
