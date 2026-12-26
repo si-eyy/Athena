@@ -4,6 +4,7 @@ import 'package:athena/core/supabase/fresh_session.dart';
 import 'package:athena/core/engine/money.dart';
 import 'package:athena/core/router/session.dart';
 import 'package:athena/features/onboarding/presentation/onboarding_parts.dart';
+import 'package:athena/features/tour/application/tour_controller.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
 import 'package:athena/shared/widgets/motion.dart';
@@ -134,10 +135,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _busy = true;
       _error = null;
     });
+    // Read now: this page is gone once onboarding is done.
+    final tour = ref.read(tourProvider.notifier);
     try {
       await ref
           .read(sessionProvider.notifier)
           .completeOnboarding(name: name, currencyCode: currency);
+      // Athena shows the new user around, this once.
+      tour.start();
     } on Object catch (e) {
       if (mounted) setState(() => _error = saveErrorText(e));
     } finally {

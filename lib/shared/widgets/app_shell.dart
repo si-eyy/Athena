@@ -1,15 +1,17 @@
 import 'package:athena/core/router/app_router.dart';
+import 'package:athena/features/tour/presentation/tour_layer.dart';
 import 'package:athena/features/transactions/presentation/load_failed_card.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_ai_button.dart';
 import 'package:athena/shared/widgets/athena_scaffold.dart';
 import 'package:athena/shared/widgets/floating_nav_pill.dart';
+import 'package:athena/shared/widgets/tour_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 /// The four-tab shell: page background plus the floating nav pill and
-/// Athena's chat button. Each tab
-/// keeps its own state and scroll position.
+/// Athena's chat button, with her tour over all of it. Each tab keeps its
+/// own state and scroll position.
 class AppShell extends StatelessWidget {
   const AppShell({required this.navigationShell, super.key});
 
@@ -33,12 +35,13 @@ class AppShell extends StatelessWidget {
       icon: Icons.person_outline,
       selectedIcon: Icons.person,
       label: AppStrings.navProfile,
+      spot: TourSpot.profileTab,
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    return AthenaScaffold(
+    final page = AthenaScaffold(
       body: navigationShell,
       // The pill and Athena's button, centred together and the same height.
       floatingBottom: Column(
@@ -60,11 +63,23 @@ class AppShell extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AthenaAiButton.gap),
-              AthenaAiButton(onPressed: () => context.push(AppRoutes.athena)),
+              TourMark(
+                TourSpot.athenaAi,
+                radius: AthenaAiButton.size / 2,
+                child: AthenaAiButton(
+                  onPressed: () => context.push(AppRoutes.athena),
+                ),
+              ),
             ],
           ),
         ],
       ),
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: page),
+        Positioned.fill(child: TourLayer(shell: navigationShell)),
+      ],
     );
   }
 }

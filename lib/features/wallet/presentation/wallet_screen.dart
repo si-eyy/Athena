@@ -181,6 +181,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               _Section(
                                 index: 0,
                                 left: WalletSpec.headerLeft,
+                                spot: TourSpot.toPay,
                                 header: WalletSectionHeader(
                                   title: AppStrings.toPay,
                                   tag: tag,
@@ -192,6 +193,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               const SizedBox(height: 4),
                               _Rows(
                                 left: WalletSpec.rowLeft,
+                                spot: TourSpot.toPay,
                                 empty: AppStrings.nothingToPay,
                                 children: [
                                   if (loading) const WalletRowBone(),
@@ -210,6 +212,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               _Section(
                                 index: 1,
                                 left: WalletSpec.headerLeft,
+                                spot: TourSpot.goals,
                                 header: WalletSectionHeader(
                                   title: AppStrings.savingsGoal,
                                   tag: tag,
@@ -221,6 +224,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                               const SizedBox(height: 4),
                               _Rows(
                                 left: WalletSpec.rowLeft,
+                                spot: TourSpot.goals,
                                 empty: AppStrings.noGoals,
                                 children: [
                                   if (loading) const WalletRowBone(),
@@ -363,16 +367,23 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
   }
 }
 
+Widget _marked(TourSpot? spot, Widget child) =>
+    spot == null ? child : TourMark(spot, child: child);
+
 class _Section extends StatelessWidget {
   const _Section({
     required this.index,
     required this.left,
     required this.header,
+    this.spot,
   });
 
   final int index;
   final double left;
   final Widget header;
+
+  /// What Athena's tour calls it, together with the rows under it.
+  final TourSpot? spot;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -382,7 +393,7 @@ class _Section extends StatelessWidget {
       child: EntranceMotion(
         delay: Duration(milliseconds: 160 + 80 * index),
         offsetY: 10,
-        child: header,
+        child: _marked(spot, header),
       ),
     ),
   );
@@ -394,31 +405,36 @@ class _Rows extends StatelessWidget {
     required this.left,
     required this.empty,
     required this.children,
+    required this.spot,
   });
 
   final double left;
   final String empty;
   final List<Widget> children;
+  final TourSpot spot;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(left: left),
-      child: GrowMotion(
-        duration: const Duration(milliseconds: 260),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (children.isEmpty) WalletEmptyLine(empty),
-            for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) const SizedBox(height: 14),
-              EntranceMotion(
-                delay: Duration(milliseconds: 220 + 50 * math.min(i, 6)),
-                offsetY: 10,
-                child: children[i],
-              ),
+      child: TourMark(
+        spot,
+        child: GrowMotion(
+          duration: const Duration(milliseconds: 260),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (children.isEmpty) WalletEmptyLine(empty),
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: 14),
+                EntranceMotion(
+                  delay: Duration(milliseconds: 220 + 50 * math.min(i, 6)),
+                  offsetY: 10,
+                  child: children[i],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 and later cut the icon to the phone's own shape. The picture
+     fills exactly the part that shows (72 of 108 dp). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground>
+        <inset
+            android:drawable="@drawable/ic_launcher_art"
+            android:inset="16.67%" />
+    </foreground>
+</adaptive-icon>

@@ -392,6 +392,17 @@ abstract final class AppStrings {
   static String totalOf(String amount) => '$amount total';
 
   static const String skipTour = 'Skip Tour';
+
+  // Athena's tour of the app. What she says is in TourCopy.
+  static String tourStep(int step, int total) => '$step of $total';
+  static const String tourBack = 'Back';
+  static const String tourLater = 'Later';
+  static const String tourSkipped =
+      'No problem! You can take the tour from your Profile any time.';
+  static const String tourExampleCode = 'Example code';
+  static const String tourMine = 'Only what is yours';
+  static const String tourOurs = 'What you both share';
+  static const String takeTour = 'Take the Tour';
   static String stepOf(int step, int total) => 'Step $step of $total';
 
   static String dueOn(String date) => 'Due $date';

@@ -39,6 +39,19 @@ android {
     }
 }
 
+// The release APK is for 64-bit phones only. Some plugins still add a stray
+// library for other chips; without the app beside it, such a phone would
+// install Athena and then crash on opening.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            "lib/armeabi-v7a/**",
+            "lib/x86/**",
+            "lib/x86_64/**",
+        )
+    }
+}
+
 flutter {
     source = "../.."
 }

@@ -3,6 +3,8 @@ import 'package:athena/core/athena/athena_copy.dart';
 import 'package:athena/core/athena/athena_presentation.dart';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/theme/app_theme.dart';
+import 'package:athena/features/tour/application/tour_stops.dart';
+import 'package:athena/features/tour/presentation/tour_guide.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,10 +164,15 @@ void main() {
       }
     });
 
-    test('tutorial copy fills the name', () {
+    test('the tour greets by name, and works without one', () {
       expect(
-        AthenaCopy.addFirstBalance('Charles'),
-        "Hello Charles! Let's add your first balance. Tap + to add.",
+        TourCopy.add(const TourFacts(name: 'Andrea')),
+        "Hello Andrea! Let's add your first balance. Tap + to add.",
+      );
+      expect(TourCopy.add(const TourFacts()), startsWith('Hello! Let'));
+      expect(
+        TourCopy.done(const TourFacts()),
+        startsWith("That's everything!"),
       );
     });
   });
@@ -214,69 +221,61 @@ void main() {
     });
   });
 
-  group('TutorialOverlay', () {
-    const target = Rect.fromLTWH(100, 300, 56, 56);
+  group('TourGuide', () {
+    const target = TourTarget(Rect.fromLTWH(280, 300, 56, 56), 28);
 
     testWidgets('shows the message and reports taps', (tester) async {
       setScreen(tester, 390, 800);
-      var targetTaps = 0;
-      var scrimTaps = 0;
-      var skips = 0;
+      final taps = <String>[];
       await tester.pumpWidget(
         fullScreen(
-          TutorialOverlay(
+          TourGuide(
             target: target,
-            message: AthenaCopy.addFirstBalance('Charles'),
-            onSkip: () => skips++,
-            onTargetTap: () => targetTaps++,
-            onScrimTap: () => scrimTaps++,
+            inside: true,
+            message: "Let's add your first balance. Tap + to add.",
+            onTarget: () => taps.add('target'),
+            onOutside: () => taps.add('outside'),
+            onSkip: () => taps.add('skip'),
+            onNext: () => taps.add('next'),
           ),
         ),
       );
+      await tester.pumpAndSettle();
       expect(
         find.textContaining("Let's add your first balance"),
         findsOneWidget,
       );
-
-      await tester.tapAt(target.center); // inside the spotlight
-      expect(targetTaps, 1);
-      expect(scrimTaps, 0);
-
-      await tester.tapAt(const Offset(10, 700)); // on the dim area
-      expect(scrimTaps, 1);
-
+      await tester.tapAt(target.rect.center);
+      await tester.tapAt(const Offset(10, 700));
       await tester.tap(find.text('Skip Tour'));
-      expect(skips, 1);
+      await tester.tap(find.text('Next'));
+      expect(taps, ['target', 'outside', 'skip', 'next']);
+    });
+
+    testWidgets('waits out of sight until the page has arrived', (
+      tester,
+    ) async {
+      setScreen(tester, 390, 800);
+      var taps = 0;
+      await tester.pumpWidget(
+        fullScreen(
+          TourGuide(message: 'Hello', ready: false, onOutside: () => taps++),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(10, 700));
+      expect(taps, 0);
+      expect(find.text('Hello').hitTestable(), findsNothing);
     });
 
     testWidgets('works without a target', (tester) async {
       setScreen(tester, 390, 800);
       await tester.pumpWidget(
-        fullScreen(TutorialOverlay(message: 'Hello', onSkip: () {})),
+        fullScreen(TourGuide(message: 'Hello', onNext: () {})),
       );
+      await tester.pumpAndSettle();
       expect(find.text('Hello'), findsOneWidget);
       expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('survives 320 px wide and text scale 1.3', (tester) async {
-      setScreen(tester, 320, 700);
-      for (final r in const [
-        Rect.fromLTWH(240, 600, 56, 56), // bottom: bubble goes above
-        Rect.fromLTWH(240, 80, 56, 56), // top: bubble goes below
-      ]) {
-        await tester.pumpWidget(
-          fullScreen(
-            TutorialOverlay(
-              target: r,
-              message: AthenaCopy.addPartner,
-              onSkip: () {},
-            ),
-            textScale: 1.3,
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      }
     });
   });
 

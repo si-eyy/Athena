@@ -19,6 +19,7 @@ import 'package:athena/features/profile/data/image_picker_photo_picker.dart';
 import 'package:athena/features/profile/presentation/crop_photo_screen.dart';
 import 'package:athena/features/profile/presentation/profile_sheets.dart';
 import 'package:athena/features/profile/presentation/user_photo.dart';
+import 'package:athena/features/tour/application/tour_controller.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -261,54 +262,64 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                   // The frosted panel with both cards; the
                                   // info card's top is under the other one.
-                                  Stack(
-                                    children: [
-                                      Positioned.fill(
-                                        child: _Glass(
-                                          radius: 24,
-                                          color: Color(0x14FFFFFF),
-                                          border: context.pick(
-                                            const Color(0x91FFFFFF),
-                                            const Color(0x26FFFFFF),
+                                  TourMark(
+                                    TourSpot.account,
+                                    radius: 24,
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: _Glass(
+                                            radius: 24,
+                                            color: Color(0x14FFFFFF),
+                                            border: context.pick(
+                                              const Color(0x91FFFFFF),
+                                              const Color(0x26FFFFFF),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          4,
-                                          48,
-                                          5,
-                                          9,
+                                        Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            4,
+                                            48,
+                                            5,
+                                            9,
+                                          ),
+                                          child: _UserInfoCard(
+                                            name: name,
+                                            email: email,
+                                            onName: () => _rename(typed),
+                                            onPassword: _password,
+                                          ),
                                         ),
-                                        child: _UserInfoCard(
-                                          name: name,
-                                          email: email,
-                                          onName: () => _rename(typed),
-                                          onPassword: _password,
+                                        Positioned(
+                                          left: 5,
+                                          top: 7,
+                                          width: 340,
+                                          height: 124,
+                                          child: _ProfileCard(
+                                            name: name,
+                                            email: email,
+                                            photo: photo,
+                                            uploading: _newPhoto != null,
+                                            partner: partner,
+                                            onPhoto: _changePhoto,
+                                            onPartner: () =>
+                                                showPartnerSheet(context),
+                                          ),
                                         ),
-                                      ),
-                                      Positioned(
-                                        left: 5,
-                                        top: 7,
-                                        width: 340,
-                                        height: 124,
-                                        child: _ProfileCard(
-                                          name: name,
-                                          email: email,
-                                          photo: photo,
-                                          uploading: _newPhoto != null,
-                                          partner: partner,
-                                          onPhoto: _changePhoto,
-                                          onPartner: () =>
-                                              showPartnerSheet(context),
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                   const SizedBox(height: 15),
-                                  _PreferencesCard(
-                                    dark: context.isDark,
-                                    onDarkMode: _setDarkMode,
+                                  TourMark(
+                                    TourSpot.preferences,
+                                    child: _PreferencesCard(
+                                      dark: context.isDark,
+                                      onDarkMode: _setDarkMode,
+                                      onTour: ref
+                                          .read(tourProvider.notifier)
+                                          .start,
+                                    ),
                                   ),
                                   const SizedBox(height: 20),
                                   RaisedPillButton(
@@ -649,13 +660,21 @@ class _ProfileCard extends StatelessWidget {
             Positioned(
               left: 293 - _PlusButton.margin,
               top: 10 - _PlusButton.margin,
-              child: _PlusButton(onTap: onPartner),
+              child: TourMark(
+                TourSpot.partner,
+                radius: 22,
+                child: _PlusButton(onTap: onPartner),
+              ),
             )
           else
             Positioned(
               left: 286 - _PartnerAvatar.margin,
               top: 11 - _PartnerAvatar.margin,
-              child: _PartnerAvatar(member: partner!, onTap: onPartner),
+              child: TourMark(
+                TourSpot.partner,
+                radius: 22,
+                child: _PartnerAvatar(member: partner!, onTap: onPartner),
+              ),
             ),
         ],
       ),
@@ -842,13 +861,18 @@ class _PartnerAvatar extends StatelessWidget {
   }
 }
 
-/// Preferences: Dark Mode. The Notification switch comes back with the bill
-/// reminders it is for (Phase 7).
+/// Preferences: Dark Mode, and Athena's tour once more. The Notification
+/// switch comes back with the bill reminders it is for (Phase 7).
 class _PreferencesCard extends StatelessWidget {
-  const _PreferencesCard({required this.dark, required this.onDarkMode});
+  const _PreferencesCard({
+    required this.dark,
+    required this.onDarkMode,
+    required this.onTour,
+  });
 
   final bool dark;
   final ValueChanged<bool> onDarkMode;
+  final VoidCallback onTour;
 
   @override
   Widget build(BuildContext context) {
@@ -910,6 +934,45 @@ class _PreferencesCard extends StatelessWidget {
             AppStrings.darkMode,
             dark,
             () => onDarkMode(!dark),
+          ),
+          Semantics(
+            button: true,
+            label: AppStrings.takeTour,
+            excludeSemantics: true,
+            onTap: onTour,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTour,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.explore_rounded,
+                      size: 21,
+                      color: context.pick(Colors.black, AppColors.darkText),
+                    ),
+                    const SizedBox(width: 17),
+                    Expanded(
+                      child: Text(
+                        AppStrings.takeTour,
+                        style: HomeSpec.text(
+                          context,
+                          14,
+                          weight: FontWeight.w500,
+                          color: ProfileSpec.prefText(context),
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 24,
+                      color: HomeSpec.muted(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),

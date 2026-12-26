@@ -41,12 +41,4 @@ abstract final class AthenaCopy {
     values.forEach((k, v) => text = text.replaceAll('{$k}', v));
     return text;
   }
-
-  // Tutorial copy from the spec. TODO(design): add the rest from the
-  // Home Tutorial and Profile Tuts frames.
-  static String addFirstBalance(String name) =>
-      "Hello $name! Let's add your first balance. Tap + to add.";
-
-  static const String addPartner =
-      "Let's add your financial buddy. Tap + to add partner.";
 }

@@ -3,7 +3,7 @@
          Athena download (debug builds get it from Flutter). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
-        android:label="athena"
+        android:label="Athena"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -9,6 +9,7 @@ import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/tab_transition.dart';
+import 'package:athena/shared/widgets/tour_mark.dart';
 import 'package:flutter/material.dart';
 
 class NavPillItem {
@@ -16,6 +17,7 @@ class NavPillItem {
     required this.icon,
     required this.label,
     this.selectedIcon,
+    this.spot,
   });
 
   /// TODO(design): swap for the SVG outline icon set (flutter_svg).
@@ -24,6 +26,9 @@ class NavPillItem {
   /// The filled version, shown while the tab is open.
   final IconData? selectedIcon;
   final String label;
+
+  /// What Athena's tour calls this tab, if she points at it.
+  final TourSpot? spot;
 }
 
 /// Floating bottom navigation pill. The selected item opens to show its
@@ -89,11 +94,14 @@ class FloatingNavPill extends StatelessWidget {
                       padding: EdgeInsets.only(
                         left: i == 0 ? 0 : AppSpacing.xs,
                       ),
-                      child: _NavItem(
-                        item: items[i],
-                        selected: i == selectedIndex,
-                        maxLabel: room,
-                        onTap: () => onChanged(i),
+                      child: _marked(
+                        items[i].spot,
+                        _NavItem(
+                          item: items[i],
+                          selected: i == selectedIndex,
+                          maxLabel: room,
+                          onTap: () => onChanged(i),
+                        ),
                       ),
                     ),
                 ],
@@ -105,6 +113,10 @@ class FloatingNavPill extends StatelessWidget {
     );
   }
 }
+
+Widget _marked(TourSpot? spot, Widget item) => spot == null
+    ? item
+    : TourMark(spot, radius: AppSizes.navItem / 2, child: item);
 
 class _NavItem extends StatelessWidget {
   const _NavItem({

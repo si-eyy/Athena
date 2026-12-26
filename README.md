@@ -12,10 +12,21 @@ not merged; its Supabase schema is replaced by `supabase/migrations`.)
 
 ```
 flutter pub get
-flutter test                               # 163 tests (fake backend, no network)
+flutter test                               # fake backend, no network
 flutter run --dart-define-from-file=env/dev.json   # the app, on your Supabase
 flutter run -t lib/widgetbook/main.dart    # component catalogue
 ```
+
+### Android APK
+
+```
+flutter build apk --release --target-platform android-arm64 --dart-define-from-file=env/dev.json
+```
+
+The file is `build/app/outputs/flutter-apk/app-release.apk`: Android 7.0 or
+later, 64-bit phones. It is signed with this PC's debug key, which is fine for
+installing by hand but not for Google Play. An update only installs over the
+old app when it is signed with the same key, so build it on the same PC.
 
 ## Layout
 
@@ -86,6 +97,13 @@ flutter run -t lib/widgetbook/main.dart    # component catalogue
   spent, and tap one to open it in Statistics. There the tab shows that day,
   or the week or month around it, with every transaction listed; the calendar
   button jumps further back and Today returns
+- [x] Athena's tour (`lib/features/tour/`), from the Figma tutorial frames:
+  it starts once, right after onboarding, and walks a new user through Home,
+  Wallet, Statistics, adding a partner, Profile and Athena AI. The + buttons,
+  the Profile tab and the chat button in it are the real ones. Skippable at
+  any stop; "Take the Tour" in Profile starts it again. Her words and the
+  order are in `tour_stops.dart`; a widget becomes a stop with
+  `TourMark(TourSpot.x, child: ...)`
 - [ ] Phase 6+ Profile to Figma, Realtime for money rows, reports
 
 ## Email templates (needed for Phase 4)

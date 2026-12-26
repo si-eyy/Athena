@@ -18,6 +18,7 @@ import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:athena/shared/widgets/top_bar_tint.dart';
+import 'package:athena/shared/widgets/tour_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -210,15 +211,18 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                   EntranceMotion(
                                     delay: const Duration(milliseconds: 140),
                                     offsetY: 10,
-                                    child: StatsCalendar(
-                                      today: today,
-                                      selected: day,
-                                      period: stats.period,
-                                      totals: dayTotals(data, scope),
-                                      currency: currency,
-                                      onDay: ref
-                                          .read(statsViewProvider.notifier)
-                                          .showDay,
+                                    child: TourMark(
+                                      TourSpot.calendar,
+                                      child: StatsCalendar(
+                                        today: today,
+                                        selected: day,
+                                        period: stats.period,
+                                        totals: dayTotals(data, scope),
+                                        currency: currency,
+                                        onDay: ref
+                                            .read(statsViewProvider.notifier)
+                                            .showDay,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 10),
@@ -230,14 +234,17 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                       children: [
                                         _Rise(
                                           index: 0,
-                                          child: StatsSpendingCard(
-                                            title: _titles[index],
-                                            badge: scope == Scope.mine
-                                                ? AppStrings.personal
-                                                : AppStrings.sharedBadge,
-                                            stats: stats,
-                                            categoryNames: names,
-                                            currency: currency,
+                                          child: TourMark(
+                                            TourSpot.breakdown,
+                                            child: StatsSpendingCard(
+                                              title: _titles[index],
+                                              badge: scope == Scope.mine
+                                                  ? AppStrings.personal
+                                                  : AppStrings.sharedBadge,
+                                              stats: stats,
+                                              categoryNames: names,
+                                              currency: currency,
+                                            ),
                                           ),
                                         ),
                                         const SizedBox(height: 10),
@@ -490,7 +497,11 @@ class _Header extends StatelessWidget {
             child: EntranceMotion(
               delay: const Duration(milliseconds: 100),
               offsetY: 6,
-              child: StatsPeriodTabs(index: index, onChanged: onTab),
+              child: TourMark(
+                TourSpot.periods,
+                radius: 22,
+                child: StatsPeriodTabs(index: index, onChanged: onTab),
+              ),
             ),
           ),
         ],

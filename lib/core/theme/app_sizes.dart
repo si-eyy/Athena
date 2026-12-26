@@ -28,7 +28,6 @@ abstract final class AppSizes {
   static const double bannerMinHeight = 96;
   static const double bannerArtWidth = 100;
   static const double bubbleTail = 10;
-  static const double tutorialArt = 88;
 
   /// Bottom space so scrolling content clears the floating nav pill.
   static const double navClearance = 104;

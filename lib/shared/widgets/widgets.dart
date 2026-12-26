@@ -35,4 +35,4 @@ export 'to_pay_tile.dart';
 export 'trailing_amount_row.dart';
 export 'top_bar_tint.dart';
 export 'transaction_tile.dart';
-export 'tutorial_overlay.dart';
+export 'tour_mark.dart';

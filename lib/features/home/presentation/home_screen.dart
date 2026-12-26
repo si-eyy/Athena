@@ -27,7 +27,6 @@ import 'package:go_router/go_router.dart';
 /// the screen width (up to 1.25x), so every card keeps its Figma size and
 /// spacing on any phone. Figures come from the engine; with no rows yet a
 /// fresh install shows zero everywhere.
-/// TODO(Phase 6): the Athena tutorial.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -139,6 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 children: [
                                   _Stagger(
                                     index: 0,
+                                    spot: TourSpot.figures,
                                     child: HomeStatCards(
                                       children: [
                                         HomeStatCard(
@@ -202,6 +202,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(height: 8),
                                   _Stagger(
                                     index: 1,
+                                    spot: TourSpot.days,
                                     child: HomeDaysCard(
                                       today: data.anchor,
                                       totals: dayTotals(data, scope),
@@ -212,6 +213,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(height: 8),
                                   _Stagger(
                                     index: 2,
+                                    spot: TourSpot.shortcuts,
                                     child: HomeShortcuts(
                                       savings: HomeSavingsCard(
                                         onPressed: openWallet,
@@ -237,6 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(height: 9),
                                   _Stagger(
                                     index: 3,
+                                    spot: TourSpot.spending,
                                     child: HomeSpendingCard(
                                       summary: summary,
                                       currency: currency,
@@ -246,6 +249,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   const SizedBox(height: 10),
                                   _Stagger(
                                     index: 4,
+                                    spot: TourSpot.recent,
                                     child: HomeRecentCard(
                                       rows: recent,
                                       currency: currency,
@@ -283,16 +287,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 /// Cards rise in one after another when Home first opens.
 class _Stagger extends StatelessWidget {
-  const _Stagger({required this.index, required this.child});
+  const _Stagger({
+    required this.index,
+    required this.spot,
+    required this.child,
+  });
 
   final int index;
+
+  /// What Athena's tour calls this card.
+  final TourSpot spot;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => EntranceMotion(
     delay: Duration(milliseconds: 260 + 90 * index),
     offsetY: 16,
-    child: child,
+    child: TourMark(spot, child: child),
   );
 }
 
@@ -406,7 +417,11 @@ class _Header extends StatelessWidget {
             child: EntranceMotion(
               delay: const Duration(milliseconds: 80),
               fromScale: 0.96,
-              child: HomeBalanceCard(total: total, currency: currency),
+              child: TourMark(
+                TourSpot.balance,
+                radius: 24,
+                child: HomeBalanceCard(total: total, currency: currency),
+              ),
             ),
           ),
           // Under the balance, beside Athena: what she says about it.
@@ -461,7 +476,11 @@ class _Header extends StatelessWidget {
               fromScale: 0.4,
               offsetY: 0,
               curve: Motion.spring,
-              child: HomeAddButton(onPressed: onAdd),
+              child: TourMark(
+                TourSpot.add,
+                radius: 28,
+                child: HomeAddButton(onPressed: onAdd),
+              ),
             ),
           ),
         ],

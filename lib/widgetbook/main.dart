@@ -8,6 +8,8 @@ import 'package:athena/core/theme/app_spacing.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
 import 'package:athena/core/theme/app_theme.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
+import 'package:athena/features/tour/application/tour_stops.dart';
+import 'package:athena/features/tour/presentation/tour_guide.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:widgetbook/widgetbook.dart';
@@ -536,7 +538,7 @@ class AthenaWidgetbook extends StatelessWidget {
               builder: (context) => const _Stage(child: _StepDemo()),
             ),
             WidgetbookUseCase(
-              name: 'TutorialOverlay',
+              name: 'TourGuide',
               builder: (context) => const _TutorialDemo(),
             ),
           ],
@@ -693,15 +695,14 @@ class _TutorialDemo extends StatefulWidget {
 }
 
 class _TutorialDemoState extends State<_TutorialDemo> {
-  final _targetKey = GlobalKey();
-  Rect? _target;
+  TourTarget? _target;
   var _show = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _target = rectOfKey(_targetKey));
+      if (mounted) setState(() => _target = TourMark.find(TourSpot.add));
     });
   }
 
@@ -715,27 +716,34 @@ class _TutorialDemoState extends State<_TutorialDemo> {
           alignment: Alignment.bottomRight,
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            child: SizedBox(
-              key: _targetKey,
-              width: 56,
-              height: 56,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: t.primary,
-                  shape: BoxShape.circle,
+            child: TourMark(
+              TourSpot.add,
+              radius: 28,
+              child: SizedBox(
+                width: 56,
+                height: 56,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.add, color: t.onGradient),
                 ),
-                child: Icon(Icons.add, color: t.onGradient),
               ),
             ),
           ),
         ),
         if (_show && _target != null)
           Positioned.fill(
-            child: TutorialOverlay(
-              target: _target,
-              message: AthenaCopy.addFirstBalance('Charles'),
+            child: TourGuide(
+              target: _target?.inflate(5),
+              inside: true,
+              art: AthenaArt.coin,
+              part: TourPart.home.label,
+              step: '1 of 19',
+              message: TourCopy.add(const TourFacts(name: 'Charles')),
               onSkip: () => setState(() => _show = false),
-              onTargetTap: () => setState(() => _show = false),
+              onTarget: () => setState(() => _show = false),
             ),
           ),
       ],
