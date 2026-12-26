@@ -10,6 +10,7 @@ import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_banner.dart';
+import 'package:athena/shared/widgets/athena_notification.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:flutter/material.dart';
@@ -1036,7 +1037,7 @@ class StatsStatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final (ink, _) = StatsSpec.status(context, status);
     return SizedBox(
-      width: 358,
+      width: AthenaNotification.width,
       child: AthenaBanner(
         status: status,
         notice: AthenaNotice.forStatus(status),

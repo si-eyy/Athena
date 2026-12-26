@@ -11,6 +11,7 @@ import 'package:athena/features/profile/data/profile_repository.dart';
 import 'package:athena/features/assistant/application/offline_model_controller.dart';
 import 'package:athena/features/assistant/domain/chat_message.dart';
 import 'package:athena/features/assistant/domain/offline_model.dart';
+import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import 'fake_athena.dart';
@@ -168,9 +169,18 @@ class FakeAuthRepository implements AuthRepository {
 class FakeProfileRepository implements ProfileRepository {
   final Set<String> onboarded = {};
 
+  /// A phone without internet: every call fails.
+  bool offline = false;
+
+  void _connect() {
+    if (offline) throw StateError('no internet');
+  }
+
   @override
-  Future<bool> isOnboardingComplete(String userId) async =>
-      onboarded.contains(userId);
+  Future<bool> isOnboardingComplete(String userId) async {
+    _connect();
+    return onboarded.contains(userId);
+  }
 
   final Map<String, String> names = {};
   final Map<String, String> currencies = {};
@@ -181,16 +191,20 @@ class FakeProfileRepository implements ProfileRepository {
   final Set<String> dark = {};
 
   @override
-  Future<ProfileInfo?> fetchProfile(String userId) async => ProfileInfo(
-    displayName: names[userId] ?? '',
-    currencyCode: currencies[userId] ?? 'PHP',
-    avatarPath: avatars[userId],
-    notificationsOn: !notificationsOff.contains(userId),
-    darkMode: dark.contains(userId),
-  );
+  Future<ProfileInfo?> fetchProfile(String userId) async {
+    _connect();
+    return ProfileInfo(
+      displayName: names[userId] ?? '',
+      currencyCode: currencies[userId] ?? 'PHP',
+      avatarPath: avatars[userId],
+      notificationsOn: !notificationsOff.contains(userId),
+      darkMode: dark.contains(userId),
+    );
+  }
 
   @override
   Future<void> updateDisplayName(String userId, String displayName) async {
+    _connect();
     names[userId] = displayName;
   }
 
@@ -290,7 +304,11 @@ class FakeHouseholdRepository implements HouseholdRepository {
   final FakeHouseholdStore store;
   HouseholdFailureKind? failNext;
 
+  /// A phone without internet: every call fails.
+  bool offline = false;
+
   String get _me {
+    if (offline) throw const HouseholdFailure(HouseholdFailureKind.network);
     final kind = failNext;
     if (kind != null) {
       failNext = null;
@@ -388,9 +406,10 @@ class FakeHouseholdRepository implements HouseholdRepository {
 /// Provider overrides that run the app on the fakes, starting at [initial].
 List<Override> fakeBackend({
   required FakeAuthRepository auth,
-  FakeProfileRepository? profiles,
+  ProfileRepository? profiles,
   FakeHouseholdStore? households,
-  FakeMoneyRepository? money,
+  HouseholdRepository? household,
+  MoneyRepository? money,
   AppSession initial = AppSession.launching,
   OfflineModelService? offline,
   PhotoPicker? photos,
@@ -403,7 +422,7 @@ List<Override> fakeBackend({
   offlineModelServiceProvider.overrideWithValue(offline ?? FakeOfflineModel()),
   moneyRepositoryProvider.overrideWithValue(money ?? FakeMoneyRepository(auth)),
   householdRepositoryProvider.overrideWithValue(
-    FakeHouseholdRepository(auth, households),
+    household ?? FakeHouseholdRepository(auth, households),
   ),
   authRepositoryProvider.overrideWithValue(auth),
   profileRepositoryProvider.overrideWithValue(

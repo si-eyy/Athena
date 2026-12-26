@@ -22,12 +22,20 @@ class SessionNotifier extends Notifier<AppSession> {
   /// newer auth event (for example a sign out while it was loading).
   int _resolveSeq = 0;
 
+  /// Who was signed in, to clean up after them.
+  String? _user;
+
   @override
   AppSession build() {
     _launched = _initial != AppSession.launching;
-    final sub = ref.watch(authRepositoryProvider).userChanges.listen((user) {
-      if (_launched) unawaited(_resolve(user));
-    });
+    final sub = ref.watch(authRepositoryProvider).userChanges.listen(
+      (user) {
+        if (_launched) unawaited(_resolve(user));
+      },
+      // Supabase says here when it could not renew the sign-in without
+      // internet. You stay signed in, and it tries again.
+      onError: (Object _) {},
+    );
     ref.onDispose(sub.cancel);
     return _initial;
   }
@@ -41,9 +49,10 @@ class SessionNotifier extends Notifier<AppSession> {
   Future<void> _resolve(AuthUser? user) async {
     final seq = ++_resolveSeq;
     if (user == null) {
-      state = AppSession.signedOut;
+      _signedOut();
       return;
     }
+    _user = user.id;
     var onboarded = false;
     try {
       onboarded = await ref
@@ -74,15 +83,25 @@ class SessionNotifier extends Notifier<AppSession> {
     if (ref.mounted) state = AppSession.ready;
   }
 
+  void _signedOut() {
+    state = AppSession.signedOut;
+    final id = _user;
+    _user = null;
+    if (id == null) return;
+    // The next person to hold this phone should not find the figures.
+    forgetOnPhone(ref.read(phoneNotesProvider), id).ignore();
+  }
+
   Future<void> signOut() async {
     _resolveSeq++;
+    _user ??= ref.read(authRepositoryProvider).currentUser?.id;
     try {
       await ref.read(authRepositoryProvider).signOut();
     } on AuthFailure {
       // Supabase clears the local session even when the server call fails,
       // so the user is signed out on this device either way.
     }
-    if (ref.mounted) state = AppSession.signedOut;
+    if (ref.mounted) _signedOut();
   }
 }
 

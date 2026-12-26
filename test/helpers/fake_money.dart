@@ -56,6 +56,12 @@ class FakeMoneyRepository implements MoneyRepository {
   }
 
   @override
+  MoneySnapshot? get saved => null;
+
+  @override
+  Stream<void> get late => const Stream.empty();
+
+  @override
   Future<MoneySnapshot> load() async => MoneySnapshot(
     expenseCategories: kSeedExpenseCategories,
     incomeCategories: incomeCategories,

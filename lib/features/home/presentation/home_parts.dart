@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/theme/app_colors.dart';
 import 'package:athena/core/theme/app_text_styles.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/figma_canvas.dart';
 import 'package:athena/shared/widgets/motion.dart';
@@ -1643,6 +1644,7 @@ class _TransactionLine extends StatelessWidget {
                       color: HomeSpec.muted(context),
                     ),
                   ),
+                  WaitingTag(e.id, color: HomeSpec.muted(context)),
                 ],
               ),
             ),

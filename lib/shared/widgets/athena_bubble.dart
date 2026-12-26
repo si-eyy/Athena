@@ -8,7 +8,8 @@ import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:flutter/material.dart';
 
 /// White speech bubble. With [tailOnLeft] a small tail points left, toward
-/// Athena's portrait. An optional bold [title] sits above the message.
+/// Athena's portrait. An optional bold [title] sits above the message; a
+/// message on its own is a little larger.
 class AthenaBubble extends StatelessWidget {
   const AthenaBubble({
     required this.message,
@@ -18,11 +19,15 @@ class AthenaBubble extends StatelessWidget {
     this.titleColor,
     this.actionLabel,
     this.onAction,
+    this.footer,
   });
 
   /// A button beside the message, such as Undo.
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Something under the words, such as a larger button.
+  final Widget? footer;
 
   final String message;
   final bool tailOnLeft;
@@ -44,14 +49,15 @@ class AthenaBubble extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           AppSpacing.md + tail,
-          AppSpacing.sm + AppSpacing.xs,
+          10,
           AppSpacing.md,
-          AppSpacing.sm + AppSpacing.xs,
+          10,
         ),
         child: _withAction(
           t,
           Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (title case final title?) ...[
@@ -66,8 +72,17 @@ class AthenaBubble extends StatelessWidget {
               ],
               Text(
                 message,
-                style: AppTextStyles.caption.copyWith(color: t.onCard),
+                style: title == null
+                    ? AppTextStyles.bodyStrong.copyWith(
+                        color: t.onCard,
+                        fontWeight: FontWeight.w500,
+                      )
+                    : AppTextStyles.caption.copyWith(color: t.onCard),
               ),
+              if (footer case final footer?) ...[
+                const SizedBox(height: AppSpacing.sm),
+                footer,
+              ],
             ],
           ),
         ),
@@ -128,11 +143,16 @@ class _BubblePainter extends CustomPainter {
     final path = Path()
       ..addRRect(RRect.fromRectAndRadius(body, Radius.circular(radius)));
     if (tail > 0) {
-      final y = math.min(size.height / 2, 28.0);
+      // Beside her face: she stands at the bottom of a taller bubble.
+      final y = size.height >= 64
+          ? math.max(32.0, size.height - 54)
+          : size.height / 2;
+      // Drawn the same way round as the body: the other way cuts a thin
+      // line where the two meet.
       path
         ..moveTo(tail + 1, y - 8)
-        ..lineTo(0, y)
         ..lineTo(tail + 1, y + 8)
+        ..lineTo(0, y)
         ..close();
     }
     canvas.drawPath(path, Paint()..color = color);

@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/engine/engine.dart';
-import 'package:athena/core/theme/app_radius.dart';
-import 'package:athena/core/theme/app_sizes.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/statistics/presentation/statistics_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/athena_avatar.dart';
+import 'package:athena/shared/widgets/athena_notification.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -144,7 +143,7 @@ class _StatsPinnedNoticeState extends State<StatsPinnedNotice> {
             ? const SizedBox.shrink()
             : SizedBox(
                 key: ValueKey((n, _small)),
-                width: 358 * scale,
+                width: AthenaNotification.width * scale,
                 child: _small
                     ? Align(
                         alignment: Alignment.centerRight,
@@ -155,10 +154,7 @@ class _StatsPinnedNoticeState extends State<StatsPinnedNotice> {
                           onTap: _open,
                         ),
                       )
-                    : FittedBox(
-                        fit: BoxFit.fitWidth,
-                        child: _Notice(notice: n, onClose: widget.onClose),
-                      ),
+                    : _Notice(notice: n, onClose: widget.onClose),
               ),
       ),
     );
@@ -220,62 +216,17 @@ class _Notice extends StatelessWidget {
       onVerticalDragEnd: (d) {
         if ((d.primaryVelocity ?? 0) > 200) onClose();
       },
-      child: Stack(
-        children: [
-          Positioned.fill(
-            top: AppSizes.bannerOverhang,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.card),
-                boxShadow: [cssShadow(0, 6, 18, const Color(0x401D3557))],
-              ),
-            ),
+      child: AthenaNotification(
+        onClose: onClose,
+        banner: Semantics(
+          container: true,
+          liveRegion: true,
+          child: StatsStatusBanner(
+            status: notice.status,
+            title: notice.title,
+            detail: notice.detail,
           ),
-          Semantics(
-            container: true,
-            liveRegion: true,
-            child: StatsStatusBanner(
-              status: notice.status,
-              title: notice.title,
-              detail: notice.detail,
-            ),
-          ),
-          // A 44 px target around a 24 px circle on the strip's corner.
-          Positioned(
-            right: 0,
-            top: 2,
-            child: Semantics(
-              container: true,
-              button: true,
-              label: AppStrings.closeNotice,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onClose,
-                child: SizedBox.square(
-                  dimension: 44,
-                  child: Center(
-                    child: Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: HomeSpec.card(context),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          cssShadow(0, 2, 6, const Color(0x331D3557)),
-                        ],
-                      ),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 15,
-                        color: StatsSpec.navy(context),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

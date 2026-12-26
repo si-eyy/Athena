@@ -1,20 +1,151 @@
-# Athena BT
+<p align="center">
+  <img src="docs/readme/hero.webp" alt="Athena BT: one budget for two people. Three phones show Statistics, Home and the Athena AI chat." width="100%">
+</p>
 
-Shared household budgeting app (Flutter + Riverpod + go_router + Supabase)
-with Athena, a pixel-art guide. Build plan: `../Athena Full Build Roadmap.pdf`.
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.41-4A67A8?logo=flutter&logoColor=white" alt="Flutter 3.41">
+  <img src="https://img.shields.io/badge/Dart-3.11-5383A8?logo=dart&logoColor=white" alt="Dart 3.11">
+  <img src="https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3F8570?logo=supabase&logoColor=white" alt="Supabase with Row Level Security">
+  <img src="https://img.shields.io/badge/iPhone-16.4%2B-1D3557?logo=apple&logoColor=white" alt="iPhone, iOS 16.4 or later">
+  <img src="https://img.shields.io/badge/Android-7.0%2B-1D3557?logo=android&logoColor=white" alt="Android 7.0 or later">
+</p>
 
-This project was assembled from the delivered zips, in this order:
-engine phase 1a → design system batch 1 → batch 2 → components batch 3 →
-phase 2 router. (`athena.zip` is an older September prototype and was
-not merged; its Supabase schema is replaced by `supabase/migrations`.)
+<p align="center">
+  <a href="#meet-athena">Meet Athena</a> ·
+  <a href="#a-look-inside">A look inside</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#roadmap">Roadmap</a>
+</p>
 
-## Run
+**Athena BT is a budgeting app for you and your partner.** Track what you
+spend, plan what's left, and choose entry by entry what the two of you share.
+A small pixel-art guide named Athena keeps an eye on the numbers, and her face
+tells you how the month is going before you read a single one.
+
+## Meet Athena
+
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="docs/readme/athena-wave.webp" width="150" alt="Athena waving"><br><b>Says hello</b><br><sub>when you open the chat</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/athena-think.webp" width="150" alt="Athena thinking"><br><b>Thinks it over</b><br><sub>while she works on an answer</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/athena-worried.webp" width="150" alt="Athena worried"><br><b>Gets worried</b><br><sub>when money or budget runs low</sub></td>
+    <td align="center" width="25%"><img src="docs/readme/athena-sad.webp" width="150" alt="Athena sad"><br><b>Feels it too</b><br><sub>when there is nothing left</sub></td>
+  </tr>
+</table>
+
+You can also ask her things. Her AI runs **on the phone itself**: after one
+533 MB download, chatting
+is free, has no daily limit and works without internet.
+
+## A look inside
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/readme/home.webp" width="250" alt="Home screen with total balance, income, expenses and a daily calendar"></td>
+    <td align="center" width="33%"><img src="docs/readme/add.webp" width="250" alt="Adding an expense with the calculator keypad"></td>
+    <td align="center" width="33%"><img src="docs/readme/statistics.webp" width="250" alt="Monthly statistics with a spending chart by category"></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>Home</b><br><sub>What you saved, what came in, what went out and what's left of the budget. Tap a day to see where it went.</sub></td>
+    <td align="center" valign="top"><b>Quick add</b><br><sub>A keypad that does the sums for you, and one tick to share the entry with your partner.</sub></td>
+    <td align="center" valign="top"><b>Statistics</b><br><sub>By day, week or month, by category and by person, measured against your budget.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/wallet.webp" width="250" alt="Wallet with bills to pay and savings goals"></td>
+    <td align="center"><img src="docs/readme/partner.webp" width="250" alt="Partner sheet showing the two people in the household"></td>
+    <td align="center"><img src="docs/readme/chat.webp" width="250" alt="Chat with Athena about this month's spending"></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>Wallet</b><br><sub>Bills with due dates, savings goals and every transaction. Deleted something by mistake? Undo it.</sub></td>
+    <td align="center" valign="top"><b>Partner</b><br><sub>Pair up with an invite code. What they share shows up on your phone live.</sub></td>
+    <td align="center" valign="top"><b>Athena AI</b><br><sub>Ask about this month, or tell her something to remember.</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/readme/offline.webp" width="250" alt="Home while offline, with two changes waiting to sync"></td>
+    <td align="center"><img src="docs/readme/tour.webp" width="250" alt="Athena explaining the total balance during the tour"></td>
+    <td align="center"><img src="docs/readme/profile.webp" width="250" alt="Profile with name, password and preferences"></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>Works offline</b><br><sub>Keep adding without a signal. Changes wait on the phone and sync once you're back.</sub></td>
+    <td align="center" valign="top"><b>Guided tour</b><br><sub>Athena walks new users through every screen. Skip it, or take it again any time.</sub></td>
+    <td align="center" valign="top"><b>Profile</b><br><sub>Your name, your photo, your password and dark mode.</sub></td>
+  </tr>
+</table>
+
+### After dark
+
+<p align="center">
+  <img src="docs/readme/dark-home.webp" width="250" alt="Home in dark mode">
+  <img src="docs/readme/dark-statistics.webp" width="250" alt="Statistics in dark mode">
+  <img src="docs/readme/dark-chat.webp" width="250" alt="Athena AI chat in dark mode">
+</p>
+
+<sub>These are the app's real screens, drawn with made-up sample data for "Mia"
+and "Leo" and placed in a phone frame. The chat is a written example; Athena's
+own answers will differ.</sub>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph phone["Your phone"]
+    app["Athena BT<br/>Flutter app"]
+    copy[("Kept copy and<br/>waiting changes")]
+    ai["Athena AI<br/>Qwen3.5-0.8B"]
+    app <--> copy
+    app <--> ai
+  end
+  subgraph supabase["Supabase"]
+    rules{{"Row Level Security"}}
+    db[("Postgres")]
+    rules --- db
+  end
+  partner["Your partner's phone"]
+  app <-->|"your entries"| rules
+  rules <-->|"shared entries, live"| partner
+```
+
+- **Private unless you share it.** The database, not only the app, hides your
+  private entries and your chats with Athena from your partner. **Share with
+  partner** starts ticked when you add from "Our spending", so untick it to
+  keep an entry to yourself.
+- **Money is never a decimal guess.** Amounts are whole centavos in a
+  pure-Dart engine with its own tests.
+- **The AI stays on the phone.** Your questions are not sent to an AI company.
+  Chats and remembered facts are saved in your own Supabase rows.
+
+Good to know: the invite code keeps working after a partner leaves, so tap
+**Make a new code** when that happens.
+
+## Built with
+
+| Part | Made with |
+|---|---|
+| App | Flutter, Riverpod, go_router, fl_chart |
+| Backend | Supabase: Auth, Postgres, Realtime, Storage |
+| On-phone AI | Qwen3.5-0.8B through llama.cpp (`llamadart`) |
+| Design | Figma, DM Sans, a hand-tuned light and dark theme |
+
+## Get started
+
+You need Flutter 3.41 and a free Supabase project.
 
 ```
+git clone https://github.com/si-eyy/Athena.git
+cd Athena
 flutter pub get
-flutter test                               # fake backend, no network
+```
+
+1. Set up the database: see [Supabase setup](#supabase-setup).
+2. Copy `env/dev.example.json` to `env/dev.json` and fill in your project URL
+   and **publishable** key. Never the secret key.
+3. Run it:
+
+```
 flutter run --dart-define-from-file=env/dev.json   # the app, on your Supabase
-flutter run -t lib/widgetbook/main.dart    # component catalogue
+flutter test                                       # fake backend, no network
+flutter run -t lib/widgetbook/main.dart            # component catalogue
 ```
 
 ### Android APK
@@ -24,11 +155,74 @@ flutter build apk --release --target-platform android-arm64 --dart-define-from-f
 ```
 
 The file is `build/app/outputs/flutter-apk/app-release.apk`: Android 7.0 or
-later, 64-bit phones. It is signed with this PC's debug key, which is fine for
+later, 64-bit phones. It is signed with the building PC's debug key, which is fine for
 installing by hand but not for Google Play. An update only installs over the
 old app when it is signed with the same key, so build it on the same PC.
 
-## Layout
+### iPhone
+
+An iPhone app can only be built on a Mac, so GitHub does it: add the
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` (publishable key) secrets, then run
+**Actions → iPhone build**. The finished run has an `Athena.ipa` to install
+with Sideloadly and a free Apple ID.
+
+## Roadmap
+
+- [x] Design system, light and dark
+- [x] Accounts by email: sign up, verify, log in, reset
+- [x] Households of two, with live updates
+- [x] Home, Wallet, Statistics and Profile
+- [x] Athena: moods, guided tour and on-phone AI chat
+- [x] Offline mode
+- [ ] Notifications: bill reminders and budget alerts
+- [ ] Exports and email reports
+- [ ] End-to-end test on real phones
+
+## For developers
+
+### Supabase setup
+
+1. Supabase dashboard → SQL Editor → paste
+   `supabase/migrations/20261204000000_initial_schema.sql` → Run.
+2. Then `supabase/migrations/20261205000000_household_join_and_leave.sql`
+   → Run (joining with your solo data, leaving).
+3. Then `supabase/migrations/20261211000000_profile_pictures.sql` → Run
+   (only you and your partner can see your profile picture; photos only,
+   2 MB at most).
+4. Then `supabase/migrations/20261225000000_athena_memory.sql` → Run
+   (Athena's chats and what she knows; each user sees only their own, not
+   their partner's).
+5. Paste `supabase/tests/rls_check.sql` → Run → expect `RLS check passed`.
+6. Copy `env/dev.example.json` to `env/dev.json` and fill in the project URL
+   and the **publishable** key (Project Settings → API Keys). Never the
+   secret key: it bypasses Row Level Security. `env/dev.json` is
+   git-ignored.
+
+<details>
+<summary><b>Email templates</b>: sign-up and reset codes</summary>
+
+The app confirms accounts and resets passwords with a **code** typed into
+the app, because a phone cannot open Supabase's email links without deep
+links. Supabase's default emails only contain a link, so add the code:
+
+Dashboard → Authentication → Emails → Templates:
+
+- **Confirm signup**: add a line such as
+  `<p>Your Athena code: <strong>{{ .Token }}</strong></p>`
+- **Reset password**: the same line.
+
+Keep the link too if you like: tapping it also confirms the account (the
+browser then shows an error page, since there is no website yet), and the
+user can log in in the app.
+
+For quick testing you can instead turn **Confirm email** off
+(Authentication → Sign In / Providers → Email): sign up then goes straight
+to onboarding. Supabase's built-in mailer only sends a few emails per hour.
+
+</details>
+
+<details>
+<summary><b>Project layout</b></summary>
 
 | Path | What |
 |---|---|
@@ -43,7 +237,10 @@ old app when it is signed with the same key, so build it on the same PC.
 | `supabase/migrations/` | Phase 3 schema: households, shared/private rows, RLS, RPCs, realtime |
 | `supabase/tests/rls_check.sql` | Paste into the SQL editor to prove private rows never leak |
 
-## Status by roadmap phase
+</details>
+
+<details>
+<summary><b>What is built, in detail</b></summary>
 
 - [x] Phase 1 design system (light colors and DM Sans from the Figma file;
       bundled Roboto is the fallback for the ₱ sign, which DM Sans lacks)
@@ -96,6 +293,13 @@ old app when it is signed with the same key, so build it on the same PC.
   `assets/athena/chat_<wave|idle|think|talk|worried|sad>_<n>.png`
   (8/8/6/4/6/6, 167 px with 2.0x and 3.0x); speed per action in
   `AthenaAction`
+- [x] One look for every notification (`AthenaNotification`): Athena beside a
+  bubble with 16 px margins, a close button and a swipe down to put it away,
+  10 px over the bottom bar. Show a message with `showAthenaSnack`; the
+  Statistics notice and "Your budget didn't load" use the same widget
+- [x] Offline mode: Home, Wallet and Statistics open without internet, and
+  what you add there waits on the phone and syncs once (see "Without
+  internet")
 - [x] Athena's mood (`MoneyMood`): on Home and in the chat she is worried
   with less than 200 left (`kLowBalance`) or a budget that is 77% used, sad
   with nothing left or a budget that is over, and says so in a bubble on the
@@ -111,47 +315,43 @@ old app when it is signed with the same key, so build it on the same PC.
   any stop; "Take the Tour" in Profile starts it again. Her words and the
   order are in `tour_stops.dart`; a widget becomes a stop with
   `TourMark(TourSpot.x, child: ...)`
-- [ ] Phase 6+ Profile to Figma, Realtime for money rows, reports
+- [x] Profile to Figma, profile photos, and live updates for money rows
+- [ ] Phase 7 notifications, Phase 8 exports and email reports, Phase 10
+  end-to-end test
 
-## Email templates (needed for Phase 4)
+</details>
 
-The app confirms accounts and resets passwords with a **code** typed into
-the app, because a phone cannot open Supabase's email links without deep
-links. Supabase's default emails only contain a link, so add the code:
+<details>
+<summary><b>Without internet</b>: how offline mode syncs</summary>
 
-Dashboard → Authentication → Emails → Templates:
+The phone keeps the server's last money rows, your profile and your household
+(`PhoneNotes`, the phone's own storage; no extra package). Every change to the
+money goes the same way, online or not:
 
-- **Confirm signup**: add a line such as
-  `<p>Your Athena code: <strong>{{ .Token }}</strong></p>`
-- **Reset password**: the same line.
+1. It is written on the phone (`money.waiting.<user>`), then sent. The screen
+   shows the last rows with the waiting changes done on top
+   (`OfflineMoneyRepository`).
+2. If there is no answer within 3 seconds it is marked "Waiting to sync". The
+   app tries again every 15 seconds while it is open, when it comes back to
+   the front, and when someone taps the strip under the header. It does not
+   sync while the app is closed.
+3. Each new row gets its id on the phone, so one that is sent twice is still
+   one row. Nothing had to change in Supabase.
 
-Keep the link too if you like: tapping it also confirms the account (the
-browser then shows an error page, since there is no website yet), and the
-user can log in in the app.
+- What the server turns down (a bill your partner paid meanwhile, a row that
+  was deleted) is dropped, and Athena says so.
+- Signing out removes the kept figures, profile and household from the phone.
+  Changes that still wait stay, and are sent when that person logs in there
+  again. Another account on the same phone never sees or sends them.
+- Still needs internet: the first log in on a phone, signing up, joining or
+  leaving a partner, and changing your name, picture, dark mode or currency.
+- Figures on the phone are as private as the phone itself: they are not
+  encrypted by the app.
 
-For quick testing you can instead turn **Confirm email** off
-(Authentication → Sign In / Providers → Email): sign up then goes straight
-to onboarding. Supabase's built-in mailer only sends a few emails per hour.
+</details>
 
-## Applying the schema
-
-1. Supabase dashboard → SQL Editor → paste
-   `supabase/migrations/20261204000000_initial_schema.sql` → Run.
-2. Then `supabase/migrations/20261205000000_household_join_and_leave.sql`
-   → Run (joining with your solo data, leaving).
-3. Then `supabase/migrations/20261211000000_profile_pictures.sql` → Run
-   (only you and your partner can see your profile picture; photos only,
-   2 MB at most).
-4. Then `supabase/migrations/20261225000000_athena_memory.sql` → Run
-   (Athena's chats and what she knows; each user sees only their own, not
-   their partner's).
-5. Paste `supabase/tests/rls_check.sql` → Run → expect `RLS check passed`.
-6. Copy `env/dev.example.json` to `env/dev.json` and fill in the project URL
-   and the **publishable** key (Project Settings → API Keys). Never the
-   secret key: it bypasses Row Level Security. `env/dev.json` is
-   git-ignored.
-
-## Athena AI chat
+<details>
+<summary><b>Athena AI chat</b>: the model, memory and privacy</summary>
 
 Athena answers with Qwen3.5-0.8B (Apache-2.0) running on the phone itself,
 through llama.cpp in the `llamadart` package. There is no AI server, key or
@@ -190,3 +390,4 @@ later.
   20 messages a day) is kept outside the project in
   `../../Archive/claude-online-chat/`.
 
+</details>

@@ -423,7 +423,7 @@ abstract final class AppStrings {
   static const String tourBack = 'Back';
   static const String tourLater = 'Later';
   static const String tourSkipped =
-      'No problem! You can take the tour from your Profile any time.';
+      "No problem! You'll find the tour in your Profile.";
   static const String tourExampleCode = 'Example code';
   static const String tourMine = 'Only what is yours';
   static const String tourOurs = 'What you both share';
@@ -528,6 +528,40 @@ abstract final class AppStrings {
       'Saved $current of $target';
   static const String moneyOffline =
       "You're offline. Check your connection and try again.";
+  static const String savedOnPhone =
+      "It's saved on this phone and will sync when you're back online.";
+  static const String waitingToSync = 'Waiting to sync';
+  static const String syncNowHint = 'Tries again now';
+  static String _changes(int n) => n == 1 ? '1 change' : '$n changes';
+  static String changesSynced(int n) =>
+      n == 1 ? 'Your change is synced now.' : 'Your $n changes are synced now.';
+  static String changesRefused(int n) =>
+      "Couldn't sync ${_changes(n)} from when you were offline. Please check "
+      'your Wallet.';
+  static const String billAlreadyPaid =
+      "That bill was already paid, so it wasn't counted twice.";
+  static String syncStatus({
+    required bool offline,
+    required bool asking,
+    required int changes,
+  }) {
+    if (asking) {
+      return changes == 0
+          ? 'Updating your numbers…'
+          : 'Syncing ${_changes(changes)}…';
+    }
+    return switch ((offline, changes)) {
+      (true, 0) => 'Offline. These are your last saved numbers.',
+      (true, _) => 'Offline. ${_changes(changes)} waiting to sync.',
+      (false, 0) => "Couldn't refresh. These are your last saved numbers.",
+      (false, _) => '${_changes(changes)} waiting to sync.',
+    };
+  }
+
+  static String signOutWaiting(int n) =>
+      '${_changes(n)} from when you were offline ${n == 1 ? 'is' : 'are'} not '
+      'synced yet. ${n == 1 ? 'It stays' : 'They stay'} on this phone and '
+      'will sync the next time you log in here.';
   static const String moneyNotAllowed = "You can't change this one.";
   static const String moneyUnknown = 'Something went wrong. Please try again.';
   // Statistics (Figma "Statistics Daily Solo" 155:577 / "Shared" 155:411).

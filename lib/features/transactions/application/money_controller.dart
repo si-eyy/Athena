@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:athena/core/engine/engine.dart';
 import 'package:athena/core/supabase/backend_providers.dart';
 import 'package:athena/features/household/application/household_controller.dart';
+import 'package:athena/features/profile/application/my_profile.dart';
+import 'package:athena/features/transactions/application/sync_news.dart';
 import 'package:athena/features/transactions/application/today.dart';
 import 'package:athena/features/transactions/domain/money_repository.dart';
 import 'package:athena/features/transactions/domain/seed_categories.dart';
@@ -11,20 +13,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The user's money rows. Loads when they sign in, reloads after every
 /// change made here, and reloads live when the partner changes a shared
 /// row, so Home, Wallet and Statistics always agree on both phones.
+///
+/// Without internet these are the figures kept on this phone, with what was
+/// changed since; it then keeps trying to reach the server.
 class MoneyController extends AsyncNotifier<MoneySnapshot> {
   /// Several rows often change at once (paying a bill writes two): wait
   /// for them to settle, then reload once.
   static const Duration settle = Duration(milliseconds: 400);
 
+  /// How long to wait before asking again for what this phone has not got
+  /// or not sent yet.
+  static const Duration retry = Duration(seconds: 15);
+
   StreamSubscription<void>? _live;
   Timer? _settle;
+  Timer? _again;
 
   @override
   Future<MoneySnapshot> build() async {
     final userId = ref.watch(currentUserIdProvider);
+    final repo = ref.watch(moneyRepositoryProvider);
     ref.onDispose(() {
       _live?.cancel();
       _settle?.cancel();
+      _again?.cancel();
     });
     if (userId == null) return const MoneySnapshot();
     ref.listen(
@@ -32,7 +44,49 @@ class MoneyController extends AsyncNotifier<MoneySnapshot> {
       (_, id) => _watch(id),
       fireImmediately: true,
     );
-    return ref.read(moneyRepositoryProvider).load();
+    final late = repo.late.listen((_) {
+      if (repo.saved case final figures?) _show(figures);
+    });
+    ref.onDispose(late.cancel);
+    final snap = await repo.load();
+    if (ref.mounted) _follow(null, snap.sync);
+    return snap;
+  }
+
+  /// Shows [fresh], and whatever it says about waiting changes.
+  void _show(MoneySnapshot fresh) {
+    if (!ref.mounted) return;
+    final before = state.value?.sync;
+    state = AsyncData(fresh);
+    _follow(before, fresh.sync);
+  }
+
+  void _follow(MoneySync? before, MoneySync now) {
+    _again?.cancel();
+    if (!now.upToDate) _again = Timer(retry, _reloadQuietly);
+
+    final news = ref.read(syncNewsProvider.notifier);
+    if (now.refused.isNotEmpty) {
+      news.tell(ChangesRefused(now.refused));
+    } else if (now.sent > 0 && now.changes == 0) {
+      news.tell(ChangesSynced(now.sent));
+    } else if (before != null && before.changes == 0 && now.changes > 0) {
+      news.tell(const SavedOnPhone());
+    }
+
+    // Back online: your profile and household may be this phone's too.
+    if (before != null && before.behind != null && now.behind == null) {
+      ref
+        ..invalidate(myProfileProvider)
+        ..invalidate(householdProvider);
+    }
+  }
+
+  /// Tries at once to send what waits and get the server's figures, unless
+  /// they are here already.
+  Future<void> syncNow() async {
+    if (state.value?.sync.upToDate ?? true) return;
+    await _reloadQuietly();
   }
 
   void _watch(String? householdId) {
@@ -49,8 +103,7 @@ class MoneyController extends AsyncNotifier<MoneySnapshot> {
   /// write tries again.
   Future<void> _reloadQuietly() async {
     try {
-      final fresh = await _repo.load();
-      if (ref.mounted) state = AsyncData(fresh);
+      _show(await _repo.load());
     } on Object {
       // Offline for a moment: nothing to tell the user.
     }
@@ -69,12 +122,16 @@ class MoneyController extends AsyncNotifier<MoneySnapshot> {
   /// Runs a write, then reloads. Throws [MoneyFailure] when the write fails.
   Future<void> _write(Future<void> Function() op) async {
     await op();
-    final fresh = await _repo.load();
-    if (!ref.mounted) return;
-    state = AsyncData(fresh);
+    final here = _repo.saved;
+    if (here != null) {
+      _show(here);
+      // It waits on this phone: the server need not be asked again now.
+      if (here.sync.changes > 0) return;
+    }
+    await reload();
   }
 
-  Future<void> reload() => _write(() async {});
+  Future<void> reload() async => _show(await _repo.load());
 
   Future<void> addExpense({
     required String categoryId,

@@ -95,8 +95,22 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
 
   void _history() => context.push(AppRoutes.athenaHistory);
 
-  void _snack(String text) =>
-      showAthenaSnack(context, notice: AthenaNotice.hello, text: text);
+  void _snack(String text, {AthenaNotice notice = AthenaNotice.hello}) =>
+      showAthenaSnack(context, notice: notice, text: text, bottom: _overInput);
+
+  final _composer = GlobalKey();
+
+  /// Just over the input panel, so a message never covers what you type.
+  double get _overInput {
+    final page = context.findRenderObject() as RenderBox?;
+    final panel = _composer.currentContext?.findRenderObject() as RenderBox?;
+    if (page == null || panel == null) return 16;
+    final top = panel.localToGlobal(Offset.zero, ancestor: page).dy;
+    // Messages are placed from the safe area, or from the keyboard.
+    final media = MediaQuery.of(context);
+    final base = math.max(media.viewInsets.bottom, media.viewPadding.bottom);
+    return math.max(10, page.size.height - top - base + 10);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +199,7 @@ class _AthenaChatScreenState extends ConsumerState<AthenaChatScreen> {
                     keyboard ? 10 : math.max(15, insets.bottom - 19),
                   ),
                   child: ChatComposer(
+                    key: _composer,
                     controller: _input,
                     focusNode: _focus,
                     note: note,
@@ -451,10 +466,9 @@ class _ContinueCardState extends ConsumerState<_ContinueCard> {
     } on Object {
       if (!mounted) return;
       setState(() => _opening = false);
-      showAthenaSnack(
-        context,
+      context.findAncestorStateOfType<_AthenaChatScreenState>()?._snack(
+        AppStrings.chatHistoryFailed,
         notice: AthenaNotice.offline,
-        text: AppStrings.chatHistoryFailed,
       );
     }
   }

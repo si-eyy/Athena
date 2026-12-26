@@ -20,6 +20,7 @@ import 'package:athena/features/profile/presentation/crop_photo_screen.dart';
 import 'package:athena/features/profile/presentation/profile_sheets.dart';
 import 'package:athena/features/profile/presentation/user_photo.dart';
 import 'package:athena/features/tour/application/tour_controller.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/widgets.dart';
 import 'package:flutter/material.dart';
@@ -83,9 +84,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await ref.read(profileActionsProvider).savePhoto(photo);
       if (mounted) _snack(AppStrings.photoSaved);
     } on UnsupportedPhoto {
-      if (mounted) _snack(AppStrings.photoWrongType);
+      if (mounted) {
+        _snack(AppStrings.photoWrongType, notice: AthenaNotice.notAllowed);
+      }
     } on Object catch (_) {
-      if (mounted) _snack(AppStrings.photoFailed);
+      if (mounted) _snack(AppStrings.photoFailed, notice: AthenaNotice.error);
     } finally {
       _choosing = false;
       if (mounted) setState(() => _newPhoto = null);
@@ -112,11 +115,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _signOut() async {
+    final waiting = ref.read(moneySyncProvider).changes;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text(AppStrings.signOutQuestion),
-        content: const Text(AppStrings.signOutBody),
+        content: Text(
+          waiting == 0
+              ? AppStrings.signOutBody
+              : '${AppStrings.signOutBody}\n\n'
+                    '${AppStrings.signOutWaiting(waiting)}',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

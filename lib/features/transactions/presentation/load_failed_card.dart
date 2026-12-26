@@ -1,12 +1,12 @@
 import 'package:athena/core/theme/app_colors.dart';
-import 'package:athena/core/theme/app_shadows.dart';
 import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
-import 'package:athena/shared/widgets/athena_avatar.dart';
+import 'package:athena/shared/widgets/athena_banner.dart';
+import 'package:athena/shared/widgets/athena_notification.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,53 +38,23 @@ class _LoadFailedCardState extends ConsumerState<LoadFailedCard> {
         widget.enabled && ref.watch(pageStatusProvider) == PageStatus.failed;
     if (!failed) return const SizedBox.shrink();
     final error = ref.watch(moneyProvider).error ?? Object();
+    final notice = moneyErrorNotice(error);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: EntranceMotion(
         child: Semantics(
           container: true,
           liveRegion: true,
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 358),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: HomeSpec.card(context),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: HomeSpec.cardBorder(context)),
-              boxShadow: AppShadows.raised,
-            ),
-            child: Row(
-              children: [
-                AthenaAvatar(notice: moneyErrorNotice(error), size: 44),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        AppStrings.loadFailedTitle,
-                        style: HomeSpec.text(
-                          context,
-                          14,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        moneyErrorText(error),
-                        style: HomeSpec.text(
-                          context,
-                          12,
-                          color: context.fade(0xA6),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _RetryButton(busy: _trying, onPressed: _retry),
-              ],
+          child: SizedBox(
+            width: AthenaNotification.widthOn(MediaQuery.sizeOf(context).width),
+            child: AthenaNotification(
+              banner: AthenaBanner(
+                notice: notice,
+                color: AthenaNotification.colorOf(context, notice),
+                title: AppStrings.loadFailedTitle,
+                message: moneyErrorText(error),
+                footer: _RetryButton(busy: _trying, onPressed: _retry),
+              ),
             ),
           ),
         ),
@@ -102,6 +72,7 @@ class _RetryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       enabled: !busy,
       label: busy ? AppStrings.loading : AppStrings.retry,

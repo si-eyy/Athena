@@ -8,6 +8,7 @@ import 'package:athena/features/household/presentation/partner_sheet.dart';
 import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/features/wallet/presentation/wallet_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
@@ -168,6 +169,10 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                                     onAdd: () => showAddEntrySheet(context),
                                   ),
                                 ),
+                              ),
+                              const SyncStrip(
+                                width: 350,
+                                padding: EdgeInsets.fromLTRB(18, 12, 0, 0),
                               ),
                               if (hasPartner) ...[
                                 const SizedBox(height: 12),

@@ -14,6 +14,7 @@ class MoneySnapshot {
     this.goals = const [],
     this.contributions = const [],
     this.billsCategoryId,
+    this.sync = const MoneySync(),
   });
 
   final List<Category> expenseCategories;
@@ -28,6 +29,9 @@ class MoneySnapshot {
   /// The "Bills & Utilities" category, where paid bills are recorded.
   final String? billsCategoryId;
 
+  /// How these figures stand with the server.
+  final MoneySync sync;
+
   /// Category id to display name, expense and income alike.
   Map<String, String> get categoryNames => {
     for (final c in expenseCategories) c.id: c.name,
@@ -35,13 +39,58 @@ class MoneySnapshot {
   };
 }
 
+/// What the server does not have yet, or this phone does not know yet.
+class MoneySync {
+  const MoneySync({
+    this.behind,
+    this.asking = false,
+    this.changes = 0,
+    this.rows = const {},
+    this.sent = 0,
+    this.refused = const [],
+  });
+
+  /// Why these are the figures kept on this phone instead of the server's.
+  /// Null when they are the server's.
+  final MoneyFailureKind? behind;
+
+  /// The server is slow to answer: it may still, so this is not offline yet.
+  final bool asking;
+
+  /// How many changes wait on this phone to be sent.
+  final int changes;
+
+  /// The ids of the rows with such a change.
+  final Set<String> rows;
+
+  /// How many waiting changes got through since the last figures.
+  final int sent;
+
+  /// Waiting changes the server turned down since the last figures.
+  final List<MoneyRefusal> refused;
+
+  bool get upToDate => behind == null && changes == 0;
+}
+
+/// Why a change made offline did not go through in the end.
+enum MoneyRefusal {
+  /// Somebody else had paid the bill by then.
+  alreadyPaid,
+
+  /// The row was deleted, or is not yours to change.
+  gone,
+}
+
 enum MoneyFailureKind { network, notAllowed, unknown }
 
 class MoneyFailure implements Exception {
-  const MoneyFailure(this.kind, [this.detail]);
+  const MoneyFailure(this.kind, [this.detail, this.isFinal = false]);
 
   final MoneyFailureKind kind;
   final String? detail;
+
+  /// The server understood and said no: sending it again would not help.
+  final bool isFinal;
 
   @override
   String toString() => 'MoneyFailure($kind, $detail)';
@@ -51,7 +100,17 @@ class MoneyFailure implements Exception {
 /// household; [shared] rows are visible to the partner, the rest are
 /// private. Every method throws [MoneyFailure] on error.
 abstract interface class MoneyRepository {
+  /// The figures from the server. Without internet, the last ones kept on
+  /// this phone, if any; [MoneySnapshot.sync] says so.
   Future<MoneySnapshot> load();
+
+  /// The figures as this phone has them now, without asking the server.
+  /// Null when it keeps none.
+  MoneySnapshot? get saved;
+
+  /// Fires when the server answers after all, or will not, once [load] or a
+  /// change stopped waiting for it. [saved] has the outcome.
+  Stream<void> get late;
 
   Future<void> addExpense({
     required String householdId,

@@ -14,7 +14,9 @@ import 'package:athena/features/statistics/presentation/stats_days.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
+import 'package:athena/shared/widgets/athena_notification.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
 import 'package:athena/shared/widgets/top_bar_tint.dart';
@@ -55,9 +57,6 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
   /// something new to say.
   final _closed = <int, StatsNoticeData>{};
   double _noticeHeight = 0;
-
-  /// From the page's end to the notice: the bottom bar and its margins.
-  static const double _aboveNav = 78;
 
   @override
   void dispose() {
@@ -208,6 +207,10 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                                               )
                                         : () => showPartnerSheet(context),
                                   ),
+                                  const SyncStrip(
+                                    width: 358,
+                                    padding: EdgeInsets.fromLTRB(16, 0, 0, 10),
+                                  ),
                                   EntranceMotion(
                                     delay: const Duration(milliseconds: 140),
                                     offsetY: 10,
@@ -354,7 +357,7 @@ class _StatisticsScreenState extends ConsumerState<StatisticsScreen> {
                   Positioned(
                     left: 0,
                     right: 0,
-                    bottom: _aboveNav + insets.bottom,
+                    bottom: AthenaNotification.aboveNav + insets.bottom,
                     child: Center(
                       child: StatsPinnedNotice(
                         notice: notice,

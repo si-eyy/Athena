@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:athena/core/athena/athena_art.dart';
 import 'package:athena/core/athena/athena_avatar.dart';
 import 'package:athena/core/athena/athena_presentation.dart';
@@ -33,11 +35,15 @@ class AthenaBanner extends StatelessWidget {
     this.overhang = AppSizes.bannerOverhang,
     this.actionLabel,
     this.onAction,
+    this.footer,
   });
 
   /// A button in the bubble, such as Undo.
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Something under the words in the bubble, such as a larger button.
+  final Widget? footer;
 
   final String message;
   final BudgetStatus? status;
@@ -76,25 +82,29 @@ class AthenaBanner extends StatelessWidget {
           padding: EdgeInsets.only(top: overhang),
           child: Container(
             width: double.infinity,
-            constraints: BoxConstraints(minHeight: minHeight),
+            // The bubble fills the strip, with the same margin over it, under
+            // it and beside it.
             padding: EdgeInsets.fromLTRB(
               artWidth,
-              AppSpacing.sm + AppSpacing.xs,
-              AppSpacing.sm + AppSpacing.xs,
-              AppSpacing.sm + AppSpacing.xs,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
             ),
             decoration: BoxDecoration(
               color: strip,
               borderRadius: BorderRadius.circular(AppRadius.card),
             ),
-            child: Align(
-              alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: math.max(0, minHeight - 2 * AppSpacing.md),
+              ),
               child: AthenaBubble(
                 message: message,
                 title: title,
                 titleColor: titleColor,
                 actionLabel: actionLabel,
                 onAction: onAction,
+                footer: footer,
               ),
             ),
           ),

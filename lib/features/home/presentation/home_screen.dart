@@ -13,6 +13,7 @@ import 'package:athena/features/profile/application/my_profile.dart';
 import 'package:athena/features/statistics/application/stats_view.dart';
 import 'package:athena/features/transactions/application/money_controller.dart';
 import 'package:athena/features/transactions/application/page_status.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
@@ -148,6 +149,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  const SyncStrip(
+                                    width: 349,
+                                    padding: EdgeInsets.only(bottom: 8),
+                                  ),
                                   _Stagger(
                                     index: 0,
                                     spot: TourSpot.figures,

@@ -4,6 +4,7 @@ import 'package:athena/core/theme/athena_tokens.dart';
 import 'package:athena/features/home/presentation/day_strip.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/statistics/presentation/statistics_parts.dart';
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
@@ -338,6 +339,7 @@ class _Row extends StatelessWidget {
                           color: StatsSpec.slate(context),
                         ),
                       ),
+                    WaitingTag(e.id, color: StatsSpec.slate(context)),
                   ],
                 ),
               ),

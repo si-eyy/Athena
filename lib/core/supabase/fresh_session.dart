@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:athena/l10n/app_strings.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,6 +29,16 @@ bool _signInExpired(PostgrestException e) =>
     e.code == 'PGRST303' ||
     e.code == 'PGRST301' ||
     e.message.toLowerCase().contains('jwt expired');
+
+/// Whether [error] means the server was not reached.
+bool isOffline(Object error) {
+  if (error is AuthRetryableFetchException || error is TimeoutException) {
+    return true;
+  }
+  // http's ClientException, or a SocketException.
+  final text = '$error';
+  return text.contains('ClientException') || text.contains('SocketException');
+}
 
 /// What to tell the user when something could not be loaded.
 String loadErrorText(Object error) => error is PostgrestException

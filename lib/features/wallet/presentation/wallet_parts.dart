@@ -6,6 +6,7 @@ import 'package:athena/core/engine/engine.dart';
 import 'package:athena/features/home/presentation/home_parts.dart';
 import 'package:athena/features/wallet/presentation/money_sheets.dart'
     show CheckPainter;
+import 'package:athena/features/transactions/presentation/sync_parts.dart';
 import 'package:athena/l10n/app_strings.dart';
 import 'package:athena/shared/widgets/motion.dart';
 import 'package:athena/shared/widgets/skeleton.dart';
@@ -352,8 +353,12 @@ class _RowCard extends StatelessWidget {
     required this.title,
     required this.detail,
     required this.trailing,
+    required this.id,
     this.done = false,
   });
+
+  /// Whose "Waiting to sync" to show.
+  final String id;
 
   final String title;
   final InlineSpan detail;
@@ -399,6 +404,7 @@ class _RowCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text.rich(detail),
+                    WaitingTag(id, color: WalletSpec.rowSub(context)),
                   ],
                 ),
               ),
@@ -461,6 +467,7 @@ class WalletToPayRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: _RowCard(
+            id: item.id,
             title: item.name,
             done: paid,
             detail: TextSpan(
@@ -639,6 +646,7 @@ class WalletGoalRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
           child: _RowCard(
+            id: goal.goal.id,
             title: goal.goal.name,
             detail: TextSpan(
               text:
@@ -711,9 +719,11 @@ class WalletRecentHeader extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      AppStrings.sortedByDate,
-                      style: HomeSpec.text(context, 12),
+                    Flexible(
+                      child: Text(
+                        AppStrings.sortedByDate,
+                        style: HomeSpec.text(context, 12),
+                      ),
                     ),
                     const SizedBox(width: 6),
                     AnimatedRotation(
@@ -836,6 +846,7 @@ class WalletTransactionRow extends StatelessWidget {
                       color: WalletSpec.txDate(context),
                     ),
                   ),
+                  WaitingTag(e.id, color: WalletSpec.txDate(context)),
                 ],
               ),
             ),
